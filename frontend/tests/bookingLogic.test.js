@@ -44,6 +44,61 @@ const carMode = {
   resources: resourcesForMode(managedResources, bookingModes.cars),
 };
 
+const shuffledResources = [
+  { id: 'TSI', type: 'rooms', name: 'TSI' },
+  { id: 'APT5', type: 'rooms', name: 'APT 5' },
+  { id: 'NEW1', type: 'rooms', name: 'New room' },
+  { id: 'MER', type: 'rooms', name: 'MERTONAS' },
+  { id: 'STU10', type: 'rooms', name: 'STU 10' },
+  { id: 'MYR3', type: 'rooms', name: 'MYR3' },
+  { id: 'APT2', type: 'rooms', name: 'APT 2' },
+  { id: 'STU7', type: 'rooms', name: 'STU 7' },
+  { id: 'POT', type: 'rooms', name: 'POTIDEION' },
+  { id: 'MYR1', type: 'rooms', name: 'MYR1' },
+  { id: 'STU12', type: 'rooms', name: 'STU 12' },
+  { id: 'APT6', type: 'rooms', name: 'APT 6' },
+  { id: 'STU8', type: 'rooms', name: 'STU 8' },
+  { id: 'MYR4', type: 'rooms', name: 'MYR4' },
+  { id: 'STU9', type: 'rooms', name: 'STU 9' },
+  { id: 'STU11', type: 'rooms', name: 'STU 11' },
+  { id: 'MYR2', type: 'rooms', name: 'MYR2' },
+  { id: 'CAR1', type: 'cars', name: 'CAR 1' },
+];
+
+const expectedRoomOrder = [
+  'APT2', 'APT5', 'APT6',
+  'STU7', 'STU8', 'STU9', 'STU10', 'STU11', 'STU12',
+  'POT', 'MER', 'MYR1', 'MYR2', 'MYR3', 'MYR4', 'TSI',
+];
+
+test('orders rooms consistently for the dropdown and both timelines', () => {
+  const rooms = resourcesForMode(shuffledResources, bookingModes.rooms);
+  assert.deepEqual(rooms.map(({ id }) => id), [...expectedRoomOrder, 'NEW1']);
+});
+
+test('falls back to normalized resource names when IDs change', () => {
+  const renamedResources = shuffledResources.map((resource) => (
+    resource.type === 'rooms'
+      ? { ...resource, id: `generated-${resource.name.replace(/\s+/g, '-')}` }
+      : resource
+  ));
+  const rooms = resourcesForMode(renamedResources, bookingModes.rooms);
+  assert.deepEqual(
+    rooms.map(({ text }) => text),
+    [
+      'APT 2', 'APT 5', 'APT 6',
+      'STU 7', 'STU 8', 'STU 9', 'STU 10', 'STU 11', 'STU 12',
+      'POTIDEION', 'MERTONAS', 'MYR1', 'MYR2', 'MYR3', 'MYR4', 'TSI',
+      'New room',
+    ],
+  );
+});
+
+test('leaves vehicle resources in API order', () => {
+  const cars = resourcesForMode(shuffledResources, bookingModes.cars);
+  assert.deepEqual(cars.map(({ id }) => id), ['CAR1']);
+});
+
 test('converts and validates the API date format', () => {
   assert.equal(isoToEuropeanDate('2026-03-08'), '08/03/2026');
   assert.equal(europeanToIsoDate('08/03/2026'), '2026-03-08');
