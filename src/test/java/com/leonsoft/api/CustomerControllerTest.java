@@ -5,8 +5,12 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.leonsoft.config.LicenseEnforcementFilter;
 import com.leonsoft.config.SecurityConfig;
@@ -45,7 +49,9 @@ class CustomerControllerTest {
 
     @Test
     void adminCanCreateAndList() throws Exception {
-        Customer c = new Customer(); c.setId(1); c.setName("Acme");
+        Customer c = new Customer();
+        c.setId(1);
+        c.setName("Acme");
         when(customerService.getAll()).thenReturn(List.of(c));
         when(customerService.create(any())).thenReturn(c);
 
@@ -60,7 +66,9 @@ class CustomerControllerTest {
 
     @Test
     void adminCanUpdateAndDelete() throws Exception {
-        Customer c = new Customer(); c.setId(2); c.setName("New");
+        Customer c = new Customer();
+        c.setId(2);
+        c.setName("New");
         when(customerService.update(eq(2), any())).thenReturn(c);
 
         mockMvc.perform(put("/api/v1/customers/2").with(csrf()).with(user("admin").roles("ADMIN"))

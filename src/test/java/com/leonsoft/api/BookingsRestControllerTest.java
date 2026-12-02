@@ -12,7 +12,6 @@ import static org.mockito.Mockito.verify;
 import com.leonsoft.config.CustomErrorHandler;
 import com.leonsoft.models.Booking;
 import com.leonsoft.services.BookingReportService;
-import com.leonsoft.services.BookingResourceService;
 import com.leonsoft.services.BookingsService;
 import java.time.LocalDateTime;
 import java.util.List;

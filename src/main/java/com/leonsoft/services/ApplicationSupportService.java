@@ -130,7 +130,9 @@ public class ApplicationSupportService {
     }
 
     private static String escapeJson(String value) {
-        if (value == null) return "";
+        if (value == null) {
+            return "";
+        }
         return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
