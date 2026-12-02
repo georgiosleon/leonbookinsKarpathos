@@ -5,6 +5,15 @@
 > **Operational context:** small self-hosted product for SME customers (initially Greece/Greek islands), ~€200 one-off license, target support scale ~100 independent installations.  
 > **Last reviewed:** 2026-12-02.
 
+## 0. Current project state (snapshot)
+
+- **Product:** single-process, offline-first booking planner for managed resources (internal resource type id is `rooms`, presented in UI as Resources). Rooms/cars/tables split was removed; old cars/tables data removed from working DBs by migration/simplification work.
+- **Booking resources:** `booking_resources` has `id, resource_type, name, active, rental_tax_per_night, notes` (V14 rebuild). Notes are optional rich text (HTML stored as string). No registration number/property address/tax category fields.
+- **Licensing:** offline signed Ed25519 key bound to `installId`. License payload/status includes `allowedResourceTypes`; backend is authoritative. Current supported resource type is `rooms` only; verifier rejects unsupported types. No backward compatibility for old license payloads missing `allowedResourceTypes`.
+- **Frontend:** React 19 + Vite SPA served by Spring Boot. Query-param routing (`/?type=rooms`, `?page=reports`, `?page=resources`). Resources page hides resource type and edits name/rental tax/notes/active.
+- **DB:** SQLite + Flyway, Hibernate `validate`. V14 is latest resource-notes cleanup. Keep migrations forward-only.
+- **Known simplification debt:** some legacy artifacts may remain (old static html/assets, i18n keys, rooms-only/cars assumptions in tooling/docs/config). Verify before relying on them.
+
 ## 1. Guardrails (read before acting)
 
 - **Do not commit/push, delete data, or change licensing/security behavior without explicit user confirmation.**

@@ -93,8 +93,8 @@ authentication unless noted.
 | `GET` | `/api/v1/csrf` | Authenticated | Obtain CSRF token for browser writes. |
 
 Report requests accept `fromDate` and `toDate` in `dd/MM/yyyy` format and an
-optional `lang` language code. PDF requests also require `type=rooms` or
-`type=cars`. Check the controller and frontend API module for exact parameter
+optional `lang` language code. PDF export also requires `type` (currently
+`rooms`). Check the controller and frontend API module for exact parameter
 formats before adding clients. Introduce breaking API changes under a new
 major prefix (for example `/api/v2`).
 
@@ -115,8 +115,8 @@ Role matrix:
 | View all bookings | Yes | Yes | Yes |
 | Create/edit/delete bookings | Yes | Yes | No |
 | View reports / detailed report / export PDF | Yes | Yes | No |
-| View rooms/cars resources | Yes | Yes | Yes |
-| Create/edit/manage rooms & cars | Yes | No | No |
+| View resources | Yes | Yes | Yes |
+| Create/edit/manage resources | Yes | No | No |
 | Manage users | Yes | No | No |
 | Activate/manage license & customer | Yes | No | No |
 | View app version/info | Yes | Yes | Yes |
