@@ -33,7 +33,6 @@ Alternative entry points:
 - `./mvnw generate-resources spring-boot:run` — development server (dev profile).
 - `docker compose up --build -d` — production profile in a container, DB in a
   named volume.
-- `install/package.sh|ps1` — desktop portable app / installer with bundled JRE.
 - `java -jar ... db backup|restore` — **offline CLI dispatched before Spring starts**.
 
 Sources: `README.md:8-48`, `docs/application-deep-dive.md:39-55`,
@@ -76,7 +75,6 @@ Artifact version: `2.0.2` (`pom.xml:18`, `frontend/package.json:4`).
 | `frontend/e2e/`, `frontend/tests/` | Playwright smoke, Node unit tests. |
 | `src/test/java/com/leonsoft/` | Backend test classes (api, config, services, cli, licensing). |
 | `docs/` | Architecture, deep dive, backend/frontend, testing, troubleshooting, i18n checklist, diagrams. |
-| `install/` | Desktop launcher source + `jpackage` scripts per OS. |
 | `tools/` | License signer + dev keypair tooling. |
 | `.github/workflows/` | CI, CodeQL, dependency review/check, repo hygiene. |
 | `config/` | Checkstyle config and SpotBugs exclusions for the `quality` profile. |
@@ -286,15 +284,6 @@ it in `.env`. `APP_LICENSE_BYPASS` and `BOOKING_AVAILABILITY_*` are opt-in; add
 explicit `environment` entries to pass them through. A `prod` start without the
 public key now fails instead of falling back to the dev key.
 
-Desktop launcher details (`install/desktop-launcher/.../DesktopLauncher.java`):
-prompts for admin credentials (12–72 UTF-8 bytes), sets `APP_DB_URL` to
-`jdbc:sqlite:<cwd>/bookings.db`, `APP_DEPLOYMENT_TYPE=desktop`, default loopback
-bind, and stops the app when Enter is pressed. It forces `SPRING_PROFILES_ACTIVE=prod`,
-`APP_LICENSE_BYPASS=false`, the embedded production public key, and a build ID.
-`backup [file]` and `restore [file]` wrap the encrypted `DatabaseCli` commands,
-and a changed application jar triggers a local pre-upgrade backup. Logs go to
-OS-specific data dirs.
-
 ---
 
 ## 7. Tests, build, and CI — verified locally
@@ -342,8 +331,7 @@ suite passed separately in this pass (4 files, 11 tests).
 ### Release process as documented
 
 Semantic versions `vMAJOR.MINOR.PATCH`; current version `2.0.2` in both
-`pom.xml` and `frontend/package.json`. Manual publish flow in
-`install/README.md:284-293`: bump version, commit, tag `vX.Y.Z`, push tag.
+`pom.xml` and `frontend/package.json`. Bump version in `pom.xml` and `frontend/package.json`, commit, tag `vX.Y.Z`, and push the tag.
 `CHANGELOG.md` follows Keep a Changelog. Desktop packages are built **locally on
 the matching OS** (macOS signing/notarization is still a manual step); the old
 tag-triggered installer workflow was removed. Branch/tag protection claims in
@@ -415,8 +403,7 @@ These are observations from this onboarding pass, not changes:
     is now labeled representative and includes the newer license, customer,
     support, login, legacy-upgrade, and license-gate tests.
 18. **Local ignored artifacts may contain real data**: `bookings.db`,
-    `bookings__backup100.db`, `bookings__elias.db`, and an old installer archive
-    under `install/dist/`; do not commit or share them.
+    `bookings__backup100.db`, and `bookings__elias.db`; do not commit or share them.
 19. **Resource display name is lost after reload**: `resourceName` is a transient
     field set on save, but `GET /api/v1/booking/getAll` maps entities directly via
     `BookingResponse::from` (`BookingsRestController.java:100-104`), which falls

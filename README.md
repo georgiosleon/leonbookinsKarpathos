@@ -21,7 +21,7 @@ Boot process also serves the React UI.
 | Database | SQLite |
 | Frontend | React 19 + Vite, i18next, vis-timeline |
 | Reports | OpenPDF + localized HTML templates |
-| Packaging | Maven fat JAR, Docker Compose, optional desktop launcher (`jpackage`) |
+| Packaging | Maven fat JAR, Docker Compose |
 
 ```text
 Browser → React UI → /api/v1/* → Controllers → Services → JPA → SQLite
@@ -39,9 +39,8 @@ Authentication uses database-backed users with `ADMIN`, `OPERATOR`, and `GUEST`
 roles. On first startup, default accounts are seeded only when missing; set
 `APP_ADMIN_USERNAME/PASSWORD`, `APP_OPERATOR_USERNAME/PASSWORD`, and
 `APP_GUEST_USERNAME/PASSWORD` in the environment to control those seed accounts.
-Run it with Docker Compose, `./mvnw generate-resources spring-boot:run`, or a
-desktop package under `install/`. An offline `db backup|restore` CLI is
-available on the JAR before Spring starts.
+Run it with Docker Compose or `./mvnw generate-resources spring-boot:run`. An
+offline `db backup|restore` CLI is available on the JAR before Spring starts.
 
 For entities, API routes, package layout, and current boundaries, see the
 [application deep dive](docs/application-deep-dive.md). Broader architecture
@@ -82,35 +81,16 @@ Keep `.env` private and make regular database backups.
 The project currently provides a Docker build, not a published container
 registry image; the first start builds the image locally.
 
-LAN access is opt-in for the desktop launcher and Docker Compose. The desktop
-launcher listens only on this computer by default; set
-`SERVER_ADDRESS=0.0.0.0` before launching to allow LAN devices to connect to
-`http://<host-computer-LAN-IP>:8080`. For Docker Compose, set
-`BOOKING_HOST_ADDRESS=0.0.0.0` in `.env`. Direct runs with the `prod` profile
-bind to loopback by default; set `SERVER_ADDRESS=0.0.0.0` to opt in to remote
-access. Enabling LAN access exposes the app on all host network
-interfaces: use a strong administrator password and restrict port 8080 with
-the host firewall to your trusted LAN. The app does not provide HTTPS itself.
+LAN access is opt-in. For Docker Compose, set `BOOKING_HOST_ADDRESS=0.0.0.0`
+in `.env` and run `docker compose up -d`. Direct runs with the `prod` profile
+bind to loopback by default; set `SERVER_ADDRESS=0.0.0.0` before starting to
+allow LAN devices to connect to `http://<host-computer-LAN-IP>:8080`. To return
+to local-only access, restore `BOOKING_HOST_ADDRESS=127.0.0.1` for Docker or
+remove the `SERVER_ADDRESS` override for direct runs, then restart.
 
-For a desktop portable app, set the variable in the same terminal before
-starting the launcher:
-
-```powershell
-$env:SERVER_ADDRESS = "0.0.0.0"
-.\LeonBookings.exe
-```
-
-```sh
-# Linux
-SERVER_ADDRESS=0.0.0.0 ./bin/LeonBookings
-
-# macOS
-SERVER_ADDRESS=0.0.0.0 ./LeonBookings.app/Contents/MacOS/LeonBookings
-```
-
-For Docker Compose, set `BOOKING_HOST_ADDRESS=0.0.0.0` in `.env` and run
-`docker compose up -d`. To return to local-only access, remove the desktop
-environment override or restore `BOOKING_HOST_ADDRESS=127.0.0.1` and restart.
+Enabling LAN access exposes the app on all host network interfaces: use strong
+credentials and restrict port 8080 with the host firewall to your trusted LAN.
+The app does not provide HTTPS itself.
 
 The SQLite database remains on the computer running the application. To share
 or move its data, stop the app and use the documented backup/restore commands;
@@ -188,83 +168,6 @@ npm ci
 npm test
 ```
 
-## Desktop installers
-
-Self-contained desktop installers and their build scripts live in `install/`.
-They include a command-line launcher that prompts for administrator credentials,
-starts the local service, and opens the app in the browser. Run the launcher
-from a terminal; it keeps the service running until you press Enter or
-interrupt it. Each installer bundles only the Java 25 runtime modules needed
-to run the app; end users do not need a system Java installation, Maven,
-Node.js, npm, or Docker. Installer build scripts check for JDK 25
-and native packaging tools before starting; see
-[`install/README.md`](install/README.md) for setup instructions for Linux,
-macOS, and Windows. On Fedora, Debian-based
-Linux, and macOS, `./install/package.sh --install-deps` can install missing
-build prerequisites through the system package manager. If Linux detection
-fails, pass the manager explicitly, for example
-`./install/package.sh --install-deps --manager dnf`; Fedora selects the
-portable bundled-runtime archive automatically.
-The JDK must include its `jmods` directory so `jpackage` can build the
-self-contained runtime; the installer preflight checks for it.
-
-Build each native package on its matching operating system; see
-[`install/README.md`](install/README.md) for requirements and output locations.
-macOS releases need signing and notarization for a smooth first launch.
-
-#### Run the portable Linux archive
-
-The archive includes the application and its Java runtime. From the directory
-where you downloaded `LeonBookings-2.0.2-linux-x86_64.tar.gz`, extract and run
-it:
-
-```sh
-tar -xzf LeonBookings-2.0.2-linux-x86_64.tar.gz
-cd LeonBookings
-./bin/LeonBookings
-```
-
-Replace the filename with the version and architecture you downloaded. The
-launcher asks for the administrator credentials, starts the service, and opens
-the app in your browser. Keep the terminal open while using the app; pressing
-Enter stops the service. The database is `bookings.db` in the launcher's
-current working directory. Schema changes are applied by Flyway migrations
-(through V12), with Hibernate `ddl-auto=validate`; `DatabaseInitializer` seeds
-only default user accounts. No sample bookings are loaded. Logs are stored under
-`${XDG_DATA_HOME:-~/.local/share}/leon-bookings`.
-
-#### Portable Windows and macOS apps
-
-The Windows and macOS portable builds are ZIP archives with the application
-and Java runtime bundled. Build on the target operating system:
-
-```powershell
-# Windows PowerShell
-.\install\package.ps1 portable
-```
-
-```sh
-# macOS
-./install/package.sh portable
-```
-
-Extract the archive, then start the app from a terminal in its extracted
-directory. This keeps `bookings.db` in that directory:
-
-```powershell
-cd .\LeonBookings
-.\LeonBookings.exe
-```
-
-```sh
-./LeonBookings.app/Contents/MacOS/LeonBookings
-```
-
-The macOS ZIP matches the architecture of the build machine. These portable
-archives are not signed or notarized, so Windows SmartScreen or macOS
-Gatekeeper may show warnings. The existing Windows MSI and macOS DMG builds
-remain available.
-
 ## Licensing and activation
 
 The application requires a one-time offline license activation per installation.
@@ -328,21 +231,20 @@ MCowBQYDK2VwAyEAmi1yDWu05LnXrnmFwnYS62X+QAl3xPWYvtYyBvHFjig=
 
 ## Support policy and platforms
 
-Leon Bookings is sold as one offline package per supported operating system for
-small room/vehicle rental businesses. The one-time price includes 12 months of
-updates and setup help; continued updates/support after that are by agreement.
+Leon Bookings is intended for small room/vehicle rental businesses as a
+self-hosted, offline application. Supported deployment modes in this repository
+are Docker Compose and direct Maven/JAR runs.
 
-| Platform | Supported package | Notes |
+| Deployment | Supported path | Notes |
 |---|---|---|
-| Windows 11 x86-64 | Portable ZIP, MSI | Start from a terminal; unsigned portable builds may show SmartScreen warnings. |
-| Linux x86-64 | Portable `tar.gz`; `.deb` for Debian/Ubuntu | Fedora/RHEL builds default to the portable archive; other distributions use it too. |
-| macOS 13+ | DMG or portable ZIP, Intel x86-64 and Apple Silicon arm64 | Builds are architecture-specific; public distribution needs signing/notarization. |
+| Docker Compose | `docker compose up --build -d` | Recommended for local/self-hosted use; configure `.env` and keep the database volume backed up. |
+| Maven / JAR | `./mvnw generate-resources spring-boot:run` or packaged JAR | Requires JDK 25 for build/run; use the `prod` profile and explicit license/public-key configuration for production. |
 
-Support covers the current and previous release, one artifact per OS, and
-V1-baselined/current SQLite schemas. Pre-V1 databases, per-customer code forks,
-channel sync, payments, email/SMS, cloud sync, and compliance submissions are
-outside the supported scope. The app is intentionally local/offline and does not
-provide HTTPS; use a trusted reverse proxy for any LAN/remote access.
+Support covers the current and previous release and V1-baselined/current SQLite
+schemas. Pre-V1 databases, per-customer code forks, channel sync, payments,
+email/SMS, cloud sync, and compliance submissions are outside the supported
+scope. The app is intentionally local/offline and does not provide HTTPS; use a
+trusted reverse proxy for any LAN/remote access.
 
 ## API versioning
 
@@ -352,11 +254,7 @@ new major prefix, such as `/api/v2`, rather than changing v1 behavior.
 
 ## Releases
 
-Release tags use the `v<major>.<minor>.<patch>` format. Desktop installers are
-built locally on the matching operating system; tags do not trigger an installer
-workflow. Use the [release checklist](docs/RELEASE_CHECKLIST.md) before tagging
-or shipping. For a multi-OS demo USB, see [usb-kit/README.md](usb-kit/README.md).
-See [CHANGELOG.md](CHANGELOG.md) for curated release notes.
+Release tags use the `v<major>.<minor>.<patch>` format. Use the [release checklist](docs/RELEASE_CHECKLIST.md) before tagging or shipping. See [CHANGELOG.md](CHANGELOG.md) for curated release notes.
 
 ## Developer documentation
 

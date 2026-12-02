@@ -20,7 +20,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          forbidden_pattern='\.(db|db-journal|db-shm|db-wal|sqlite3|sqlite3\.enc|jar)$|^backups/|^target/|^install/dist/|^\.env$'
+          forbidden_pattern='\.(db|db-journal|db-shm|db-wal|sqlite3|sqlite3\.enc|jar)$|^backups/|^target/|^\.env$'
           matches="$(git ls-files | grep -E "$forbidden_pattern" | grep -Ev '^\.mvn/wrapper/maven-wrapper\.jar$' || true)"
           if [[ -n "$matches" ]]; then
             echo "::error::Forbidden tracked files detected:"

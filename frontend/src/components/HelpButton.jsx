@@ -69,19 +69,16 @@ export function HelpButton() {
   }, [open]);
 
   const backupCommands = {
-    windows: String.raw`.\LeonBookings.exe backup`,
-    linux: './bin/LeonBookings backup',
-    macos: './LeonBookings.app/Contents/MacOS/LeonBookings backup',
+    docker: 'docker compose exec app java -jar /app/app.jar db backup --database /data/bookings.db --encrypt',
+    jar: 'java -jar target/leonbookinsKarpathos-2.0.2.jar db backup --database ./bookings.db --encrypt',
   };
   const restoreCommands = {
-    windows: String.raw`.\LeonBookings.exe restore .\backups\your-backup.sqlite3.enc`,
-    linux: './bin/LeonBookings restore ./backups/your-backup.sqlite3.enc',
-    macos: './LeonBookings.app/Contents/MacOS/LeonBookings restore ./backups/your-backup.sqlite3.enc',
+    docker: 'docker compose exec app java -jar /app/app.jar db restore --database /data/bookings.db --input /data/backups/<file>.sqlite3.enc',
+    jar: 'java -jar target/leonbookinsKarpathos-2.0.2.jar db restore --database ./bookings.db --input ./backups/<file>.sqlite3.enc',
   };
   const lanCommands = {
-    windows: String.raw`$env:SERVER_ADDRESS = "0.0.0.0"; .\LeonBookings.exe`,
-    linux: 'SERVER_ADDRESS=0.0.0.0 ./bin/LeonBookings',
-    macos: 'SERVER_ADDRESS=0.0.0.0 ./LeonBookings.app/Contents/MacOS/LeonBookings',
+    docker: 'BOOKING_HOST_ADDRESS=0.0.0.0 docker compose up -d',
+    jar: 'SERVER_ADDRESS=0.0.0.0 SPRING_PROFILES_ACTIVE=prod java -jar target/leonbookinsKarpathos-2.0.2.jar',
   };
 
   async function copyCommand(command) {
@@ -177,23 +174,21 @@ export function HelpButton() {
                 <section>
                   <h3>{t('Install and start')}</h3>
                   <ol>
-                    <li>{t('Download the portable ZIP or installer for your operating system from the project release. macOS builds are architecture-specific.')}</li>
-                    <li>{t('Extract or install the app, then start it from a terminal in the application folder. Keep the bundled runtime with the app.')}</li>
+                    <li>{t('Use Docker Compose or a direct Maven/JAR run from the project. Docker Compose requires Docker and a configured .env file.')}</li>
                     <li>{t('Configure seed account credentials through environment variables before first startup (APP_ADMIN_*, APP_OPERATOR_*, APP_GUEST_*). Passwords must be at least 12 characters; the built-in default is rejected in production.')}</li>
-                    <li>{t('Sign in with a configured account. The SQLite database is bookings.db in the launcher working directory unless configured otherwise.')}</li>
+                    <li>{t('Start the application, then sign in with a configured account. The SQLite database is bookings.db in the working directory unless configured otherwise.')}</li>
+                    <li>{t('For production runs, set SPRING_PROFILES_ACTIVE=prod and configure APP_LICENSE_PUBLIC_KEY explicitly.')}</li>
                   </ol>
-                  <p>{t('Portable builds include Java and do not need a separate Java installation. Unsigned downloads may show Windows SmartScreen or macOS Gatekeeper warnings.')}</p>
                 </section>
 
                 <section>
                   <h3>{t('First-run checklist')}</h3>
                   <ol>
-                    <li>{t('Choose a strong administrator password when the launcher asks for one; it is not saved to disk.')}</li>
+                    <li>{t('Set strong administrator/operator/guest seed passwords before first startup.')}</li>
                     <li>{t('Sign in as ADMIN, copy the Installation ID, and paste the signed license key to activate.')}</li>
                     <li>{t('Open Manage rooms and cars and create the first room or vehicle you rent.')}</li>
-                    <li>{t('Run the launcher backup command, enter a passphrase, and store the encrypted file away from the computer.')}</li>
+                    <li>{t('Create an encrypted backup and store it away from the application folder, with the passphrase stored separately.')}</li>
                   </ol>
-                  <p>{t('The launcher creates a local pre-upgrade backup automatically when the application package changes.')}</p>
                 </section>
 
                 <section>
@@ -230,16 +225,14 @@ export function HelpButton() {
                 <section>
                   <h3>{t('Optional LAN access')}</h3>
                   <ol>
-                    <li>{t('The app is local-only by default. For desktop LAN access, set SERVER_ADDRESS=0.0.0.0 before starting the launcher. For Docker Compose, set BOOKING_HOST_ADDRESS=0.0.0.0 in .env and restart.')}</li>
+                    <li>{t('The app is local-only by default. For Docker Compose, set BOOKING_HOST_ADDRESS=0.0.0.0 in .env and restart. For a direct prod run, set SERVER_ADDRESS=0.0.0.0 before starting the app.')}</li>
                     <li>{t('On another device on the same trusted network, open http://<host-lan-ip>:8080. The host must remain on and the firewall must allow port 8080 only from trusted devices.')}</li>
                     <li>{t('LAN access uses the same host database and user accounts. The app does not provide HTTPS; do not expose it directly to the internet. Use encrypted backups to share data, not a live database file over a network share.')}</li>
                   </ol>
-                  <h4>{t('Windows portable app')}</h4>
-                  <pre><code>{lanCommands.windows}</code></pre>
-                  <h4>{t('Linux portable app')}</h4>
-                  <pre><code>{lanCommands.linux}</code></pre>
-                  <h4>{t('macOS portable app')}</h4>
-                  <pre><code>{lanCommands.macos}</code></pre>
+                  <h4>{t('Docker Compose')}</h4>
+                  <pre><code>{lanCommands.docker}</code></pre>
+                  <h4>{t('Direct JAR / Maven')}</h4>
+                  <pre><code>{lanCommands.jar}</code></pre>
                 </section>
 
                 <section>
@@ -292,26 +285,21 @@ export function HelpButton() {
                 <section>
                   <h3>{t('Back up the database')}</h3>
                   <ol>
-                    <li>{t('Stop or keep the app running as needed; SQLite backup can run while open. Use a separate terminal in the app folder and keep backups outside the live app folder.')}</li>
+                    <li>{t('Stop or keep the app running as needed; SQLite backup can run while open. Keep backups outside the live app folder.')}</li>
                     <li>{t('Run the encrypted backup command below. It prompts twice for a passphrase and creates a timestamped .sqlite3.enc file under backups.')}</li>
                     <li>{t('Store the encrypted backup and passphrase separately through a trusted channel. The passphrase cannot be recovered if lost.')}</li>
                   </ol>
-                  <h4>{t('Windows portable app')}</h4>
+                  <h4>{t('Docker Compose')}</h4>
                   <div className="help-command">
-                    <pre><code>{backupCommands.windows}</code></pre>
-                    <button type="button" className="button button-muted" onClick={() => copyCommand(backupCommands.windows)}>{t('Copy')}</button>
+                    <pre><code>{backupCommands.docker}</code></pre>
+                    <button type="button" className="button button-muted" onClick={() => copyCommand(backupCommands.docker)}>{t('Copy')}</button>
                   </div>
-                  <h4>{t('Linux portable app')}</h4>
+                  <h4>{t('Direct JAR / Maven')}</h4>
                   <div className="help-command">
-                    <pre><code>{backupCommands.linux}</code></pre>
-                    <button type="button" className="button button-muted" onClick={() => copyCommand(backupCommands.linux)}>{t('Copy')}</button>
+                    <pre><code>{backupCommands.jar}</code></pre>
+                    <button type="button" className="button button-muted" onClick={() => copyCommand(backupCommands.jar)}>{t('Copy')}</button>
                   </div>
-                  <h4>{t('macOS portable app')}</h4>
-                  <div className="help-command">
-                    <pre><code>{backupCommands.macos}</code></pre>
-                    <button type="button" className="button button-muted" onClick={() => copyCommand(backupCommands.macos)}>{t('Copy')}</button>
-                  </div>
-                  <p>{t('The launcher uses bookings.db in the current directory. For Docker, run the same db backup command against the mounted /data/bookings.db.')}</p>
+                  <p>{t('For Docker, the database is typically /data/bookings.db inside the container. For direct runs, use the configured bookings.db path.')}</p>
                 </section>
 
                 <section className="help-warning">
@@ -321,23 +309,18 @@ export function HelpButton() {
 
                 <section>
                   <h3>{t('Restore an encrypted backup')}</h3>
-                  <p>{t('Stop the application before restoring. Run the launcher restore command with the encrypted .sqlite3.enc file. Confirm restore and enter the same passphrase. A pre-restore copy of the current database is saved.')}</p>
-                  <h4>{t('Windows portable app')}</h4>
+                  <p>{t('Stop the application before restoring. Run the restore command with the encrypted .sqlite3.enc file. Confirm restore and enter the same passphrase. A pre-restore copy of the current database is saved.')}</p>
+                  <h4>{t('Docker Compose')}</h4>
                   <div className="help-command">
-                    <pre><code>{restoreCommands.windows}</code></pre>
-                    <button type="button" className="button button-muted" onClick={() => copyCommand(restoreCommands.windows)}>{t('Copy')}</button>
+                    <pre><code>{restoreCommands.docker}</code></pre>
+                    <button type="button" className="button button-muted" onClick={() => copyCommand(restoreCommands.docker)}>{t('Copy')}</button>
                   </div>
-                  <h4>{t('Linux portable app')}</h4>
+                  <h4>{t('Direct JAR / Maven')}</h4>
                   <div className="help-command">
-                    <pre><code>{restoreCommands.linux}</code></pre>
-                    <button type="button" className="button button-muted" onClick={() => copyCommand(restoreCommands.linux)}>{t('Copy')}</button>
+                    <pre><code>{restoreCommands.jar}</code></pre>
+                    <button type="button" className="button button-muted" onClick={() => copyCommand(restoreCommands.jar)}>{t('Copy')}</button>
                   </div>
-                  <h4>{t('macOS portable app')}</h4>
-                  <div className="help-command">
-                    <pre><code>{restoreCommands.macos}</code></pre>
-                    <button type="button" className="button button-muted" onClick={() => copyCommand(restoreCommands.macos)}>{t('Copy')}</button>
-                  </div>
-                  <p>{t('Replace your-backup.sqlite3.enc with the actual backup filename. The launcher uses bookings.db in the current directory.')}</p>
+                  <p>{t('Replace the backup filename with the actual backup file. Restore only after stopping the application.')}</p>
                 </section>
               </div>
 
@@ -364,9 +347,9 @@ export function HelpButton() {
                 <section>
                   <h3>{t('Supported platforms and support policy')}</h3>
                   <ul>
-                    <li>{t('Windows 11 x86-64 and Linux x86-64 portable/installer builds are supported on the matching OS.')}</li>
-                    <li>{t('macOS 13+ builds are architecture-specific: Intel x86-64 and Apple Silicon arm64.')}</li>
-                    <li>{t('Support covers the current and previous release, one artifact per OS, and V1-baselined/current SQLite schemas.')}</li>
+                    <li>{t('Supported deployment modes are Docker Compose and direct Maven/JAR runs.')}</li>
+                    <li>{t('Docker Compose is recommended for self-hosted use; direct JAR runs require JDK 25 and proper prod configuration.')}</li>
+                    <li>{t('Support covers the current and previous release and V1-baselined/current SQLite schemas.')}</li>
                     <li>{t('Pre-V1 databases, custom builds, channel sync, payments, email/SMS, and cloud sync are not supported.')}</li>
                     <li>{t('The one-time price includes 12 months of updates and setup help; continued support after that is by agreement.')}</li>
                   </ul>

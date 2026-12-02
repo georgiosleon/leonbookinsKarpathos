@@ -33,7 +33,7 @@ Record the results in the release notes. A red automated gate blocks shipping.
 - [ ] Produce one artifact per supported OS, with matching Intel/Apple Silicon
       builds for macOS. Do not ship per-customer code forks.
 - [ ] Confirm the support policy and OS matrix in `README.md`,
-      `install/README.md`, and in-app help still match the shipped package.
+      and in-app help still match the shipped behavior.
 
 ## 3. Backup/restore drill
 
@@ -85,7 +85,6 @@ below.
 | Linux x86-64 | Launch portable archive and `.deb` package where applicable; verify the same checks. |
 | macOS 13+ | Verify separate Intel x86-64 and Apple Silicon arm64 packages; note signing/notarization requirement for public distribution. |
 
-For a multi-OS demo/test USB, use [usb-kit/README.md](../usb-kit/README.md). It
 assembles the portable packages and one activated `bookings.db`; it is not an
 ISO or a bootable image. Packages cannot be cross-built: Windows and macOS
 archives must be produced on their matching OS, with separate Intel x86-64 and

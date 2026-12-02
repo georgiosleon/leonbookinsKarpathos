@@ -31,7 +31,7 @@ rest of `docs/`.
 | Reports | OpenPDF, HTML template + i18n property bundles |
 | Frontend | **React 19** + **Vite**, i18next / react-i18next; **vis-timeline** as a static browser script |
 | Build / packaging | Maven (`pom.xml` + wrapper), `frontend-maven-plugin` (pinned Node/npm), Spring Boot fat JAR |
-| Deploy | Docker (`Dockerfile` + `compose.yaml`), desktop via `jpackage` under `install/` |
+| Deploy | Docker (`Dockerfile` + `compose.yaml`) |
 
 Application entry: `com.leonsoft.Application`
 (`src/main/java/com/leonsoft/Application.java`).
@@ -117,7 +117,6 @@ accounts are not overwritten. Passwords are BCrypt-hashed.
 | `src/main/resources/public/react-assets/` | Vite build output (Maven-generated) |
 | `frontend/` | React source, locales, Vite config, unit tests |
 | `docs/` | Architecture, frontend, backend, testing, resources |
-| `install/` | Desktop launcher + packaging scripts |
 | `compose.yaml`, `Dockerfile` | Container run |
 | `src/test/` | Backend tests |
 
@@ -194,9 +193,7 @@ Maven still builds the SPA for packaged runs.
 2. **Maven** — set `APP_ADMIN_*` / `APP_OPERATOR_*` / `APP_GUEST_*` as needed, then
    `./mvnw generate-resources spring-boot:run` (or `package`). Default DB is
    `bookings.db`; override with `APP_DB_URL`.
-3. **Desktop** — `install/package.sh` / `package.ps1` → portable archive / MSI /
-   DMG with bundled JRE. See [`install/README.md`](../install/README.md).
-4. **CLI** — `java -jar target/leonbookinsKarpathos-2.0.2.jar db backup|restore …`
+3. **CLI** — `java -jar target/leonbookinsKarpathos-2.0.2.jar db backup|restore …`
    (dispatched in `Application.main` before Spring).
 
 Default bind is often loopback; LAN access needs `SERVER_ADDRESS=0.0.0.0` or
