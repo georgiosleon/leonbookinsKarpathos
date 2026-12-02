@@ -179,8 +179,7 @@ Main modules:
 Build output goes to `src/main/resources/public/react-assets/`
 (`frontend/vite.config.js`). The SPA shell
 `src/main/resources/public/index.html` mounts `#root` and loads
-`/react-assets/main.js`. Legacy redirects: `rooms.html` → `/?type=rooms`,
-`cars.html` → `/?type=cars`.
+`/react-assets/main.js`. Legacy `rooms.html`/`cars.html` redirect pages have been removed; use the SPA routes (`/`, `/?type=rooms`, `?page=reports`, `?page=resources`).
 
 Dev: `cd frontend && npm run dev` (Vite proxies selected paths to `:8080`).
 Maven still builds the SPA for packaged runs.
@@ -205,7 +204,7 @@ React is the **current** UI (Vite build is part of the Maven lifecycle), not an
 unfinished swap. What remains transitional or deferred:
 
 - Old static HTML backups under `src/main/resources/static/bckup/` and leftover
-  libs (for example `public/js/w2ui.js`) are not the active app path
+  legacy libraries are not the active app path
 - `/api/v1` is the only supported API prefix; unversioned aliases were removed in
   2.0.0 (`/api/v1/booking/del` remains as a legacy delete route)
 - Schema evolution is handled by Flyway SQL migrations with Hibernate `ddl-auto=validate`.

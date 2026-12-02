@@ -484,8 +484,7 @@ For Vite hot-reload development, install Node.js/npm and run `npm ci` followed
 by `npm run dev` from `frontend/`, with Spring Boot running on port 8080.
 Export the seed account environment variables before starting Spring Boot.
 The build writes the bundled React app to the ignored
-`src/main/resources/public/react-assets/` directory. `/rooms.html` and
-`/cars.html` remain as redirects to the shared screen.
+`src/main/resources/public/react-assets/` directory.
 
 ## Useful commands
 

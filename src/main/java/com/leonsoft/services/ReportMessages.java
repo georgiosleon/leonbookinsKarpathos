@@ -25,4 +25,28 @@ public final class ReportMessages {
         Locale supported = supportedLocale(locale == null ? null : locale.getLanguage());
         return ResourceBundle.getBundle("reports", supported).getString(key);
     }
+
+    public static String status(Locale locale, String status) {
+        if (status == null) {
+            return "";
+        }
+        return switch (status) {
+            case "active", "cancelled", "paid" -> text(locale, "status." + status);
+            default -> status;
+        };
+    }
+
+    public static String agencyLabel(Locale locale, String agency) {
+        if (agency == null) {
+            return "";
+        }
+        String key = switch (agency) {
+            case "abnb" -> "agency.rooms.abnb";
+            case "bookingcom" -> "agency.rooms.bookingcom";
+            case "walkin" -> "agency.rooms.walkin";
+            case "closed" -> "agency.rooms.closed";
+            default -> null;
+        };
+        return key == null ? agency : text(locale, "report." + key);
+    }
 }

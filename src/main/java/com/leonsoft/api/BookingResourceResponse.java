@@ -1,6 +1,7 @@
 package com.leonsoft.api;
 
 import com.leonsoft.models.BookingResource;
+import com.leonsoft.utils.RichTextSanitizer;
 import java.math.BigDecimal;
 
 public record BookingResourceResponse(
@@ -18,6 +19,6 @@ public record BookingResourceResponse(
                 resource.getName(),
                 resource.isActive(),
                 resource.getRentalTaxPerNight(),
-                resource.getNotes());
+                RichTextSanitizer.sanitize(resource.getNotes()));
     }
 }

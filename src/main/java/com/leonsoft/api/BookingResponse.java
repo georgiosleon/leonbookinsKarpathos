@@ -50,7 +50,7 @@ public record BookingResponse(
                 booking.getCommission(),
                 booking.getRentalTax(),
                 booking.getBalance(),
-                BookingsUtils.normalizeMoney(booking.getCharge()).subtract(BookingsUtils.normalizeMoney(booking.getRentalTax())),
+                BookingsUtils.rentalSubTotal(booking.getCharge(), booking.getRentalTax()),
                 booking.getName(),
                 booking.getAgency(),
                 booking.getResourceId(),

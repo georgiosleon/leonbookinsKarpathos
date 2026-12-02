@@ -57,7 +57,7 @@ public record BookingReportView(
                 booking.getReceived(),
                 booking.getRentalTax(),
                 booking.getBalance(),
-                BookingsUtils.normalizeMoney(booking.getCharge()).subtract(BookingsUtils.normalizeMoney(booking.getRentalTax())),
+                BookingsUtils.rentalSubTotal(booking.getCharge(), booking.getRentalTax()),
                 booking.getTel(),
                 booking.getStatus() == null ? null : booking.getStatus().getValue(),
                 booking.getExtraInfo(),

@@ -174,14 +174,7 @@ public class BookingsHtmlTemplate implements BookingHtmlReportRenderer {
     }
 
     private static String status(Locale locale, String status) {
-        if (status == null) {
-            return "";
-        }
-        return switch (status) {
-            case "active", "cancelled", "paid" ->
-                  ReportMessages.text(locale, "status." + status);
-            default -> status;
-        };
+        return ReportMessages.status(locale, status);
     }
 
 

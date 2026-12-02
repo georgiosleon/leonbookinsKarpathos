@@ -218,24 +218,11 @@ public class BookingsPDFExporter {
     }
 
     private String status(String value) {
-        return value == null ? "" : switch (value) {
-            case "active", "cancelled", "paid" -> text("status." + value);
-            default -> value;
-        };
+        return ReportMessages.status(locale, value);
     }
 
     private String agency(String value) {
-        if (value == null) {
-            return "";
-        }
-        String key = switch (value) {
-            case "abnb" -> "agency.rooms.abnb";
-            case "bookingcom" -> "agency.rooms.bookingcom";
-            case "walkin" -> "agency.rooms.walkin";
-            case "closed" -> "agency.rooms.closed";
-            default -> null;
-        };
-        return key == null ? value : text(key);
+        return ReportMessages.agencyLabel(locale, value);
     }
 
     private String text(String key) {

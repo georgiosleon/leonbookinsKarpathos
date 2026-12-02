@@ -40,4 +40,10 @@ public final class BookingsUtils {
                 .subtract(normalizeMoney(rentalTax))
                 .setScale(2, RoundingMode.HALF_UP);
     }
+
+    public static BigDecimal rentalSubTotal(BigDecimal charge, BigDecimal rentalTax) {
+        return normalizeMoney(charge)
+                .subtract(normalizeMoney(rentalTax))
+                .setScale(2, RoundingMode.HALF_UP);
+    }
 }
