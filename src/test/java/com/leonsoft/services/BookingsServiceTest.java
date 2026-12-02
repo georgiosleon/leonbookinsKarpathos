@@ -51,7 +51,7 @@ class BookingsServiceTest {
     void setUp() {
         org.springframework.mock.env.MockEnvironment env = new org.springframework.mock.env.MockEnvironment();
         env.setProperty("booking.availability.rooms.prevent-overlap", "true");
-        env.setProperty("booking.availability.cars.prevent-overlap", "true");
+
         bookingsService = new BookingsService(
               bookingRepository, resourceService, new BookingAvailabilityPolicy(env), new BookingOverlapChecker(bookingRepository), new CurrentUserProvider(userRepository), auditService);
         User admin = new User();
@@ -266,7 +266,6 @@ class BookingsServiceTest {
 
         assertEquals(2, bookings.size());
         verify(bookingRepository).findAllByOrderByStartDateAsc();
-        verify(bookingRepository, never()).findByUserIdOrderByStartDateAsc(2);
     }
 
     @Test

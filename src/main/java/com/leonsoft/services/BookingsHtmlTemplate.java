@@ -85,8 +85,8 @@ public class BookingsHtmlTemplate implements BookingHtmlReportRenderer {
             totals.setTotReceived(totals.getTotReceived() + n(booking.received()));
             totals.setTotRentalTax(totals.getTotRentalTax() + n(booking.rentalTax()));
             totals.setTotRentalSubTotal(totals.getTotRentalSubTotal() + n(booking.rentalSubTotal()));
-            totals.setTotGuests(totals.getTotGuests() + n(booking.numOfGuests()));
-            totals.setTotNights(totals.getTotNights() + n(booking.numOfNights()));
+            totals.setTotGuests(totals.getTotGuests() + (booking.numOfGuests() == null ? 0 : booking.numOfGuests()));
+            totals.setTotNights(totals.getTotNights() + (booking.numOfNights() == null ? 0 : booking.numOfNights()));
 
             // build a row
             report.append("<tr>")
@@ -103,8 +103,8 @@ public class BookingsHtmlTemplate implements BookingHtmlReportRenderer {
                   .append("<td>").append(htmlEscape(booking.agency())).append("</td>")
                   .append("<td>").append(htmlEscape(booking.platformReservationId())).append("</td>")
 
-                  .append("<td>").append(n(booking.numOfGuests())).append("</td>")
-                  .append("<td>").append(n(booking.numOfNights())).append("</td>")
+                  .append("<td>").append(booking.numOfGuests() == null ? 0 : booking.numOfGuests()).append("</td>")
+                  .append("<td>").append(booking.numOfNights() == null ? 0 : booking.numOfNights()).append("</td>")
                   .append("<td>").append(booking.numOfNights() != null && booking.numOfNights() > 0 ? n(booking.rentalTax()) / booking.numOfNights() : 0.0).append("</td>")
 
                   .append("<td>").append(n(booking.charge())).append("</td>")
@@ -190,9 +190,6 @@ public class BookingsHtmlTemplate implements BookingHtmlReportRenderer {
         return value == null ? 0.0 : value.doubleValue();
     }
 
-    private static int n(Integer value) {
-        return value == null ? 0 : value;
-    }
     private static String htmlEscape(String value) {
         if (value == null) {
             return "";

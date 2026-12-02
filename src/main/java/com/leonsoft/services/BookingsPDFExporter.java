@@ -228,16 +228,11 @@ public class BookingsPDFExporter {
         if (value == null) {
             return "";
         }
-        String key = switch (resourceType + ":" + value) {
-            case "rooms:abnb" -> "agency.rooms.abnb";
-            case "rooms:bookingcom" -> "agency.rooms.bookingcom";
-            case "rooms:walkin" -> "agency.rooms.walkin";
-            case "rooms:closed" -> "agency.rooms.closed";
-            case "cars:other" -> "agency.cars.other";
-            case "cars:abnb" -> "agency.cars.abnb";
-            case "cars:bookingcom" -> "agency.cars.bookingcom";
-            case "cars:walkin" -> "agency.cars.walkin";
-            case "cars:closed" -> "agency.cars.closed";
+        String key = switch (value) {
+            case "abnb" -> "agency.rooms.abnb";
+            case "bookingcom" -> "agency.rooms.bookingcom";
+            case "walkin" -> "agency.rooms.walkin";
+            case "closed" -> "agency.rooms.closed";
             default -> null;
         };
         return key == null ? value : text(key);

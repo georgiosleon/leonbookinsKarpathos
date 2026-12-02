@@ -51,7 +51,7 @@ public class SecurityConfig {
                                      "/css/**", "/js/**", "/react-assets/**", "/images/**").permitAll()
                     .requestMatchers("/login", "/logout").permitAll()
                     // SPA shells require authentication; form login redirects unauthenticated users.
-                    .requestMatchers("/", "/index.html", "/rooms.html", "/cars.html").authenticated()
+                    .requestMatchers("/", "/index.html").authenticated()
                     .requestMatchers("/api/v1/csrf").authenticated()
                     // The current user is available to every authenticated user.
                     .requestMatchers("/api/v1/users/me").authenticated()

@@ -28,15 +28,13 @@ class BookingsRestControllerTest {
     private MockMvc mockMvc;
     private BookingsService bookingsService;
     private BookingReportService bookingReportService;
-    private BookingResourceService bookingResourceService;
 
     @BeforeEach
     void setUp() {
         bookingsService = org.mockito.Mockito.mock(BookingsService.class);
         bookingReportService = org.mockito.Mockito.mock(BookingReportService.class);
-        bookingResourceService = org.mockito.Mockito.mock(BookingResourceService.class);
         mockMvc = MockMvcBuilders
-              .standaloneSetup(new BookingsRestController(bookingsService, bookingReportService, bookingResourceService))
+              .standaloneSetup(new BookingsRestController(bookingsService, bookingReportService))
               .setControllerAdvice(new CustomErrorHandler())
               .build();
     }
@@ -101,8 +99,8 @@ class BookingsRestControllerTest {
     @Test
     void getAllReturnsBookingResponseWithEuropeanDates() throws Exception {
         Booking booking = booking("2026-06-20", "2026-06-23");
+        booking.setResourceName("APT 2");
         org.mockito.Mockito.when(bookingsService.getAll()).thenReturn(List.of(booking));
-        org.mockito.Mockito.when(bookingResourceService.namesById()).thenReturn(java.util.Map.of("APT2", "APT 2"));
 
         mockMvc.perform(get("/api/v1/booking/getAll"))
               .andExpect(status().isOk())

@@ -4,6 +4,7 @@ import com.leonsoft.api.BookingResourceRequest;
 import com.leonsoft.api.BookingResourceUpdateRequest;
 import com.leonsoft.models.BookingResource;
 import com.leonsoft.repositories.BookingResourceRepository;
+import com.leonsoft.utils.RichTextSanitizer;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -57,7 +58,7 @@ public class BookingResourceService {
         resource.setName(name);
         resource.setRentalTaxPerNight(request.rentalTaxPerNight() == null ? BigDecimal.ZERO : request.rentalTaxPerNight());
         resource.setActive(Boolean.TRUE.equals(request.active()));
-        resource.setNotes(trimToNull(request.notes()));
+        resource.setNotes(RichTextSanitizer.sanitize(request.notes()));
         BookingResource saved = resourceRepository.save(resource);
         auditService.record("UPDATE", "BookingResource", saved.getId(), "type=" + saved.getType() + ",name=" + saved.getName() + ",active=" + saved.isActive());
         return saved;
@@ -72,13 +73,5 @@ public class BookingResourceService {
     public Map<String, String> namesById() {
         return resourceRepository.findAllByOrderByTypeAscNameAsc().stream()
               .collect(Collectors.toMap(BookingResource::getId, BookingResource::getName));
-    }
-
-    private static String trimToNull(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
     }
 }

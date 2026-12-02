@@ -1,7 +1,6 @@
 package com.leonsoft.api;
 
 import com.leonsoft.services.BookingReportService;
-import com.leonsoft.services.BookingResourceService;
 import com.leonsoft.services.BookingsService;
 import com.leonsoft.services.ReportMessages;
 import jakarta.servlet.http.HttpServletResponse;
@@ -32,12 +31,10 @@ public class BookingsRestController {
 
     private final BookingsService bookingsService;
     private final BookingReportService bookingReportService;
-    private final BookingResourceService bookingResourceService;
 
-    public BookingsRestController(BookingsService bookingsService, BookingReportService bookingReportService, BookingResourceService bookingResourceService) {
+    public BookingsRestController(BookingsService bookingsService, BookingReportService bookingReportService) {
         this.bookingsService = bookingsService;
         this.bookingReportService = bookingReportService;
-        this.bookingResourceService = bookingResourceService;
     }
 
     @GetMapping("/export/pdf")

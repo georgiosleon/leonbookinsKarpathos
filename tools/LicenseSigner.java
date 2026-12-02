@@ -20,7 +20,7 @@ public class LicenseSigner {
         String customerName = args[2];
         String customerTelephone = args[3];
         String customerEmail = args[4];
-        String allowedResourceTypes = args.length >= 6 ? args[5] : "rooms,cars";
+        String allowedResourceTypes = args.length >= 6 ? args[5] : "rooms";
 
         String privateKeyB64 = Files.readString(Path.of(privateKeyFile)).trim();
         byte[] pkcs8 = Base64.getDecoder().decode(privateKeyB64);
