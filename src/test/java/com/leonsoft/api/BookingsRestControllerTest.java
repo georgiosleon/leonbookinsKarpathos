@@ -46,12 +46,12 @@ class BookingsRestControllerTest {
         mockMvc.perform(get("/api/v1/booking/export/pdf")
                     .param("fromDate", "01/06/2026")
                     .param("toDate", "30/06/2026")
-                    .param("type", "cars")
+                    .param("type", "rooms")
                     .param("lang", "fr"))
               .andExpect(status().isOk());
 
         verify(bookingReportService).exportReportToPDF(
-              any(), eq("01/06/2026"), eq("30/06/2026"), eq("cars"), eq(Locale.FRANCE));
+              any(), eq("01/06/2026"), eq("30/06/2026"), eq("rooms"), eq(Locale.FRANCE));
     }
 
     @Test

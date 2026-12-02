@@ -10,7 +10,5 @@ public record BookingResourceUpdateRequest(
         @NotBlank @Size(max = 80) String name,
         @DecimalMin("0.0") BigDecimal rentalTaxPerNight,
         @NotNull Boolean active,
-        @Size(max = 120) String registrationNumber,
-        @Size(max = 255) String propertyAddress,
-        @Size(max = 120) String taxCategory) {
+        @Size(max = 2000) String notes) {
 }

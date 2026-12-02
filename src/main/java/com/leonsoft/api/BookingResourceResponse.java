@@ -9,9 +9,7 @@ public record BookingResourceResponse(
         String name,
         boolean active,
         BigDecimal rentalTaxPerNight,
-        String registrationNumber,
-        String propertyAddress,
-        String taxCategory) {
+        String notes) {
 
     public static BookingResourceResponse from(BookingResource resource) {
         return new BookingResourceResponse(
@@ -20,8 +18,6 @@ public record BookingResourceResponse(
                 resource.getName(),
                 resource.isActive(),
                 resource.getRentalTaxPerNight(),
-                resource.getRegistrationNumber(),
-                resource.getPropertyAddress(),
-                resource.getTaxCategory());
+                resource.getNotes());
     }
 }

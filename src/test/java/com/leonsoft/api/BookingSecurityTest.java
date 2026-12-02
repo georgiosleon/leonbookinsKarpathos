@@ -116,7 +116,7 @@ class BookingSecurityTest {
     void licenseGateBlocksNonLicenseApisWhenNotActivated() throws Exception {
         when(licenseService.isActivated()).thenReturn(false);
         when(licenseService.getStatus()).thenReturn(
-                new com.leonsoft.api.LicenseStatusResponse(false, "install-1", null, null, null));
+                new com.leonsoft.api.LicenseStatusResponse(false, "install-1", null, null, null, java.util.List.of()));
 
         mockMvc.perform(get("/api/v1/booking/getAll").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isForbidden())
@@ -163,13 +163,12 @@ class BookingSecurityTest {
     @Test
     void availabilitySettingsAreReturnedToAuthenticatedUsers() throws Exception {
         when(bookingAvailabilityPolicy.settings())
-                .thenReturn(new BookingAvailabilityPolicy.AvailabilitySettings(true, false));
+                .thenReturn(java.util.Map.of("rooms", true));
 
         mockMvc.perform(get("/api/v1/settings/availability")
                         .with(user("test-admin").roles("ADMIN")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.roomsPreventOverlap").value(true))
-                .andExpect(jsonPath("$.carsPreventOverlap").value(false));
+                .andExpect(jsonPath("$.rooms").value(true));
     }
 
     @Test
@@ -493,7 +492,7 @@ class BookingSecurityTest {
 
     @Test
     void licenseActivationIsAdminOnly() throws Exception {
-        when(licenseService.activate(any())).thenReturn(new LicenseStatusResponse(true, "install-1", null, "2026-01-01T00:00:00", "admin"));
+        when(licenseService.activate(any())).thenReturn(new LicenseStatusResponse(true, "install-1", null, "2026-01-01T00:00:00", "admin", java.util.List.of("rooms")));
 
         mockMvc.perform(post("/api/v1/license/activate").with(csrf()).with(user("operator").roles("OPERATOR"))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -532,7 +531,7 @@ class BookingSecurityTest {
     @Test
     void activationMakesBlockedApisAvailable() throws Exception {
         when(licenseService.isActivated()).thenReturn(false);
-        when(licenseService.getStatus()).thenReturn(new LicenseStatusResponse(false, "install-1", null, null, null));
+        when(licenseService.getStatus()).thenReturn(new LicenseStatusResponse(false, "install-1", null, null, null, java.util.List.of()));
         mockMvc.perform(get("/api/v1/booking/getAll").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isForbidden());
 

@@ -1,6 +1,7 @@
 package com.leonsoft.api;
 
 import com.leonsoft.services.BookingAvailabilityPolicy;
+import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,7 +17,7 @@ public class AvailabilitySettingsRestController {
     }
 
     @GetMapping("/availability")
-    public BookingAvailabilityPolicy.AvailabilitySettings availability() {
+    public Map<String, Boolean> availability() {
         return availabilityPolicy.settings();
     }
 }

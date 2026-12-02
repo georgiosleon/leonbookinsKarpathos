@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { bookingModes, isBookableStatus, resourcesForMode } from '../bookingConfig.js';
+import { getBookingMode, isBookableStatus, resourcesForMode } from '../bookingConfig.js';
 import {
   getInitialBookingSaveMode,
   storeBookingSaveMode,
@@ -76,25 +76,18 @@ function emptyForm() {
   };
 }
 
-function getMode() {
-  const requestedMode = new URLSearchParams(window.location.search).get('type');
-  return bookingModes[requestedMode] ?? bookingModes.rooms;
-}
-
-
-
-export function BookingPage() {
-  const baseMode = useMemo(getMode, []);
+export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
+  const baseMode = useMemo(() => {
+    const requestedMode = new URLSearchParams(window.location.search).get('type');
+    return getBookingMode(requestedMode, allowedResourceTypes);
+  }, [allowedResourceTypes]);
   const bookableTimelineRef = useRef(null);
   const cancelledTimelineRef = useRef(null);
   const [form, setForm] = useState(emptyForm);
   const [bookings, setBookings] = useState([]);
   const [me, setMe] = useState(null);
   const [resources, setResources] = useState([]);
-  const [availabilitySettings, setAvailabilitySettings] = useState({
-    roomsPreventOverlap: true,
-    carsPreventOverlap: true,
-  });
+  const [availabilitySettings, setAvailabilitySettings] = useState({});
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -184,9 +177,7 @@ export function BookingPage() {
       return;
     }
     const ignoredBookingId = saveMode === 'edit' ? selectedBooking?.id : null;
-    const preventOverlap = baseMode.id === 'rooms'
-      ? availabilitySettings.roomsPreventOverlap
-      : availabilitySettings.carsPreventOverlap;
+    const preventOverlap = availabilitySettings?.[baseMode.id] ?? true;
     if (preventOverlap && hasAvailabilityConflict(payload, bookings, ignoredBookingId)) {
       showError(t(mode.unavailableMessage));
       return;
@@ -290,6 +281,7 @@ export function BookingPage() {
         theme={theme}
         onToggleTheme={toggleTheme}
         onLogout={handleLogout}
+        allowedResourceTypes={allowedResourceTypes}
       />
 
       <section className="panel" aria-labelledby="booking-form-heading">

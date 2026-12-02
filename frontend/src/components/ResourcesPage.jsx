@@ -5,21 +5,17 @@ import { useTheme } from '../useTheme.js';
 import { FeedbackDialog } from './FeedbackDialog.jsx';
 import { AppHeader } from './AppHeader.jsx';
 import { useCurrentUser } from '../useCurrentUser.js';
+import { RichTextEditor, sanitizeRichText } from './RichTextEditor.jsx';
 
-export function ResourcesPage() {
+export function ResourcesPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [resources, setResources] = useState([]);
-  const [type, setType] = useState(
-    new URLSearchParams(window.location.search).get('type') === 'cars' ? 'cars' : 'rooms',
-  );
   const [name, setName] = useState('');
   const [rentalTaxPerNight, setRentalTaxPerNight] = useState('0');
-  const [registrationNumber, setRegistrationNumber] = useState('');
-  const [propertyAddress, setPropertyAddress] = useState('');
-  const [taxCategory, setTaxCategory] = useState('');
+  const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [draft, setDraft] = useState({ name: '', rentalTaxPerNight: '0', active: true, registrationNumber: '', propertyAddress: '', taxCategory: '' });
+  const [draft, setDraft] = useState({ name: '', rentalTaxPerNight: '0', active: true, notes: '' });
   const [error, setError] = useState('');
   const [errorPopupOpen, setErrorPopupOpen] = useState(false);
   const [notice, setNotice] = useState('');
@@ -73,15 +69,16 @@ export function ResourcesPage() {
 
     setBusy(true);
     try {
-      const resource = await createResource({ type, name: name.trim(), rentalTaxPerNight: rentalTaxPerNight === '' ? 0 : Number(rentalTaxPerNight), registrationNumber: registrationNumber.trim(), propertyAddress: propertyAddress.trim(), taxCategory: taxCategory.trim() });
-      setResources((current) => [...current, resource].sort(
-        (left, right) => left.type.localeCompare(right.type) || left.name.localeCompare(right.name),
-      ));
+      const resource = await createResource({
+        type: 'rooms',
+        name: name.trim(),
+        rentalTaxPerNight: rentalTaxPerNight === '' ? 0 : Number(rentalTaxPerNight),
+        notes: notes.trim(),
+      });
+      setResources((current) => [...current, resource].sort((left, right) => left.name.localeCompare(right.name)));
       setName('');
       setRentalTaxPerNight('0');
-      setRegistrationNumber('');
-      setPropertyAddress('');
-      setTaxCategory('');
+      setNotes('');
       setNotice(t('Resource added.'));
     } catch (requestError) {
       showError(t('Could not add resource: {error}', { error: requestError.message }));
@@ -98,9 +95,7 @@ export function ResourcesPage() {
       name: resource.name ?? '',
       rentalTaxPerNight: resource.rentalTaxPerNight == null ? '0' : String(resource.rentalTaxPerNight),
       active: resource.active !== false,
-      registrationNumber: resource.registrationNumber ?? '',
-      propertyAddress: resource.propertyAddress ?? '',
-      taxCategory: resource.taxCategory ?? '',
+      notes: resource.notes ?? '',
     });
   }
 
@@ -121,13 +116,11 @@ export function ResourcesPage() {
         name: draft.name.trim(),
         rentalTaxPerNight: draft.rentalTaxPerNight === '' ? 0 : Number(draft.rentalTaxPerNight),
         active: Boolean(draft.active),
-        registrationNumber: (draft.registrationNumber ?? '').trim(),
-        propertyAddress: (draft.propertyAddress ?? '').trim(),
-        taxCategory: (draft.taxCategory ?? '').trim(),
+        notes: (draft.notes ?? '').trim(),
       });
       setResources((current) => current
         .map((item) => (item.id === resource.id ? updated : item))
-        .sort((left, right) => left.type.localeCompare(right.type) || left.name.localeCompare(right.name)));
+        .sort((left, right) => left.name.localeCompare(right.name)));
       setEditingId(null);
       setNotice(t('Resource updated.'));
     } catch (requestError) {
@@ -158,13 +151,14 @@ export function ResourcesPage() {
     return (
       <main className="app-shell">
         <AppHeader
-          title={t('Manage rooms and cars')}
+          title={t('Manage resources')}
           currentPage="resources"
           isAdmin={false}
           canAccessReports={false}
           theme={theme}
           onToggleTheme={toggleTheme}
           onLogout={handleLogout}
+          allowedResourceTypes={allowedResourceTypes}
         />
         <p className="feedback feedback-error" role="alert">{t('You do not have permission to perform this action.')}</p>
       </main>
@@ -174,20 +168,21 @@ export function ResourcesPage() {
   return (
     <main className="app-shell">
       <AppHeader
-        title={t('Manage rooms and cars')}
+        title={t('Manage resources')}
         currentPage="resources"
         isAdmin={isAdmin}
         canAccessReports={isAdmin}
         theme={theme}
         onToggleTheme={toggleTheme}
         onLogout={handleLogout}
+        allowedResourceTypes={allowedResourceTypes}
       />
 
       <section className="panel" aria-labelledby="resources-heading">
         <div className="panel-heading">
           <div>
-            <h2 id="resources-heading">{t('Rooms and cars')}</h2>
-            <p>{t('Add the rooms and vehicles that can be selected for bookings.')}</p>
+            <h2 id="resources-heading">{t('Resources')}</h2>
+            <p>{t('Add the resources that can be selected for bookings.')}</p>
           </div>
         </div>
 
@@ -196,42 +191,16 @@ export function ResourcesPage() {
 
         <form className="form-grid" onSubmit={handleSubmit}>
           <label className="field">
-            <span>{t('Resource type *')}</span>
-            <select value={type} onChange={(event) => setType(event.target.value)}>
-              <option value="rooms">{t('Rooms')}</option>
-              <option value="cars">{t('Cars & bikes')}</option>
-            </select>
-          </label>
-          <label className="field">
             <span>{t('Resource name *')}</span>
-            <input
-              required
-              maxLength="80"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
+            <input required maxLength="80" value={name} onChange={(event) => setName(event.target.value)} />
+          </label>
+          <label className="field field-full">
+            <span>{t('Notes')}</span>
+            <RichTextEditor value={notes} onChange={setNotes} placeholder={t('Notes')} />
           </label>
           <label className="field">
             <span>{t('Rental tax per night (€)')}</span>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={rentalTaxPerNight}
-              onChange={(event) => setRentalTaxPerNight(event.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span>{t('Registration number')}</span>
-            <input maxLength="120" value={registrationNumber} onChange={(event) => setRegistrationNumber(event.target.value)} />
-          </label>
-          <label className="field">
-            <span>{t('Property address')}</span>
-            <input maxLength="255" value={propertyAddress} onChange={(event) => setPropertyAddress(event.target.value)} />
-          </label>
-          <label className="field">
-            <span>{t('Tax category')}</span>
-            <input maxLength="120" value={taxCategory} onChange={(event) => setTaxCategory(event.target.value)} placeholder={t('e.g. Climate resilience fee')} />
+            <input type="number" min="0" step="0.01" value={rentalTaxPerNight} onChange={(event) => setRentalTaxPerNight(event.target.value)} />
           </label>
           <div className="form-actions">
             <button type="submit" className="button button-primary" disabled={busy}>
@@ -241,20 +210,17 @@ export function ResourcesPage() {
         </form>
       </section>
 
-      <section className="panel" aria-label={t('Rooms and cars')}>
+      <section className="panel" aria-label={t('Resources')}>
         {loading
           ? <p className="feedback" role="status">{t('Loading resources…')}</p>
           : (
-            <div className="report-table-wrap" role="region" aria-label={t('Rooms and cars')} tabIndex="0">
+            <div className="report-table-wrap" role="region" aria-label={t('Resources')} tabIndex="0">
               <table className="report-table">
                 <thead>
                   <tr>
-                    <th>{t('Resource type')}</th>
                     <th>{t('Resource name')}</th>
                     <th>{t('Rental tax per night (€)')}</th>
-                    <th>{t('Registration number')}</th>
-                    <th>{t('Property address')}</th>
-                    <th>{t('Tax category')}</th>
+                    <th>{t('Notes')}</th>
                     <th>{t('Active')}</th>
                     <th>{t('Actions')}</th>
                   </tr>
@@ -264,37 +230,24 @@ export function ResourcesPage() {
                     const editing = editingId === resource.id;
                     return (
                       <tr key={resource.id}>
-                        <td>{t(resource.type === 'rooms' ? 'Rooms' : 'Cars & bikes')}</td>
                         <td>
                           {editing ? (
-                            <input
-                              value={draft.name}
-                              maxLength="80"
-                              onChange={(event) => setDraft((d) => ({ ...d, name: event.target.value }))}
-                            />
+                            <input value={draft.name} maxLength="80" onChange={(event) => setDraft((d) => ({ ...d, name: event.target.value }))} />
                           ) : resource.name}
                         </td>
                         <td>
                           {editing ? (
-                            <input
-                              type="number"
-                              min="0"
-                              step="0.01"
-                              value={draft.rentalTaxPerNight}
-                              onChange={(event) => setDraft((d) => ({ ...d, rentalTaxPerNight: event.target.value }))}
-                            />
+                            <input type="number" min="0" step="0.01" value={draft.rentalTaxPerNight} onChange={(event) => setDraft((d) => ({ ...d, rentalTaxPerNight: event.target.value }))} />
                           ) : Number(resource.rentalTaxPerNight ?? 0).toFixed(2)}
                         </td>
-                        <td>{editing ? <input value={draft.registrationNumber} maxLength="120" onChange={(event) => setDraft((d) => ({ ...d, registrationNumber: event.target.value }))} /> : (resource.registrationNumber || '—')}</td>
-                        <td>{editing ? <input value={draft.propertyAddress} maxLength="255" onChange={(event) => setDraft((d) => ({ ...d, propertyAddress: event.target.value }))} /> : (resource.propertyAddress || '—')}</td>
-                        <td>{editing ? <input value={draft.taxCategory} maxLength="120" onChange={(event) => setDraft((d) => ({ ...d, taxCategory: event.target.value }))} /> : (resource.taxCategory || '—')}</td>
                         <td>
                           {editing ? (
-                            <input
-                              type="checkbox"
-                              checked={Boolean(draft.active)}
-                              onChange={(event) => setDraft((d) => ({ ...d, active: event.target.checked }))}
-                            />
+                            <RichTextEditor value={draft.notes} onChange={(value) => setDraft((d) => ({ ...d, notes: value }))} placeholder={t('Notes')} />
+                          ) : (resource.notes ? <div className="richtext-display" dangerouslySetInnerHTML={{ __html: sanitizeRichText(resource.notes) }} /> : '—')}
+                        </td>
+                        <td>
+                          {editing ? (
+                            <input type="checkbox" checked={Boolean(draft.active)} onChange={(event) => setDraft((d) => ({ ...d, active: event.target.checked }))} />
                           ) : (resource.active ? t('Yes') : t('No'))}
                         </td>
                         <td>
@@ -311,7 +264,7 @@ export function ResourcesPage() {
                     );
                   })}
                   {resources.length === 0 && (
-                    <tr><td colSpan="8" className="report-empty-row">{t('No resources have been added.')}</td></tr>
+                    <tr><td colSpan="5" className="report-empty-row">{t('No resources have been added.')}</td></tr>
                   )}
                 </tbody>
               </table>

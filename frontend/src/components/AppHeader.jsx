@@ -5,13 +5,22 @@ import { HelpButton } from './HelpButton.jsx';
 import { AppSupportActions } from './AppSupportActions.jsx';
 import { useLanguage } from '../i18n.jsx';
 
-const NAV_ITEMS = [
-  { key: 'rooms', emoji: '🛏️', labelKey: 'Rooms', href: () => '/?type=rooms' },
-  { key: 'cars', emoji: '🚗', labelKey: 'Cars & bikes', href: () => '/?type=cars' },
-  { key: 'reports', emoji: '📊', labelKey: 'Reports', href: (modeId) => `/?type=${modeId || 'rooms'}&page=reports`, reportsAccess: true },
-  { key: 'resources', emoji: '🧰', labelKey: 'Manage rooms and cars', href: () => '/?page=resources', adminOnly: true },
-  { key: 'users', emoji: '👥', labelKey: 'Manage users', href: () => '/?page=users', adminOnly: true },
-];
+const TYPE_NAV = {
+  rooms: { emoji: '📋', labelKey: 'Resources' },
+};
+
+function buildNavItems(allowedResourceTypes) {
+  const typeItems = allowedResourceTypes.map((type) => {
+    const meta = TYPE_NAV[type] || { emoji: '📦', labelKey: type.charAt(0).toUpperCase() + type.slice(1) };
+    return { key: type, emoji: meta.emoji, labelKey: meta.labelKey, href: () => `/?type=${type}`, resourceType: type };
+  });
+  return [
+    ...typeItems,
+    { key: 'reports', emoji: '📊', labelKey: 'Reports', href: (modeId) => `/?type=${modeId || allowedResourceTypes[0] || 'rooms'}&page=reports`, reportsAccess: true },
+    { key: 'resources', emoji: '🧰', labelKey: 'Manage resources', href: () => '/?page=resources', adminOnly: true },
+    { key: 'users', emoji: '👥', labelKey: 'Manage users', href: () => '/?page=users', adminOnly: true },
+  ];
+}
 
 function formatHeaderDate(date, locale) {
   return date.toLocaleDateString(locale, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
@@ -34,6 +43,7 @@ export function AppHeader({
   extraControls = null,
   currentDate = null,
   clock = null,
+  allowedResourceTypes = ['rooms'],
 }) {
   const { locale, t } = useLanguage();
   const [now, setNow] = useState(() => new Date());
@@ -72,7 +82,9 @@ export function AppHeader({
 
       <div className="app-command-bar" role="navigation" aria-label={t('Main navigation')}>
         <nav className="app-nav-tabs">
-          {NAV_ITEMS.filter((item) => (!item.adminOnly || isAdmin) && (!item.reportsAccess || canAccessReports)).map((item) => {
+          {buildNavItems(allowedResourceTypes)
+            .filter((item) => (!item.adminOnly || isAdmin) && (!item.reportsAccess || canAccessReports))
+            .map((item) => {
             const current = item.key === currentPage;
             return (
               <a

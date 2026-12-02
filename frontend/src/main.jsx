@@ -52,6 +52,20 @@ function shouldHandleClientNavigation(event) {
   return true;
 }
 
+function LicenseTypeGuard({ allowedResourceTypes, location, setLocation }) {
+  useEffect(() => {
+    if (location.page !== '' && location.page !== 'reports') return;
+    const requestedType = location.type;
+    const effectiveType = allowedResourceTypes.includes(requestedType) ? requestedType : allowedResourceTypes[0];
+    if (requestedType === effectiveType) return;
+    const params = new URLSearchParams(window.location.search);
+    params.set('type', effectiveType);
+    window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
+    setLocation({ page: params.get('page') ?? '', type: params.get('type') ?? '', search: window.location.search });
+  }, [allowedResourceTypes, location, setLocation]);
+  return null;
+}
+
 function AppRouter() {
   const [location, setLocation] = useState(pageFromLocation);
   const [licenseStatus, setLicenseStatus] = useState(null);
@@ -111,12 +125,17 @@ function AppRouter() {
     );
   }
 
+  const allowedResourceTypes = Array.isArray(licenseStatus?.allowedResourceTypes) && licenseStatus.allowedResourceTypes.length
+    ? licenseStatus.allowedResourceTypes
+    : ['rooms'];
+
   const App = resolveApp(location.page);
 
   return (
     <LanguageProvider>
+      <LicenseTypeGuard allowedResourceTypes={allowedResourceTypes} location={location} setLocation={setLocation} />
       <Suspense fallback={<LoadingFallback />}>
-        <App key={location.search || 'default'} />
+        <App key={window.location.search || 'default'} allowedResourceTypes={allowedResourceTypes} />
       </Suspense>
     </LanguageProvider>
   );

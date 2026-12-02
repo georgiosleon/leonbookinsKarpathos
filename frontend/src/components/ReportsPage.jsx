@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { bookingModes, resourcesForMode } from '../bookingConfig.js';
+import { getBookingMode, resourcesForMode } from '../bookingConfig.js';
 import {
   fetchBookingReport,
   fetchBookings,
@@ -36,13 +36,11 @@ function formatBookingDate(value, locale) {
   return new Intl.DateTimeFormat(locale).format(new Date(Number(year), Number(month) - 1, Number(day)));
 }
 
-function getMode() {
-  const requestedMode = new URLSearchParams(window.location.search).get('type');
-  return bookingModes[requestedMode] ?? bookingModes.rooms;
-}
-
-export function ReportsPage() {
-  const baseMode = useMemo(getMode, []);
+export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
+  const baseMode = useMemo(() => {
+    const requestedMode = new URLSearchParams(window.location.search).get('type');
+    return getBookingMode(requestedMode, allowedResourceTypes);
+  }, [allowedResourceTypes]);
   const [bookings, setBookings] = useState([]);
   const [resources, setResources] = useState([]);
   const [range, setRange] = useState(currentMonthRange);
@@ -110,7 +108,7 @@ export function ReportsPage() {
   function exportCsv() {
     const resourceById = new Map(mode.resources.map((r) => [r.id, r]));
     const headers = [
-      'Status','Arrival','Departure','Resource','Registration number','Tax category','Name','Agency','Guests','Nights',
+      'Status','Arrival','Departure','Resource','Name','Agency','Guests','Nights',
       'Rate/night','Total charged','Received','Rental tax','Rental subtotal','Balance','Platform reservation ID','Country','Email','Tel','Invoice number','Tax ref number','Notes'
     ].map((key) => t(key));
     const escape = (value) => {
@@ -124,7 +122,7 @@ export function ReportsPage() {
       const rate = nights > 0 ? rentalTax / nights : 0;
       const charge = Number(b.charge) || 0;
       return [
-        b.status, b.startDate, b.endDate, b.resourceName ?? b.resourceId, r?.registrationNumber ?? '', r?.taxCategory ?? '',
+        b.status, b.startDate, b.endDate, b.resourceName ?? b.resourceId,
         b.name, b.agency, b.numOfGuests ?? 0, nights, rate.toFixed(2), charge.toFixed(2), (Number(b.received) || 0).toFixed(2), rentalTax.toFixed(2), (charge - rentalTax).toFixed(2), (Number(b.balance) || 0).toFixed(2),
         b.platformReservationId ?? '', b.country ?? '', b.email ?? '', b.tel ?? '', b.invoiceNumber ?? '', b.taxRefNumber ?? '', b.extraInfo ?? ''
       ].map(escape).join(',');
@@ -193,6 +191,7 @@ export function ReportsPage() {
           theme={theme}
           onToggleTheme={toggleTheme}
           onLogout={handleLogout}
+          allowedResourceTypes={allowedResourceTypes}
         />
         <p className="feedback feedback-error" role="alert">{t('You do not have permission to perform this action.')}</p>
       </main>
@@ -210,6 +209,7 @@ export function ReportsPage() {
         theme={theme}
         onToggleTheme={toggleTheme}
         onLogout={handleLogout}
+        allowedResourceTypes={allowedResourceTypes}
       />
 
       <section className="panel" aria-labelledby="report-filters-heading">
@@ -328,7 +328,6 @@ export function ReportsPage() {
                     <th>{t('Arrival')}</th>
                     <th>{t('Departure')}</th>
                     <th>{t(mode.resourceLabel)}</th>
-                    <th>{t('Registration number')}</th>
                     <th>{t('Name')}</th>
                     <th>{t('Agency')}</th>
                     <th>{t('Platform reservation ID')}</th>
@@ -349,7 +348,6 @@ export function ReportsPage() {
                       <td>{formatBookingDate(booking.startDate, locale)}</td>
                       <td>{formatBookingDate(booking.endDate, locale)}</td>
                       <td>{booking.resourceName ?? booking.resourceId}</td>
-                      <td>{(mode.resources.find((r) => r.id === booking.resourceId)?.registrationNumber) || '—'}</td>
                       <td>{booking.name}</td>
                       <td>{t(mode.agencies.find((agency) => agency.id === booking.agency)?.text ?? booking.agency)}</td>
                       <td>{booking.platformReservationId || '—'}</td>
@@ -365,7 +363,7 @@ export function ReportsPage() {
                   ))}
                   {filteredBookings.length === 0 && (
                     <tr>
-                      <td colSpan="16" className="report-empty-row">{t('No bookings start in this period.')}</td>
+                      <td colSpan="15" className="report-empty-row">{t('No bookings start in this period.')}</td>
                     </tr>
                   )}
                 </tbody>

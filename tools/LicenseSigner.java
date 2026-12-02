@@ -12,7 +12,7 @@ import java.util.UUID;
 public class LicenseSigner {
     public static void main(String[] args) throws Exception {
         if (args.length < 5) {
-            System.err.println("Usage: java --source 25 tools/LicenseSigner.java <privateKeyPkcs8Base64File> <installId> <customerName> <customerTelephone> <customerEmail>");
+            System.err.println("Usage: java --source 25 tools/LicenseSigner.java <privateKeyPkcs8Base64File> <installId> <customerName> <customerTelephone> <customerEmail> [allowedResourceTypesCommaSeparated]");
             System.exit(2);
         }
         String privateKeyFile = args[0];
@@ -20,10 +20,18 @@ public class LicenseSigner {
         String customerName = args[2];
         String customerTelephone = args[3];
         String customerEmail = args[4];
+        String allowedResourceTypes = args.length >= 6 ? args[5] : "rooms,cars";
 
         String privateKeyB64 = Files.readString(Path.of(privateKeyFile)).trim();
         byte[] pkcs8 = Base64.getDecoder().decode(privateKeyB64);
         PrivateKey privateKey = KeyFactory.getInstance("Ed25519").generatePrivate(new PKCS8EncodedKeySpec(pkcs8));
+
+        String allowedJson = java.util.Arrays.stream(allowedResourceTypes.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(LicenseSigner::escape)
+                .map(s -> "\"" + s + "\"")
+                .collect(java.util.stream.Collectors.joining(",", "[", "]"));
 
         String payloadJson = "{"
                 + "\"product\":\"leonbookinsKarpathos\","
@@ -32,7 +40,8 @@ public class LicenseSigner {
                 + "\"customerName\":\"" + escape(customerName) + "\","
                 + "\"customerTelephone\":\"" + escape(customerTelephone) + "\","
                 + "\"customerEmail\":\"" + escape(customerEmail) + "\","
-                + "\"issuedAt\":\"" + escape(LocalDate.now().toString()) + "\""
+                + "\"issuedAt\":\"" + escape(LocalDate.now().toString()) + "\","
+                + "\"allowedResourceTypes\":" + allowedJson
                 + "}";
         byte[] payloadBytes = payloadJson.getBytes(StandardCharsets.UTF_8);
 

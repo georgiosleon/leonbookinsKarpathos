@@ -29,11 +29,9 @@ public record BookingReportView(
         String tel,
         String status,
         String extraInfo,
-        String platformReservationId,
-        String resourceRegistrationNumber,
-        String resourceTaxCategory) {
+        String platformReservationId) {
 
-    public static BookingReportView from(Booking booking, String resourceName, String resourceRegistrationNumber, String resourceTaxCategory) {
+    public static BookingReportView from(Booking booking, String resourceName) {
         String resolvedName = resourceName == null || resourceName.isBlank()
                 ? booking.getResourceId()
                 : resourceName;
@@ -63,8 +61,6 @@ public record BookingReportView(
                 booking.getTel(),
                 booking.getStatus() == null ? null : booking.getStatus().getValue(),
                 booking.getExtraInfo(),
-                booking.getPlatformReservationId(),
-                resourceRegistrationNumber,
-                resourceTaxCategory);
+                booking.getPlatformReservationId());
     }
 }

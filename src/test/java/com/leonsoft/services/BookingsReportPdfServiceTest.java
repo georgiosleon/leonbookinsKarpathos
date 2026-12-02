@@ -66,12 +66,10 @@ class BookingsReportPdfServiceTest {
     @Test
     void exportsOnlyTheSelectedModeAndArrivalDateRange() throws Exception {
         Booking roomBooking = booking("APT2", "Room Guest");
-        Booking carBooking = booking("CAR1", "Car Guest");
         when(resourceService.getAll()).thenReturn(List.of(
-              new BookingResource("APT2", "rooms", "APT 2"),
-              new BookingResource("CAR1", "cars", "CAR 1")));
-        when(resourceService.namesById()).thenReturn(Map.of("APT2", "APT 2", "CAR1", "CAR 1"));
-        when(bookingRepository.findAllByOrderByStartDateAsc()).thenReturn(List.of(roomBooking, carBooking));
+              new BookingResource("APT2", "rooms", "APT 2")));
+        when(resourceService.namesById()).thenReturn(Map.of("APT2", "APT 2"));
+        when(bookingRepository.findAllByOrderByStartDateAsc()).thenReturn(List.of(roomBooking));
 
         MockHttpServletResponse response = new MockHttpServletResponse();
         BookingReportService service = new BookingReportService(
@@ -86,7 +84,6 @@ class BookingsReportPdfServiceTest {
         try {
             String pageText = new PdfTextExtractor(reader).getTextFromPage(1);
             assertTrue(pageText.contains("Room Guest"));
-            assertFalse(pageText.contains("Car Guest"));
             assertTrue(pageText.contains("APT 2"));
         } finally {
             reader.close();

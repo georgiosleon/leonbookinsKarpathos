@@ -41,4 +41,7 @@ public class AppLicense {
 
     @Column(name = "status", nullable = false)
     private String status = "ACTIVE";
+
+    @Column(name = "allowed_resource_types")
+    private String allowedResourceTypes;
 }

@@ -80,7 +80,8 @@ class LicenseActivationIntegrationTest {
                 "customerName", "Test Customer",
                 "customerTelephone", "+30",
                 "customerEmail", "test@example.com",
-                "issuedAt", Instant.now().toString()
+                "issuedAt", Instant.now().toString(),
+                "allowedResourceTypes", java.util.List.of("rooms")
         ));
         byte[] payloadBytes = payloadJson.getBytes(StandardCharsets.UTF_8);
         Signature sig = Signature.getInstance("Ed25519");

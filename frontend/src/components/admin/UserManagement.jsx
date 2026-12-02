@@ -12,7 +12,7 @@ function emptyUser() {
   return { id: null, username: '', email: '', role: 'OPERATOR', active: true, password: '' };
 }
 
-export function UserManagement() {
+export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
   const { language, t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const [users, setUsers] = useState([]);
@@ -139,6 +139,7 @@ export function UserManagement() {
         theme={theme}
         onToggleTheme={toggleTheme}
         onLogout={handleLogout}
+        allowedResourceTypes={allowedResourceTypes}
       />
 
       {error && <p className="feedback feedback-error" role="alert">{error}</p>}

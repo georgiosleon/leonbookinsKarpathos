@@ -81,12 +81,13 @@ public class ApplicationSupportService {
               .append(singleLine(environment.getProperty("server.address", "default"))).append('\n')
               .append("Server port: ").append(singleLine(environment.getProperty("server.port", "8080"))).append('\n')
               .append("Database: SQLite (database path omitted)\n")
-              .append("Room overlap prevention: ")
-              .append(singleLine(environment.getProperty("booking.availability.rooms.prevent-overlap", "true")))
-              .append('\n')
-              .append("Vehicle overlap prevention: ")
-              .append(singleLine(environment.getProperty("booking.availability.cars.prevent-overlap", "true")))
-              .append('\n')
+              ;
+        for (String type : com.leonsoft.models.BookingResourceType.all()) {
+            report.append(type).append(" overlap prevention: ")
+                  .append(singleLine(environment.getProperty("booking.availability." + type + ".prevent-overlap", "true")))
+                  .append('\n');
+        }
+        report
               .append("License state: ").append(licenseState(licenseStatus)).append('\n')
               .append("License activated: ").append(licenseStatus.activated()).append('\n')
               .append("Install ID: ").append(singleLine(licenseStatus.installId())).append('\n')

@@ -1,19 +1,18 @@
 
 # Leon Bookings (Karpathos)
 
-Room and vehicle booking management with a React interface, Spring Boot backend,
+Resource booking management with a React interface, Spring Boot backend,
 and SQLite storage. The UI is available in English, Greek, German, Dutch,
 Danish, and French.
 
 ## Application overview
 
-Leon Bookings is a self-hosted planner for apartments/studios and cars/bikes
-(product branding: Leon Soft). Authenticated users manage reservations on a
-timeline, with financial fields (charge, received, commission, balance) and
-localized HTML/PDF reports. It is a single-process application, not a
-multi-tenant SaaS: user accounts and roles are stored in the local SQLite
-database, booking data lives in the same SQLite file, and one deployable Spring
-Boot process also serves the React UI.
+Leon Bookings is a self-hosted booking planner (product branding: Leon Soft).
+Authenticated users manage reservations on a timeline, with financial fields
+(charge, received, commission, balance) and localized HTML/PDF reports. It is a
+single-process application, not a multi-tenant SaaS: user accounts and roles are
+stored in the local SQLite database, booking data lives in the same SQLite file,
+and one deployable Spring Boot process also serves the React UI.
 
 | Layer | Technology |
 |--------|------------|
@@ -30,10 +29,9 @@ Browser → React UI → /api/v1/* → Controllers → Services → JPA → SQLi
 
 Main screens use query parameters:
 
-- `/?type=rooms` or `/?type=cars` — booking form and dual timelines (active/paid
-  vs cancelled)
+- `/?type=rooms` — booking planner and dual timelines (active/paid vs cancelled)
 - `?page=reports` — filtered reports and PDF export
-- `?page=resources` — add rooms and cars to the catalog
+- `?page=resources` — manage booking resources
 
 Authentication uses database-backed users with `ADMIN`, `OPERATOR`, and `GUEST`
 roles. On first startup, default accounts are seeded only when missing; set
@@ -187,7 +185,7 @@ Generate a dev/test license key with the included tool (dev-only):
 # If needed, unlock the dev-only private key (encrypted file is committed; plain key is gitignored)
 ./tools/unlock-dev-license-key.sh
 
-java --source 25 tools/LicenseSigner.java tools/dev-license-private.pkcs8.b64 <installId> "Customer Name" "+30..." "customer@example.com"
+java --source 25 tools/LicenseSigner.java tools/dev-license-private.pkcs8.b64 <installId> "Customer Name" "+30..." "customer@example.com" rooms
 ```
 
 ### Production license workflow
@@ -206,7 +204,7 @@ java --source 25 tools/LicenseSigner.java tools/dev-license-private.pkcs8.b64 <i
    ```sh
    java --source 25 tools/LicenseSigner.java \
      /secure/path/production-license-private.pkcs8.b64 \
-     <installId> "Customer Name" "+30..." "customer@example.com"
+     <installId> "Customer Name" "+30..." "customer@example.com" rooms
    ```
 
 4. Send only the resulting signed key to the customer. They paste it into the
@@ -528,16 +526,16 @@ The build writes the bundled React app to the ignored
 
 ### Currently supported locally
 
-- **Resource compliance fields (manual):** registration number, property address, tax category, per-night rental tax rate.
+- **Resource fields (manual):** name, active flag, per-night rental tax rate, notes.
 - **Booking compliance fields:** platform reservation ID, guest identity/contact fields already present (name, country, ID/passport, AFM, email, phone, voucher, tax/invoice refs).
 - **Tax calculation (manual):** per-resource daily rental tax rate; booking stores rental tax amount snapshot and balance = charge − received − commission − rental tax.
-- **Local reports/exports:** HTML/PDF report and client-side CSV export include compliance/financial columns for local record keeping.
+- **Local reports/exports:** HTML/PDF report and client-side CSV export include booking/financial columns for local record keeping.
 
 ### Not supported currently
 
 | Area | Not supported | Notes |
 |---|---|---|
-| EU 2024/1028 STR data collection/sharing | No unit registration workflow integration, no registration-number verification, no single digital entry point submission, no platform activity-data transmission | App stores registration number locally only. |
+| EU 2024/1028 STR data collection/sharing | No unit registration workflow integration, no registration-number verification, no single digital entry point submission, no platform activity-data transmission | No registry integration. |
 | DAC7 platform reporting | No DAC7 seller/host report generation/submission, no platform-grade seller identity/TIN/DOB/company-reg validation, no quarterly payout/withholding reporting package | Relevant mainly to platforms; app is not an OTA reporting platform. |
 | Greece TAKK / climate resilience fee automation | No seasonal/category automatic rate engine, no official TAKK category mapping, no AADE declaration/export/submission, no exemption handling | Rental tax is manual per resource and snapshot on booking. |
 | Greek STR registration/operational compliance | No AMA/MHTE registry integration, no property permit/licence workflow, no legal display/compliance checks | Registration number can be stored manually. |

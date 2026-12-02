@@ -186,7 +186,7 @@ export function HelpButton() {
                   <ol>
                     <li>{t('Set strong administrator/operator/guest seed passwords before first startup.')}</li>
                     <li>{t('Sign in as ADMIN, copy the Installation ID, and paste the signed license key to activate.')}</li>
-                    <li>{t('Open Manage rooms and cars and create the first room or vehicle you rent.')}</li>
+                    <li>{t('Open Manage resources and create the first resource you rent.')}</li>
                     <li>{t('Create an encrypted backup and store it away from the application folder, with the passphrase stored separately.')}</li>
                   </ol>
                 </section>
@@ -212,7 +212,7 @@ export function HelpButton() {
                         <tr><td>{t('View all bookings')}</td><td>{t('Yes')}</td><td>{t('Yes')}</td><td>{t('Yes')}</td></tr>
                         <tr><td>{t('Create/edit/delete bookings')}</td><td>{t('Yes')}</td><td>{t('Yes')}</td><td>{t('No')}</td></tr>
                         <tr><td>{t('View reports / export')}</td><td>{t('Yes')}</td><td>{t('Yes')}</td><td>{t('No')}</td></tr>
-                        <tr><td>{t('Manage rooms & cars')}</td><td>{t('Yes')}</td><td>{t('No')}</td><td>{t('No')}</td></tr>
+                        <tr><td>{t('Manage resources')}</td><td>{t('Yes')}</td><td>{t('No')}</td><td>{t('No')}</td></tr>
                         <tr><td>{t('Manage users')}</td><td>{t('Yes')}</td><td>{t('No')}</td><td>{t('No')}</td></tr>
                         <tr><td>{t('Activate/manage license & customer')}</td><td>{t('Yes')}</td><td>{t('No')}</td><td>{t('No')}</td></tr>
                         <tr><td>{t('Support')}</td><td>{t('Yes')}</td><td>{t('Yes')}</td><td>{t('Yes')}</td></tr>
@@ -240,8 +240,8 @@ export function HelpButton() {
                   <ul>
                     <li>{t('The React frontend provides booking, reports, resources, and user-management screens. It communicates with the backend using same-origin HTTP/JSON.')}</li>
                     <li>{t('Spring Boot separates REST controllers, service/business rules, and Spring Data JPA repositories. Security is database-backed with role-based authorization and CSRF protection for browser writes.')}</li>
-                    <li>{t('SQLite stores users, bookings, the managed room/vehicle catalog, and licensing data. Flyway manages schema migrations and Hibernate validates the schema at startup; DatabaseInitializer seeds missing default accounts only.')}</li>
-                    <li>{t('Active/Paid overlap checks are enforced by the backend and have separate room and vehicle settings. Cancelled bookings are retained but do not reserve availability.')}</li>
+                    <li>{t('SQLite stores users, bookings, the managed resource catalog, and licensing data. Flyway manages schema migrations and Hibernate validates the schema at startup; DatabaseInitializer seeds missing default accounts only.')}</li>
+                    <li>{t('Active/Paid overlap checks are enforced by the backend. Cancelled bookings are retained but do not reserve availability.')}</li>
                   </ul>
                 </section>
               </div>
@@ -256,8 +256,8 @@ export function HelpButton() {
                   <h3>{t('Basic usage')}</h3>
                   <ol>
                     <li>{t('Sign in with your assigned account. Available actions depend on your role.')}</li>
-                    <li>{t('Choose Rooms or Cars & bikes. Select a timeline item to review details; operators can create, edit, or delete bookings.')}</li>
-                    <li>{t('Use Reports to review/export bookings (ADMIN/OPERATOR). Use Manage rooms and cars and Manage users for admin operations.')}</li>
+                    <li>{t('Select a timeline item to review details; operators can create, edit, or delete bookings.')}</li>
+                    <li>{t('Use Reports to review/export bookings (ADMIN/OPERATOR). Use Manage resources and Manage users for admin operations.')}</li>
                   </ol>
                 </section>
 
@@ -270,7 +270,7 @@ export function HelpButton() {
                   <h3>{t('Booking validations')}</h3>
                   <ul>
                     <li>{t('Name, guest count, agency, resource, arrival date, departure date, and status are required.')}</li>
-                    <li>{t('The selected resource must be active and managed for the chosen booking type.')}</li>
+                    <li>{t('The selected resource must be active and available for bookings.')}</li>
                     <li>{t('Guest count must be a positive number. Arrival and departure must be valid dates, and departure must be after arrival.')}</li>
                     <li>{t('If provided, email must be valid. Charge, commission, and received amounts cannot be negative.')}</li>
                     <li>{t('Status must be Active, Paid, or Cancelled. Active/Paid date overlaps for the same resource are rejected when that resource-type rule is enabled.')}</li>

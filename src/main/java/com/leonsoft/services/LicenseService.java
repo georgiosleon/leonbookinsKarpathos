@@ -13,6 +13,7 @@ import com.leonsoft.services.licensing.LicenseVerifier;
 import jakarta.annotation.PostConstruct;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,7 @@ public class LicenseService {
     private final Environment environment;
     private final boolean bypassEnabled;
     private volatile Boolean activatedCache;
+    private static final String STATUS_ACTIVE = "ACTIVE";
 
     public LicenseService(
             AppInstallationRepository installationRepository,
@@ -80,19 +82,21 @@ public class LicenseService {
     public LicenseStatusResponse getStatus() {
         String installId = getOrCreateInstallId();
         if (bypassEnabled) {
-            return new LicenseStatusResponse(true, installId, null, null, "BYPASS");
+            return new LicenseStatusResponse(true, installId, null, null, "BYPASS", com.leonsoft.models.BookingResourceType.all());
         }
         AppLicense license = licenseRepository.findById(1).orElse(null);
-        boolean activated = license != null && "ACTIVE".equalsIgnoreCase(license.getStatus());
+        boolean activated = license != null && STATUS_ACTIVE.equalsIgnoreCase(license.getStatus());
         CustomerResponse customer = activated && license.getCustomer() != null
                 ? CustomerResponse.from(license.getCustomer())
                 : null;
+        List<String> allowedResourceTypes = activated ? parseAllowedResourceTypes(license.getAllowedResourceTypes()) : List.of();
         return new LicenseStatusResponse(
                 activated,
                 installId,
                 customer,
                 activated && license.getActivatedAt() != null ? license.getActivatedAt().toString() : null,
-                activated ? license.getActivatedBy() : null
+                activated ? license.getActivatedBy() : null,
+                allowedResourceTypes
         );
     }
 
@@ -106,7 +110,7 @@ public class LicenseService {
             return cached;
         }
         boolean activated = licenseRepository.findById(1)
-                .map(license -> "ACTIVE".equalsIgnoreCase(license.getStatus()))
+                .map(license -> STATUS_ACTIVE.equalsIgnoreCase(license.getStatus()))
                 .orElse(false);
         activatedCache = activated;
         return activated;
@@ -133,7 +137,8 @@ public class LicenseService {
         license.setSignedLicense(request.licenseKey().trim());
         license.setActivatedAt(LocalDateTime.now());
         license.setActivatedBy(activatedBy);
-        license.setStatus("ACTIVE");
+        license.setStatus(STATUS_ACTIVE);
+        license.setAllowedResourceTypes(String.join(",", payload.allowedResourceTypes()));
         licenseRepository.save(license);
         activatedCache = true;
         org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(LicenseService.class);
@@ -144,5 +149,42 @@ public class LicenseService {
         auditService.record("ACTIVATE", "LICENSE", installId, "customerId=" + customer.getId());
 
         return getStatus();
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> getAllowedResourceTypes() {
+        if (bypassEnabled) {
+            return com.leonsoft.models.BookingResourceType.all();
+        }
+        return licenseRepository.findById(1)
+                .filter(license -> STATUS_ACTIVE.equalsIgnoreCase(license.getStatus()))
+                .map(license -> parseAllowedResourceTypes(license.getAllowedResourceTypes()))
+                .orElse(List.of());
+    }
+
+    public void assertResourceTypeAllowed(String resourceType) {
+        if (resourceType == null || resourceType.isBlank()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "Resource type is required.");
+        }
+        if (!com.leonsoft.models.BookingResourceType.isSupported(resourceType)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "Unsupported resource type.");
+        }
+        if (!getAllowedResourceTypes().contains(resourceType)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN, "Resource type is not allowed by the license.");
+        }
+    }
+
+    private static List<String> parseAllowedResourceTypes(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(raw.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .distinct()
+                .toList();
     }
 }

@@ -18,17 +18,23 @@ public class BookingResourceService {
 
     private final BookingResourceRepository resourceRepository;
     private final AuditService auditService;
+    private final LicenseService licenseService;
 
-    public BookingResourceService(BookingResourceRepository resourceRepository, AuditService auditService) {
+    public BookingResourceService(BookingResourceRepository resourceRepository, AuditService auditService, LicenseService licenseService) {
         this.resourceRepository = resourceRepository;
         this.auditService = auditService;
+        this.licenseService = licenseService;
     }
 
     public List<BookingResource> getAll() {
-        return resourceRepository.findAllByOrderByTypeAscNameAsc();
+        List<String> allowed = licenseService.getAllowedResourceTypes();
+        return resourceRepository.findAllByOrderByTypeAscNameAsc().stream()
+                .filter(r -> allowed.contains(r.getType()))
+                .toList();
     }
 
     public BookingResource create(BookingResourceRequest request) {
+        licenseService.assertResourceTypeAllowed(request.type());
         String name = request.name().trim();
         if (resourceRepository.existsByTypeAndNameIgnoreCase(request.type(), name)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A resource with this name already exists.");
@@ -51,9 +57,7 @@ public class BookingResourceService {
         resource.setName(name);
         resource.setRentalTaxPerNight(request.rentalTaxPerNight() == null ? BigDecimal.ZERO : request.rentalTaxPerNight());
         resource.setActive(Boolean.TRUE.equals(request.active()));
-        resource.setRegistrationNumber(trimToNull(request.registrationNumber()));
-        resource.setPropertyAddress(trimToNull(request.propertyAddress()));
-        resource.setTaxCategory(trimToNull(request.taxCategory()));
+        resource.setNotes(trimToNull(request.notes()));
         BookingResource saved = resourceRepository.save(resource);
         auditService.record("UPDATE", "BookingResource", saved.getId(), "type=" + saved.getType() + ",name=" + saved.getName() + ",active=" + saved.isActive());
         return saved;
@@ -62,7 +66,7 @@ public class BookingResourceService {
     public BookingResource requireExisting(String id) {
         return resourceRepository.findById(id)
               .orElseThrow(() -> new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "The selected room or vehicle is not available."));
+                    HttpStatus.BAD_REQUEST, "The selected resource is not available."));
     }
 
     public Map<String, String> namesById() {

@@ -33,8 +33,8 @@ The header stays the same on the main screens:
 | Control | What it does |
 |---|---|
 | Current date and clock | Shows the local date/time used by the UI. |
-| **Rooms** | Opens the room/studio planner. |
-| **Cars & bikes** | Opens the vehicle planner. |
+| **Resources** | Opens the resource planner. |
+
 | **Reports** | Opens reports for the current mode. Shown only if your role allows it. |
 | Theme toggle | Switches between light and dark appearance. |
 | Language selector | Changes the UI language. Your choice is remembered in this browser. |
@@ -45,16 +45,9 @@ covered here.
 
 ---
 
-## 2. Rooms and cars are separate workspaces
+## 2. Booking workspace
 
-The app has two booking modes:
-
-- **Rooms** — apartments/studios. The resource field is called **Room**.
-- **Cars & bikes** — vehicles. The resource field is called **Vehicle**.
-
-Switching modes changes the resource list, the labels in the form and reports,
-and the booking colors/channels. A booking made in one mode does not appear in
-the other mode. The **Reports** link keeps the mode you are currently in.
+The app uses a single booking workspace for managed resources. The **Reports** link keeps the current booking context.
 
 ---
 
@@ -87,7 +80,7 @@ zoom in or out.
 
 ## 4. Create a booking
 
-1. Open **Rooms** or **Cars & bikes**.
+1. Open the planner.
 2. Fill in the form. Required fields are marked with `*`.
 3. Check the live summary and timeline for conflicts.
 4. Select **Save as new booking**.
@@ -99,7 +92,7 @@ zoom in or out.
 | **From \*** | Arrival date. Changing it also resets the departure date to the same day. |
 | **To \*** | Departure date. Must be after the arrival date. |
 | **Nights** | Calculated automatically; you cannot edit it. |
-| **Room/Vehicle \*** | Select the resource for this booking. Inactive resources are marked `(Inactive)`. |
+| **Resource \*** | Select the resource for this booking. Inactive resources are marked `(Inactive)`. |
 | **Status \*** | `Active`, `Paid`, or `Cancelled`. Active and paid bookings appear in the availability timeline; cancelled bookings appear in the cancelled timeline. |
 | **Guests \*** | Number of guests, from 1 to 6. |
 | **Save mode** | Choose whether saving creates a new booking or updates the selected one. See below. |
@@ -109,7 +102,7 @@ zoom in or out.
 | Field | What to enter |
 |---|---|
 | **Name \*** | Guest name. It appears on the timeline and in reports. |
-| **Agency / color \*** | Booking channel. For rooms: AirBnB, Booking.com, Walk-in, Closed. For vehicles: DEFAULT, RED, BLUE, GREEN, Unavailable. The choice colors the timeline item. |
+| **Agency / color \*** | Booking channel (for example AirBnB, Booking.com, Walk-in, Closed). The choice colors the timeline item. |
 | **Country** | Optional country. |
 
 ### Financials
@@ -119,7 +112,7 @@ zoom in or out.
 | **Total charged (€)** | Amount charged to the guest. |
 | **Commission (€)** | Commission to subtract. |
 | **Received (€)** | Amount already received. |
-| **Rental tax per night (€)** | Read-only rate from the selected room/vehicle. |
+| **Rental tax per night (€)** | Read-only rate from the selected resource. |
 | **Rental tax (€)** | Displayed estimate: nights × nightly tax rate. |
 | **Rental subtotal (€)** | Displayed estimate: total charged − rental tax. |
 | **Balance (€)** | Displayed estimate: total charged − received − commission − rental tax. |
@@ -220,9 +213,7 @@ If you do not have permission, the deletion control is unavailable.
 
 ## 6. Reports
 
-Open **Reports** from the header. Reports follow the current mode, so use
-**Rooms** or **Cars & bikes** first if you need to switch. Reports are available
-to users with report access; otherwise an access message is shown.
+Open **Reports** from the header. Reports are available to users with report access; otherwise an access message is shown.
 
 ### Choose the period
 
@@ -270,7 +261,7 @@ filtering, so it may not match the selected period in every case.
 | **Hide financials** / **Show financials** | Expands or collapses money fields. A compact summary remains visible. |
 | Inline error + popup | Something needs correction. Fix the field named in the message. |
 | Success message | The save, update, or delete completed. |
-| `Room/Vehicle is not available for those dates.` | The dates overlap an existing active/paid booking for that resource. |
+| `Resource is not available for those dates.` | The dates overlap an existing active/paid booking for that resource. |
 | Disabled form fields | Your role allows viewing but not editing. Ask your administrator if you need edit access. |
 | Sign-in page appears again | Your session ended. Sign in again; unsaved changes are lost. |
 
@@ -280,7 +271,7 @@ filtering, so it may not match the selected period in every case.
 
 **I cannot see a booking.**
 
-- Make sure you are in the right mode: **Rooms** or **Cars & bikes**.
+- Make sure you are in the correct planner view and date range.
 - Move the timeline with **Today**, **Go to start date**, or the date-shift buttons.
 - Check the **Cancelled bookings** timeline if the booking was cancelled.
 - On **Reports**, remember that inclusion is by arrival date.

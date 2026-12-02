@@ -95,6 +95,12 @@ public final class LicenseVerifier {
         if (payload.customerName() == null || payload.customerName().trim().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "License key customer name is missing.");
         }
+        if (payload.allowedResourceTypes() == null || payload.allowedResourceTypes().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "License key allowed resource types are missing.");
+        }
+        if (payload.allowedResourceTypes().stream().anyMatch(t -> t == null || t.isBlank() || !com.leonsoft.models.BookingResourceType.isSupported(t))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "License key contains unsupported resource types.");
+        }
         return payload;
     }
 

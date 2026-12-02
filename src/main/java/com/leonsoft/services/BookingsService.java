@@ -118,9 +118,7 @@ public class BookingsService {
                 && overlapChecker.isBookable(booking.getStatus())
                 && availabilityPolicy.preventsOverlap(resource.getType())
                 && overlapChecker.hasOverlap(booking, stDate, edDate)) {
-            String unavailableMessage = com.leonsoft.models.BookingResourceType.ROOMS.equals(resource.getType())
-                    ? "Room is not available for those dates."
-                    : "Vehicle is not available for those dates.";
+            String unavailableMessage = "Resource is not available for those dates.";
             throw new ResponseStatusException(HttpStatus.CONFLICT, unavailableMessage);
         }
 

@@ -5,19 +5,11 @@ const roomAgencies = [
   { id: 'closed', text: 'Closed' },
 ];
 
-const vehicleAgencies = [
-  { id: 'other', text: 'DEFAULT' },
-  { id: 'abnb', text: 'RED' },
-  { id: 'bookingcom', text: 'BLUE' },
-  { id: 'walkin', text: 'GREEN' },
-  { id: 'closed', text: 'Unavailable' },
-];
-
 export const bookingModes = {
   rooms: {
     id: 'rooms',
-    title: 'Beds and Guests Planner',
-    resourceLabel: 'Room',
+    title: 'Resource Planner',
+    resourceLabel: 'Resource',
     resources: [],
     agencies: roomAgencies,
     statuses: [
@@ -25,26 +17,18 @@ export const bookingModes = {
       { id: 'cancelled', text: 'Cancelled' },
       { id: 'paid', text: 'Paid' },
     ],
-    timelinePrefix: '🛌',
-    timelineGuestLabel: '👨‍👩‍👦',
-    unavailableMessage: 'Room is not available for those dates.',
-  },
-  cars: {
-    id: 'cars',
-    title: 'Cars and Guests Planner',
-    resourceLabel: 'Vehicle',
-    resources: [],
-    agencies: vehicleAgencies,
-    statuses: [
-      { id: 'active', text: 'Active' },
-      { id: 'cancelled', text: 'Cancelled' },
-      { id: 'paid', text: 'Paid' },
-    ],
     timelinePrefix: '',
-    timelineGuestLabel: '👦',
-    unavailableMessage: 'Vehicle is not available for those dates.',
+    timelineGuestLabel: '👤',
+    unavailableMessage: 'Resource is not available for those dates.',
   },
 };
+
+export function getBookingMode(type, allowedResourceTypes = ['rooms']) {
+  const allowed = Array.isArray(allowedResourceTypes) && allowedResourceTypes.length ? allowedResourceTypes : ['rooms'];
+  const requested = allowed.includes(type) ? type : allowed[0];
+  if (bookingModes[requested]) return bookingModes[requested];
+  return bookingModes.rooms;
+}
 
 // Frontend-only display order for rooms. Matching by ID first keeps the order
 // stable; normalized names are a fallback if a fresh DB uses different IDs.
@@ -97,27 +81,39 @@ export function resourcesForMode(resources, mode) {
     .map((resource) => ({
       id: resource.id,
       text: resource.name,
-      active: resource.active,
-      rentalTaxPerNight: resource.rentalTaxPerNight ?? 0,
+      color: '#A7A9AC',
     }));
 
-  if (mode.id !== 'rooms') return mapped;
+  if (mode.id !== 'rooms') {
+    return mapped.sort((left, right) => left.text.localeCompare(right.text));
+  }
 
-  return mapped
-    .map((resource, position) => ({ resource, position }))
-    .sort((left, right) => {
-      const indexDifference = roomOrderIndex(left.resource) - roomOrderIndex(right.resource);
-      return indexDifference || left.position - right.position;
-    })
-    .map(({ resource }) => resource);
+  return mapped.sort((left, right) => {
+    const leftIndex = roomOrderIndex(left);
+    const rightIndex = roomOrderIndex(right);
+    if (leftIndex !== rightIndex) return leftIndex - rightIndex;
+    return left.text.localeCompare(right.text);
+  });
 }
+
+export function isBookableStatus(statusId) {
+  return statusId === 'active' || statusId === 'paid';
+}
+
+export function agencyForMode(mode, agencyId) {
+  return mode.agencies.find((agency) => agency.id === agencyId) ?? mode.agencies[0];
+}
+
+export function statusForMode(mode, statusId) {
+  return mode.statuses.find((status) => status.id === statusId) ?? mode.statuses[0];
+}
+
 
 export const guestCounts = [1, 2, 3, 4, 5, 6];
 export const timelineStatuses = {
   bookable: ['active', 'paid'],
   cancelled: ['cancelled'],
 };
-export const isBookableStatus = (status) => timelineStatuses.bookable.includes(status);
 
 export function bookingsForTimeline(bookings, timelineType) {
   const statuses = timelineStatuses[timelineType];

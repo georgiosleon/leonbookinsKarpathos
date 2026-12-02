@@ -77,7 +77,8 @@ class LicenseVerifierTest {
                 + "\"customerName\":\"" + name + "\","
                 + "\"customerTelephone\":\"" + phone + "\","
                 + "\"customerEmail\":\"" + email + "\","
-                + "\"issuedAt\":\"2026-11-24\""
+                + "\"issuedAt\":\"2026-11-24\","
+                + "\"allowedResourceTypes\":[\"rooms\"]"
                 + "}";
     }
 

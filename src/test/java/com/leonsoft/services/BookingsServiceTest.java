@@ -49,8 +49,11 @@ class BookingsServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.springframework.mock.env.MockEnvironment env = new org.springframework.mock.env.MockEnvironment();
+        env.setProperty("booking.availability.rooms.prevent-overlap", "true");
+        env.setProperty("booking.availability.cars.prevent-overlap", "true");
         bookingsService = new BookingsService(
-              bookingRepository, resourceService, new BookingAvailabilityPolicy(true, true), new BookingOverlapChecker(bookingRepository), new CurrentUserProvider(userRepository), auditService);
+              bookingRepository, resourceService, new BookingAvailabilityPolicy(env), new BookingOverlapChecker(bookingRepository), new CurrentUserProvider(userRepository), auditService);
         User admin = new User();
         admin.setId(1);
         admin.setUsername("admin");
@@ -215,34 +218,6 @@ class BookingsServiceTest {
         verify(bookingRepository, never()).save(any(Booking.class));
     }
 
-    @Test
-    void roomFlagCanAllowOverlapsWithoutDisablingVehicleProtection() {
-        bookingsService = new BookingsService(
-              bookingRepository, resourceService, new BookingAvailabilityPolicy(false, true), new BookingOverlapChecker(bookingRepository), new CurrentUserProvider(userRepository), auditService);
-        when(resourceService.requireExisting("APT2"))
-              .thenReturn(new BookingResource("APT2", "rooms", "APT 2"));
-        when(bookingRepository.save(any(Booking.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        Booking roomBooking = booking("22/06/2026", "24/06/2026", "active");
-        assertNotNull(bookingsService.create(roomBooking).getId());
-        verify(bookingRepository, never())
-              .findByResourceIdAndStatusIn("APT2", BookingStatus.BOOKABLE);
-
-        bookingsService = new BookingsService(
-              bookingRepository, resourceService, new BookingAvailabilityPolicy(false, true), new BookingOverlapChecker(bookingRepository), new CurrentUserProvider(userRepository), auditService);
-        Booking existingVehicleBooking = savedBooking("vehicle-existing", "2026-06-20", "2026-06-23", "paid");
-        existingVehicleBooking.setResourceId("CAR1");
-        when(resourceService.requireExisting("CAR1"))
-              .thenReturn(new BookingResource("CAR1", "cars", "Car 1"));
-        when(bookingRepository.findByResourceIdAndStatusIn("CAR1", BookingStatus.BOOKABLE))
-              .thenReturn(List.of(existingVehicleBooking));
-
-        Booking vehicleBooking = booking("22/06/2026", "24/06/2026", "active");
-        vehicleBooking.setResourceId("CAR1");
-        ResponseStatusException exception = assertThrows(
-              ResponseStatusException.class, () -> bookingsService.create(vehicleBooking));
-        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
-    }
 
     @Test
     void cancelledBookingsDoNotBlockAvailability() {

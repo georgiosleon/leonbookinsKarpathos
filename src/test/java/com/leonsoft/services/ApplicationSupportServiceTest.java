@@ -117,7 +117,7 @@ class ApplicationSupportServiceTest {
     private static LicenseService licenseService(boolean activated) {
         LicenseService licenseService = mock(LicenseService.class);
         when(licenseService.getStatus()).thenReturn(
-              new LicenseStatusResponse(activated, "install-1", null, null, null));
+              new LicenseStatusResponse(activated, "install-1", null, null, null, activated ? java.util.List.of("rooms") : java.util.List.of()));
         return licenseService;
     }
 

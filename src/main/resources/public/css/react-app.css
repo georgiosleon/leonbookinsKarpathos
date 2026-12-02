@@ -377,8 +377,73 @@ textarea {
   grid-column: span 2;
 }
 
-.field-notes {
+.field-notes,
+.field-span-2 {
   grid-column: span 2;
+}
+
+.field-full {
+  grid-column: 1 / -1;
+}
+
+.richtext-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.richtext-toolbar .button {
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 0.8rem;
+}
+
+.richtext-editor {
+  width: 100%;
+  min-height: 96px;
+  max-height: 320px;
+  padding: 8px 10px;
+  border: 1px solid #cbd4e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #172033;
+  font-weight: 400;
+  overflow: auto;
+  resize: vertical;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.richtext-editor:focus {
+  border-color: #3478c8;
+  outline: 3px solid rgb(52 120 200 / 15%);
+}
+
+.richtext-editor[contenteditable="true"]:empty::before {
+  content: attr(data-placeholder);
+  color: #657187;
+}
+
+.richtext-display {
+  max-width: 320px;
+  max-height: 160px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.4;
+}
+
+.richtext-display p,
+.richtext-display ul,
+.richtext-display ol {
+  margin: 0 0 0.4em;
+}
+
+.report-table .richtext-editor {
+  min-width: 220px;
+  max-width: 100%;
 }
 
 .form-details-toggle {
@@ -900,6 +965,7 @@ textarea {
 [data-theme="dark"] .field input,
 [data-theme="dark"] .field select,
 [data-theme="dark"] .field textarea,
+[data-theme="dark"] .richtext-editor,
 [data-theme="dark"] .button-muted {
   border-color: #4a586d;
   background-color: #151c27;
@@ -1128,7 +1194,9 @@ textarea {
   }
 
   .field-name,
-  .field-notes {
+  .field-notes,
+  .field-span-2,
+  .field-full {
     grid-column: auto;
   }
 

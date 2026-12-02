@@ -75,10 +75,10 @@ authentication unless noted.
 | `POST` | `/api/v1/booking/del?bid=...` | ADMIN, OPERATOR | Delete a cancelled booking only (legacy route; CSRF required). |
 | `GET` | `/api/v1/booking/report` | ADMIN, OPERATOR | Generate a localized detailed report response. |
 | `GET` | `/api/v1/booking/export/pdf` | ADMIN, OPERATOR | Download filtered PDF report. |
-| `GET` | `/api/v1/settings/availability` | ADMIN, OPERATOR, GUEST | Read room/vehicle overlap rules. |
-| `GET` | `/api/v1/resources` | ADMIN, OPERATOR, GUEST | List managed rooms and vehicles. |
-| `POST` | `/api/v1/resources` | ADMIN | Add a room or vehicle. |
-| `PUT` | `/api/v1/resources/{id}` | ADMIN | Update a room or vehicle. |
+| `GET` | `/api/v1/settings/availability` | ADMIN, OPERATOR, GUEST | Read resource overlap rules. |
+| `GET` | `/api/v1/resources` | ADMIN, OPERATOR, GUEST | List managed resources. |
+| `POST` | `/api/v1/resources` | ADMIN | Add a resource. |
+| `PUT` | `/api/v1/resources/{id}` | ADMIN | Update a resource. |
 | `GET` | `/api/v1/users/me` | Authenticated | Current user identity/role for UI gating. |
 | `GET/POST` | `/api/v1/users` | ADMIN | List/create users. |
 | `GET/PUT/DELETE` | `/api/v1/users/{id}` | ADMIN | Get/update/delete user. |

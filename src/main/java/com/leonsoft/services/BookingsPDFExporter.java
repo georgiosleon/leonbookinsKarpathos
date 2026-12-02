@@ -213,7 +213,7 @@ public class BookingsPDFExporter {
         return moneyFormat.format(value);
     }
 
-    private String formatBookingDate(java.time.LocalDate value) {
+    private String formatBookingDate(LocalDate value) {
         return value == null ? "" : dateFormatter.format(value);
     }
 

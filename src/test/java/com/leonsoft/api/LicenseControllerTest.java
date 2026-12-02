@@ -46,7 +46,7 @@ class LicenseControllerTest {
 
     @Test
     void activateReturnsStatusForAdmin() throws Exception {
-        when(licenseService.activate(any())).thenReturn(new LicenseStatusResponse(true, "i1", null, "now", "admin"));
+        when(licenseService.activate(any())).thenReturn(new LicenseStatusResponse(true, "i1", null, "now", "admin", java.util.List.of("rooms")));
         mockMvc.perform(post("/api/v1/license/activate").with(csrf()).with(user("admin").roles("ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"licenseKey\":\"abc\"}"))
                 .andExpect(status().isOk())

@@ -72,7 +72,7 @@ class LicenseServiceTest {
         inst.setId(1);
         inst.setInstallId("install-1");
         when(installationRepository.findById(1)).thenReturn(Optional.of(inst));
-        when(licenseVerifier.verify("key", "install-1")).thenReturn(new LicensePayload("leonbookinsKarpathos", "lic-1", "install-1", "Acme", "+30", "a@b.com", "2026-01-01T00:00:00Z"));
+        when(licenseVerifier.verify("key", "install-1")).thenReturn(new LicensePayload("leonbookinsKarpathos", "lic-1", "install-1", "Acme", "+30", "a@b.com", "2026-01-01T00:00:00Z", java.util.List.of("rooms")));
         Customer customer = new Customer();
         customer.setId(7);
         customer.setName("Acme");
