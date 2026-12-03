@@ -172,7 +172,6 @@
   "Bookings report table": "Bookings report table",
   "No bookings start in this period.": "No bookings start in this period.",
   "Your session has expired. Please sign in again.": "Your session has expired. Please sign in again.",
-  "Request failed ({status}).": "Request failed ({status}).",
   "Could not load bookings": "Could not load bookings",
   "Could not save booking": "Could not save booking",
   "Could not load report": "Could not load report",

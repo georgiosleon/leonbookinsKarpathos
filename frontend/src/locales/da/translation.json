@@ -127,7 +127,6 @@
   "Guests": "Gæster",
   "No bookings start in this period.": "Ingen bookinger starter i denne periode.",
   "Your session has expired. Please sign in again.": "Din session er udløbet. Log ind igen.",
-  "Request failed ({status}).": "Anmodningen mislykkedes ({status}).",
   "Invalid request.": "Ugyldig anmodning.",
   "Booking not found.": "Booking blev ikke fundet.",
   "AirBnB": "AirBnB",

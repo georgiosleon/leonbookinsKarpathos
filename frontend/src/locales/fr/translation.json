@@ -127,7 +127,6 @@
   "Guests": "Voyageurs",
   "No bookings start in this period.": "Aucune réservation ne commence pendant cette période.",
   "Your session has expired. Please sign in again.": "Votre session a expiré. Veuillez vous reconnecter.",
-  "Request failed ({status}).": "Échec de la requête ({status}).",
   "Invalid request.": "Requête invalide.",
   "Booking not found.": "Réservation introuvable.",
   "AirBnB": "AirBnB",

@@ -176,7 +176,6 @@
   "Bookings report table": "Πίνακας αναφοράς κρατήσεων",
   "No bookings start in this period.": "Δεν αρχίζουν κρατήσεις σε αυτή την περίοδο.",
   "Your session has expired. Please sign in again.": "Η συνεδρία σας έληξε. Συνδεθείτε ξανά.",
-  "Request failed ({status}).": "Το αίτημα απέτυχε ({status}).",
   "Delete booking": "Διαγραφή κράτησης",
   "Invalid request.": "Τα δεδομένα του αιτήματος δεν είναι έγκυρα.",
   "Booking not found.": "Δεν βρέθηκε η κράτηση.",
