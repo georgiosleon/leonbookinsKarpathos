@@ -38,7 +38,7 @@ public class BookingsRestController {
     }
 
     @GetMapping("/export/pdf")
-    @PreAuthorize(ADMIN_OR_OPERATOR)
+    @PreAuthorize("hasRole('ADMIN')")
     public void exportToPDF(
             HttpServletResponse response,
             @RequestParam(name = "fromDate") String fromDateEuroFmt,

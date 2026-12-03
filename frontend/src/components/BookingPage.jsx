@@ -98,7 +98,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const isAdmin = currentUser?.role === 'ADMIN';
   const isOperator = currentUser?.role === 'OPERATOR';
   const canManageBookings = isAdmin || isOperator;
-  const canSeeReports = isAdmin || isOperator;
+  const canSeeReports = isAdmin;
 
 
   function showError(message) {

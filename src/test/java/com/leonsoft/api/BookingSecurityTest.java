@@ -443,6 +443,36 @@ class BookingSecurityTest {
     }
 
     @Test
+    void operatorCannotAccessPdfReportExport() throws Exception {
+        mockMvc.perform(get("/api/v1/booking/export/pdf")
+                        .with(user("operator").roles("OPERATOR"))
+                        .param("fromDate", "01/06/2026")
+                        .param("toDate", "30/06/2026")
+                        .param("type", "rooms"))
+              .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void guestCannotAccessPdfReportExport() throws Exception {
+        mockMvc.perform(get("/api/v1/booking/export/pdf")
+                        .with(user("guest-1").roles("GUEST"))
+                        .param("fromDate", "01/06/2026")
+                        .param("toDate", "30/06/2026")
+                        .param("type", "rooms"))
+              .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void adminCanAccessPdfReportExport() throws Exception {
+        mockMvc.perform(get("/api/v1/booking/export/pdf")
+                        .with(user("test-admin").roles("ADMIN"))
+                        .param("fromDate", "01/06/2026")
+                        .param("toDate", "30/06/2026")
+                        .param("type", "rooms"))
+              .andExpect(status().isOk());
+    }
+
+    @Test
     void currentUserEndpointIsAvailableToAuthenticatedRoles() throws Exception {
         com.leonsoft.models.User me = new com.leonsoft.models.User();
         me.setId(9);

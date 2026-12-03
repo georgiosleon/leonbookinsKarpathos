@@ -51,7 +51,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const { language, locale, t } = useLanguage();
   const { currentUser, loading: userLoading } = useCurrentUser();
   const isAdmin = currentUser?.role === 'ADMIN';
-  const canAccessReports = isAdmin || currentUser?.role === 'OPERATOR';
+  const canAccessReports = isAdmin;
 
   function showError(message) {
     setError(message);

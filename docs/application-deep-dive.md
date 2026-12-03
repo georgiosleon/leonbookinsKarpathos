@@ -150,7 +150,7 @@ Controllers include `BookingsRestController`, `BookingResourceController`,
 `ErrorRestController`.
 
 Security: database-backed users with `ADMIN`/`OPERATOR`/`GUEST` roles.
-Admins manage users, resources, and admin ops and can view reports; operators manage bookings and view reports;
+Admins manage users, resources, and admin ops and can view reports; operators manage bookings;
 guests have read-only booking/resource visibility. CSRF cookie protects mutating browser calls. Frontend client modules:
 `frontend/src/bookingApi.js`, `frontend/src/usersApi.js`.
 

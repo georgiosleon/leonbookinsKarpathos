@@ -290,7 +290,7 @@ Existing bookings keep their stored resource assignments.
   The backend validates required values, dates, status, email, and financial
   amounts, then calculates nights and balance itself.
 - Authentication uses database-backed users with `ADMIN`, `OPERATOR`, and `GUEST`
-  roles. Admins manage users, resources, and admin ops and can view reports; operators manage bookings and view reports; guests have read-only booking/resource visibility. Browser writes include CSRF protection. The
+  roles. Admins manage users, resources, and admin ops and can view reports; operators manage bookings; guests have read-only booking/resource visibility. Browser writes include CSRF protection. The
   `booking_resources` table stores the managed room catalog; existing bookings
   and their resource assignments are preserved.
 - Report data rendered in the SPA is escaped by React. The SPA fallback reads the entry page from the classpath, and static assets are configured for packaged applications.
@@ -458,7 +458,7 @@ Seed account passwords must be at least 12 characters (default dev seed password
 |---|:---:|:---:|:---:|
 | View all bookings | Yes | Yes | Yes |
 | Create/edit/delete bookings | Yes | Yes | No |
-| View reports / detailed report / export PDF | Yes | Yes | No |
+| View reports / detailed report / export PDF | Yes | No | No |
 | View room resources | Yes | Yes | Yes |
 | Create/edit/manage rooms | Yes | No | No |
 | Manage users | Yes | No | No |

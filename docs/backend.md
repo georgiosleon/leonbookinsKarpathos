@@ -72,7 +72,7 @@ authentication unless noted.
 | `POST` | `/api/v1/booking/save` | ADMIN, OPERATOR | Create a booking. |
 | `PUT` | `/api/v1/booking/update` | ADMIN, OPERATOR | Update any booking. |
 | `POST` | `/api/v1/booking/delete` | ADMIN, OPERATOR | Delete a booking by ID. |
-| `GET` | `/api/v1/booking/export/pdf` | ADMIN, OPERATOR | Download filtered PDF report. |
+| `GET` | `/api/v1/booking/export/pdf` | ADMIN | Download filtered PDF report. |
 | `GET` | `/api/v1/settings/availability` | ADMIN, OPERATOR, GUEST | Read resource overlap rules. |
 | `GET` | `/api/v1/resources` | ADMIN, OPERATOR, GUEST | List managed resources. |
 | `POST` | `/api/v1/resources` | ADMIN | Add a resource. |
@@ -112,7 +112,7 @@ Role matrix:
 |---|:---:|:---:|:---:|
 | View all bookings | Yes | Yes | Yes |
 | Create/edit/delete bookings | Yes | Yes | No |
-| View reports / detailed report / export PDF | Yes | Yes | No |
+| View reports / detailed report / export PDF | Yes | No | No |
 | View resources | Yes | Yes | Yes |
 | Create/edit/manage resources | Yes | No | No |
 | Manage users | Yes | No | No |

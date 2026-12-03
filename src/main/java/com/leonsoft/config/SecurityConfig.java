@@ -68,10 +68,10 @@ public class SecurityConfig {
                         .hasAnyRole("ADMIN", "OPERATOR", "GUEST")
                     .requestMatchers(HttpMethod.GET, "/api/v1/settings/availability")
                         .hasAnyRole("ADMIN", "OPERATOR", "GUEST")
-                    // Reports/export are available to admins and operators; guests are read-only.
+                    // Reports/export are available to admins only; operators and guests cannot access reports.
                     .requestMatchers(HttpMethod.GET,
                                      "/api/v1/booking/export/pdf")
-                        .hasAnyRole("ADMIN", "OPERATOR")
+                        .hasRole("ADMIN")
                     // Booking mutations are available to admins and operators.
                     .requestMatchers(HttpMethod.POST,
                                      "/api/v1/booking/save",

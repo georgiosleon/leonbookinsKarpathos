@@ -38,4 +38,10 @@ describe('ReportsPage', () => {
     render(<ReportsPage />);
     expect(screen.getByRole('alert')).toHaveTextContent('You do not have permission to perform this action.');
   });
+
+  it('shows access denied for operator role', async () => {
+    fetchCurrentUser.mockReturnValue({ role: 'OPERATOR', username: 'operator' });
+    render(<ReportsPage />);
+    expect(screen.getByRole('alert')).toHaveTextContent('You do not have permission to perform this action.');
+  });
 });
