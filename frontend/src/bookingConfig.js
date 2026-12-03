@@ -64,6 +64,8 @@ export function resourcesForMode(resources, mode) {
       id: resource.id,
       text: resource.name,
       color: '#A7A9AC',
+      active: resource.active !== false,
+      rentalTaxPerNight: Number(resource.rentalTaxPerNight) || 0,
     }));
 
   if (mode.id !== 'rooms') {
