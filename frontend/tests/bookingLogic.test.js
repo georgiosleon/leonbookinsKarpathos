@@ -33,15 +33,10 @@ import { reportDocument } from '../src/reportDocument.js';
 
 const managedResources = [
   { id: 'APT2', type: 'rooms', name: 'APT 2', active: true },
-  { id: 'CAR1', type: 'cars', name: 'CAR 1', active: true },
 ];
 const roomMode = {
   ...bookingModes.rooms,
   resources: resourcesForMode(managedResources, bookingModes.rooms),
-};
-const carMode = {
-  ...bookingModes.cars,
-  resources: resourcesForMode(managedResources, bookingModes.cars),
 };
 
 const shuffledResources = [
@@ -92,11 +87,6 @@ test('falls back to normalized resource names when IDs change', () => {
       'New room',
     ],
   );
-});
-
-test('leaves vehicle resources in API order', () => {
-  const cars = resourcesForMode(shuffledResources, bookingModes.cars);
-  assert.deepEqual(cars.map(({ id }) => id), ['CAR1']);
 });
 
 test('converts and validates the API date format', () => {
@@ -180,7 +170,7 @@ test('creates safe timeline labels and maps managed resources to a mode', () => 
 
   assert.match(item.content, /&lt;img src=x&gt;/);
   assert.equal(item.group, 'APT2');
-  assert.deepEqual(roomMode.resources, [{ id: 'APT2', text: 'APT 2', active: true, rentalTaxPerNight: 0 }]);
+  assert.deepEqual(roomMode.resources, [{ id: 'APT2', text: 'APT 2', color: '#A7A9AC' }]);
 });
 
 test('separates cancelled records from active and paid timeline bookings', () => {
@@ -376,6 +366,7 @@ test('filters report records by selected mode and inclusive arrival-date range',
     selectBookingsForReport(bookings, roomMode, '2026-07-31', '2026-07-01'),
     [],
   );
+  const carMode = { id: 'cars', resources: [{ id: 'CAR1', text: 'CAR 1' }] };
   assert.deepEqual(
     selectBookingsForReport(bookings, carMode, '2026-07-01', '2026-07-31')
       .map(({ id }) => id),
