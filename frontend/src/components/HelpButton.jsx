@@ -263,7 +263,7 @@ export function HelpButton() {
 
                 <section>
                   <h3>{t('Creating, updating, and cancelling bookings')}</h3>
-                  <p>{t('Operators can create bookings with required fields and Save as new booking. To update/cancel, select a booking, switch to Update mode, make changes, and choose Update booking. Set Status to Cancelled to keep the record without blocking availability; deleting removes it permanently.')}</p>
+                  <p>{t('Operators can create bookings with required fields and Save as new booking. To update/cancel, select a booking, switch to update mode (✏️), make changes, and choose Update booking. Set Status to Cancelled to keep the record without blocking availability; deleting removes it permanently.')}</p>
                 </section>
 
                 <section>

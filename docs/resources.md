@@ -13,7 +13,7 @@ Resources are stored in the `booking_resources` SQLite table:
 - `name` - display name
 - `active` - whether the resource can be selected for bookings
 - `rental_tax_per_night` - per-night tax amount used in booking calculations
-- `notes` - optional admin notes (rich text stored as HTML)
+- `notes` - optional admin notes (plain text)
 
 Bookings store the stable resource ID in `bookings.resource_id` (`resourceId`).
 Booking API responses include `resourceName` for display.

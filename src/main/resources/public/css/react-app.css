@@ -34,8 +34,7 @@ textarea {
 .header-meta,
 .header-meta nav,
 .form-actions,
-.toolbar,
-.report-heading {
+.toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -69,8 +68,7 @@ textarea {
 }
 
 .app-header h1,
-.panel h2,
-.report-heading h2 {
+.panel h2 {
   margin: 0;
 }
 
@@ -292,6 +290,13 @@ textarea {
   gap: 12px;
 }
 
+.booking-form-toggle-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
 .panel-heading p {
   margin: 5px 0 0;
   color: #657187;
@@ -301,10 +306,6 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 14px;
-}
-
-.balance-summary {
-  white-space: nowrap;
 }
 
 .reset-fieldset {
@@ -386,62 +387,17 @@ textarea {
   grid-column: 1 / -1;
 }
 
-.richtext-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-
-.richtext-toolbar .button {
-  min-height: 32px;
-  padding: 4px 8px;
-  font-size: 0.8rem;
-}
-
-.richtext-editor {
-  width: 100%;
-  min-height: 96px;
-  max-height: 320px;
-  padding: 8px 10px;
-  border: 1px solid #cbd4e1;
-  border-radius: 6px;
-  background: #fff;
-  color: #172033;
-  font-weight: 400;
-  overflow: auto;
-  resize: vertical;
-  line-height: 1.4;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.richtext-editor:focus {
-  border-color: #3478c8;
-  outline: 3px solid rgb(52 120 200 / 15%);
-}
-
-.richtext-editor[contenteditable="true"]:empty::before {
-  content: attr(data-placeholder);
-  color: #657187;
-}
-
-.richtext-display {
+.notes-display {
   max-width: 320px;
   max-height: 160px;
   overflow: auto;
   overflow-wrap: anywhere;
   word-break: break-word;
+  white-space: pre-wrap;
   line-height: 1.4;
 }
 
-.richtext-display p,
-.richtext-display ul,
-.richtext-display ol {
-  margin: 0 0 0.4em;
-}
-
-.report-table .richtext-editor {
+.report-table textarea {
   min-width: 220px;
   max-width: 100%;
 }
@@ -517,6 +473,37 @@ textarea {
 
 .button-muted:hover:not(:disabled) {
   background: #f3f6fb;
+}
+
+.button-caution {
+  border-color: #e3b261;
+  background: #fff3d6;
+  color: #7a4a00;
+}
+
+.button-caution:hover:not(:disabled) {
+  background: #ffe8b8;
+}
+
+.form-actions-split {
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.form-actions-split .button-caution {
+  margin-left: auto;
+}
+
+.icon-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(2.25rem, 5vw, 2.75rem);
+  min-width: clamp(2.25rem, 5vw, 2.75rem);
+  min-height: clamp(2.25rem, 5vw, 2.75rem);
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1;
 }
 
 .feedback {
@@ -778,16 +765,6 @@ textarea {
   background: #fff9e8;
 }
 
-.report-dialog {
-  display: flex;
-  width: min(1200px, 100%);
-  height: min(850px, 100%);
-  flex-direction: column;
-  padding: 16px;
-  border-radius: 10px;
-  background: #fff;
-}
-
 .feedback-dialog {
   width: min(480px, 100%);
   padding: 20px;
@@ -821,15 +798,6 @@ textarea {
   line-height: 1.5;
 }
 
-.report-heading {
-  margin-bottom: 12px;
-}
-
-.report-dialog iframe {
-  width: 100%;
-  flex: 1;
-  border: 1px solid #dfe5ef;
-}
 
 :focus-visible {
   outline: 3px solid #3478c8;
@@ -854,6 +822,10 @@ textarea {
 [data-theme="dark"] .report-summary-card p,
 [data-theme="dark"] .timeline-empty {
   color: #a7b3c5;
+}
+
+[data-theme="dark"] .report-summary-card strong {
+  color: #e7edf7;
 }
 
 [data-theme="dark"] .save-mode-toggle,
@@ -918,7 +890,6 @@ textarea {
 
 [data-theme="dark"] .panel,
 [data-theme="dark"] .report-summary-card,
-[data-theme="dark"] .report-dialog,
 [data-theme="dark"] .feedback-dialog,
 [data-theme="dark"] .help-dialog-content section {
   border-color: #303b4d;
@@ -965,7 +936,6 @@ textarea {
 [data-theme="dark"] .field input,
 [data-theme="dark"] .field select,
 [data-theme="dark"] .field textarea,
-[data-theme="dark"] .richtext-editor,
 [data-theme="dark"] .button-muted {
   border-color: #4a586d;
   background-color: #151c27;
@@ -985,6 +955,16 @@ textarea {
 
 [data-theme="dark"] .button-muted:hover:not(:disabled) {
   background: #29364a;
+}
+
+[data-theme="dark"] .button-caution {
+  border-color: #b07a2a;
+  background: #4a3512;
+  color: #ffe2a8;
+}
+
+[data-theme="dark"] .button-caution:hover:not(:disabled) {
+  background: #5c4216;
 }
 
 [data-theme="dark"] .button-primary {
@@ -1101,10 +1081,6 @@ textarea {
   color: #a7b3c5;
 }
 
-[data-theme="dark"] .report-dialog iframe {
-  border-color: #465266;
-}
-
 @media (max-width: 850px) {
   .form-grid,
   .details-grid {
@@ -1184,10 +1160,6 @@ textarea {
     width: 100%;
   }
 
-  .balance-summary {
-    white-space: normal;
-  }
-
   .form-grid,
   .details-grid {
     grid-template-columns: 1fr;
@@ -1209,6 +1181,15 @@ textarea {
     flex: 1 1 140px;
   }
 
+  .form-actions-split .button-primary {
+    flex: 1 1 140px;
+  }
+
+  .form-actions-split .button-caution {
+    flex: 0 1 auto;
+    margin-left: auto;
+  }
+
   .report-filters .field {
     flex: 1 1 130px;
   }
@@ -1219,16 +1200,6 @@ textarea {
 
   .dialog-backdrop {
     padding: 8px;
-  }
-
-  .report-dialog {
-    width: 100%;
-    height: 100%;
-    padding: 12px;
-  }
-
-  .report-heading {
-    align-items: flex-start;
   }
 }
 

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getBookingMode, resourcesForMode } from '../bookingConfig.js';
 import {
-  fetchBookingReport,
   fetchBookings,
   fetchResources,
   bookingPdfUrl,
@@ -10,7 +9,7 @@ import {
 } from '../bookingApi.js';
 import { selectBookingsForReport, summarizeBookings } from '../reportLogic.js';
 import { useTheme } from '../useTheme.js';
-import { reportDocument } from '../reportDocument.js';
+
 import { formatMoney, useLanguage } from '../i18n.jsx';
 import { FeedbackDialog } from './FeedbackDialog.jsx';
 import { AppHeader } from './AppHeader.jsx';
@@ -47,7 +46,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [errorPopupOpen, setErrorPopupOpen] = useState(false);
-  const [reportHtml, setReportHtml] = useState('');
+
   const { theme, toggleTheme } = useTheme();
   const { language, locale, t } = useLanguage();
   const { currentUser, loading: userLoading } = useCurrentUser();
@@ -105,57 +104,12 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
     [filteredBookings, mode],
   );
 
-  function exportCsv() {
-    const resourceById = new Map(mode.resources.map((r) => [r.id, r]));
-    const headers = [
-      'Status','Arrival','Departure','Resource','Name','Agency','Guests','Nights',
-      'Rate/night','Total charged','Received','Rental tax','Rental subtotal','Balance','Platform reservation ID','Country','Email','Tel','Invoice number','Tax ref number','Notes'
-    ].map((key) => t(key));
-    const escape = (value) => {
-      const text = value == null ? '' : String(value);
-      return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-    };
-    const rows = filteredBookings.map((b) => {
-      const r = resourceById.get(b.resourceId);
-      const nights = Number(b.numOfNights) || 0;
-      const rentalTax = Number(b.rentalTax) || 0;
-      const rate = nights > 0 ? rentalTax / nights : 0;
-      const charge = Number(b.charge) || 0;
-      return [
-        b.status, b.startDate, b.endDate, b.resourceName ?? b.resourceId,
-        b.name, b.agency, b.numOfGuests ?? 0, nights, rate.toFixed(2), charge.toFixed(2), (Number(b.received) || 0).toFixed(2), rentalTax.toFixed(2), (charge - rentalTax).toFixed(2), (Number(b.balance) || 0).toFixed(2),
-        b.platformReservationId ?? '', b.country ?? '', b.email ?? '', b.tel ?? '', b.invoiceNumber ?? '', b.taxRefNumber ?? '', b.extraInfo ?? ''
-      ].map(escape).join(',');
-    });
-    const csv = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `bookings-${mode.id}-${range.startDate}-${range.endDate}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
 
   function updateRange(field, value) {
     setRange((current) => ({ ...current, [field]: value }));
   }
 
-  async function showDetailedReport() {
-    showError('');
-    if (!range.startDate || !range.endDate || range.startDate > range.endDate) {
-      showError(t('Choose a valid date range.'));
-      return;
-    }
 
-    try {
-      setReportHtml(await fetchBookingReport(range.startDate, range.endDate, language));
-    } catch (requestError) {
-      if (!isAuthRedirectError(requestError)) {
-        showError(t('Could not load detailed report: {error}', { error: requestError.message }));
-      }
-    }
-  }
 
   async function handleLogout() {
     showError('');
@@ -219,12 +173,6 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
             <p>{t('Bookings are included when their arrival date falls within the selected period.')}</p>
           </div>
           <div className="report-actions">
-            <button type="button" className="button button-muted" onClick={showDetailedReport} disabled={!reportQueryIsValid}>
-              {t('Detailed report')}
-            </button>
-            <button type="button" className="button button-muted" onClick={exportCsv} disabled={!reportQueryIsValid}>
-              {t('Export CSV')}
-            </button>
             {pdfUrl && (
               <a className="button button-primary" href={pdfUrl}>
                 {t('Export PDF')}
@@ -373,19 +321,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
         </>
       )}
 
-      {reportHtml && (
-        <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setReportHtml('');
-        }}>
-          <section className="report-dialog" role="dialog" aria-modal="true" aria-labelledby="official-report-heading">
-            <div className="report-heading">
-              <h2 id="official-report-heading">{t('Detailed report')}</h2>
-              <button type="button" className="button button-muted" onClick={() => setReportHtml('')}>{t('Close')}</button>
-            </div>
-            <iframe title={t('Detailed report')} sandbox="allow-same-origin" srcDoc={reportDocument(reportHtml, theme, language)} />
-          </section>
-        </div>
-      )}
+
       {error && <p className="feedback feedback-error" role="alert">{error}</p>}
       <FeedbackDialog
         message={errorPopupOpen ? error : ''}

@@ -92,7 +92,7 @@ accounts are not overwritten. Passwords are BCrypt-hashed.
 - Overlap prevention for active/paid bookings (env:
   `BOOKING_AVAILABILITY_*_PREVENT_OVERLAP`; exposed via settings API)
 - Create / update / delete bookings with validated DTOs
-- Reports: browser/CSV by arrival date, server HTML by full stay containment,
+- Reports: PDF export filtered by arrival date and resource type; browser report tables use arrival-date filtering.
   PDF by resource type only; detailed text report + PDF
 - Admin resource catalog (`/?page=resources`) — add and edit resources, including
   active flag and compliance fields
@@ -107,7 +107,7 @@ accounts are not overwritten. Passwords are BCrypt-hashed.
 | Path | Role |
 |------|------|
 | `src/main/java/com/leonsoft/api/` | REST controllers + request DTOs |
-| `src/main/java/com/leonsoft/services/` | Booking rules, availability, resources, PDF/HTML reports |
+| `src/main/java/com/leonsoft/services/` | Booking rules, availability, resources, PDF reports |
 | `src/main/java/com/leonsoft/repositories/` | `BookingRepository`, `BookingResourceRepository`, `UserRepository` |
 | `src/main/java/com/leonsoft/models/` | JPA entities (`Booking`, `BookingResource`, `User`, `Role`) |
 | `src/main/java/com/leonsoft/config/` | Security, DB/SQLite, MVC/SPA fallback, validation, seed initialization |
@@ -131,7 +131,6 @@ major prefix (for example `/api/v2`).
 | POST | `/api/v1/booking/save` | Create |
 | PUT | `/api/v1/booking/update` | Update |
 | POST | `/api/v1/booking/delete` | Delete by JSON `{ id }` |
-| GET | `/api/v1/booking/report` | Localized detailed report (text) |
 | GET | `/api/v1/booking/export/pdf` | PDF (`fromDate`, `toDate`, `type`, `lang`) |
 | GET | `/api/v1/resources` | List room resources |
 | POST | `/api/v1/resources` | Create resource |
@@ -169,7 +168,7 @@ Main modules:
 - `components/BookingPage.jsx` — load bookings/resources/settings, form +
   timelines, create/edit
 - `components/BookingForm.jsx`, `BookingTimeline.jsx`
-- `components/ReportsPage.jsx` — filters, HTML report, PDF export
+- `components/ReportsPage.jsx` — filters, PDF export
 - `components/ResourcesPage.jsx` — add/edit rooms
 - `bookingLogic.js`, `bookingConfig.js`, `appConfig.js` (save mode create/edit)
 - `locales/*/translation.json` — i18n catalogs

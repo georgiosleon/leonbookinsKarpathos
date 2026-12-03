@@ -293,23 +293,14 @@ Existing bookings keep their stored resource assignments.
   roles. Admins manage users, resources, and admin ops and can view reports; operators manage bookings and view reports; guests have read-only booking/resource visibility. Browser writes include CSRF protection. The
   `booking_resources` table stores the managed room catalog; existing bookings
   and their resource assignments are preserved.
-- The detailed HTML report escapes booking data before rendering. The SPA
-  fallback reads the entry page from the classpath, and static assets are
-  configured for packaged applications.
+- Report data rendered in the SPA is escaped by React. The SPA fallback reads the entry page from the classpath, and static assets are configured for packaged applications.
 - Development and desktop application runs bind to `127.0.0.1` by default.
   Docker Compose publishes the port on loopback by default. Optional LAN
   access is documented above and in the in-app Help.
 - Booking and report screens support responsive layouts, keyboard-accessible
   report tables, and a persistent light/dark theme preference.
 
-Open `/?type=rooms&page=reports` for the reports page. It summarizes bookings from the database-backed
-`GET /api/v1/booking/getAll` endpoint, filters by arrival date and resource
-type, and provides detailed HTML and PDF exports using the versioned report
-endpoints. The browser tables and CSV export filter by arrival date, while the
-server HTML report requires the full stay to fall within the selected range. The
-PDF export filters by resource type only (the dates appear in its title) and
-includes its own summary, resource breakdown, and booking columns, so it may not
-match the selected period's on-screen totals.
+Open `/?type=rooms&page=reports` for the reports page. It summarizes bookings from the database-backed `GET /api/v1/booking/getAll` endpoint, filters by arrival date and resource type, and provides a PDF export. The PDF export is filtered by arrival date and resource type and includes its own summary, resource breakdown, and booking columns.
 
 The global frontend save behavior defaults to creating a new booking when
 `VITE_BOOKING_SAVE_MODE` is unset. Set it to `edit` at build time to default to
@@ -468,7 +459,6 @@ Seed account passwords must be at least 12 characters (default dev seed password
 | View all bookings | Yes | Yes | Yes |
 | Create/edit/delete bookings | Yes | Yes | No |
 | View reports / detailed report / export PDF | Yes | Yes | No |
-| Export CSV (Reports page, client-side) | Yes | Yes | No |
 | View room resources | Yes | Yes | Yes |
 | Create/edit/manage rooms | Yes | No | No |
 | Manage users | Yes | No | No |
@@ -526,7 +516,7 @@ The build writes the bundled React app to the ignored
 - **Resource fields (manual):** name, active flag, per-night rental tax rate, notes.
 - **Booking compliance fields:** platform reservation ID, guest identity/contact fields already present (name, country, ID/passport, AFM, email, phone, voucher, tax/invoice refs).
 - **Tax calculation (manual):** per-resource daily rental tax rate; booking stores rental tax amount snapshot and balance = charge − received − commission − rental tax.
-- **Local reports/exports:** HTML/PDF report and client-side CSV export include booking/financial columns for local record keeping.
+- **Local reports/exports:** PDF export includes booking/financial columns for local record keeping.
 
 ### Not supported currently
 

@@ -6,9 +6,6 @@ import {
 } from '../appConfig.js';
 import {
   bookingToForm,
-  estimateBalance,
-  estimateRentalSubTotal,
-  estimateRentalTax,
   hasAvailabilityConflict,
   nightsBetween,
   toBookingPayload,
@@ -29,7 +26,7 @@ import { BookingTimeline } from './BookingTimeline.jsx';
 import { FeedbackDialog } from './FeedbackDialog.jsx';
 import { AppHeader } from './AppHeader.jsx';
 import { useTheme } from '../useTheme.js';
-import { formatMoney, useLanguage } from '../i18n.jsx';
+import { useLanguage } from '../i18n.jsx';
 import { useCurrentUser } from '../useCurrentUser.js';
 
 function todayAsIsoDate() {
@@ -264,10 +261,6 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     ...baseMode,
     resources: resourcesForMode(resources, baseMode),
   }), [baseMode, resources]);
-  const selectedResource = mode.resources.find((resource) => resource.id === form.resourceId);
-  const rentalTaxEstimate = estimateRentalTax(form.startDate, form.endDate, selectedResource);
-  const balance = estimateBalance(form.charge, form.received, form.commission, rentalTaxEstimate);
-  const rentalSubTotal = estimateRentalSubTotal(form.charge, rentalTaxEstimate);
 
   return (
     <main className="app-shell">
@@ -297,16 +290,31 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
             </p>
           </div>
           <div className="booking-form-heading-actions">
-            <strong className="balance-summary">{t('Estimated rental subtotal: {amount}', { amount: formatMoney(rentalSubTotal, locale) })} · {t('Estimated balance: {amount}', { amount: formatMoney(balance, locale) })}</strong>
-            <button
-              type="button"
-              className="button button-muted"
-              aria-expanded={formVisible}
-              aria-controls="booking-form"
-              onClick={() => setFormVisible((visible) => !visible)}
-            >
-              {t(formVisible ? 'Hide form' : 'Show form')}
-            </button>
+            <div className="booking-form-toggle-actions">
+              <button
+                type="button"
+                className="button button-muted icon-toggle"
+                aria-expanded={formVisible}
+                aria-controls="booking-form"
+                onClick={() => setFormVisible((visible) => !visible)}
+                aria-label={formVisible ? 'Hide form' : 'Show form'}
+                title={formVisible ? 'Hide' : 'Show'}
+              >
+                <span aria-hidden="true">{formVisible ? '🙈' : '👁️'}</span>
+              </button>
+              {canManageBookings ? (
+                <button
+                  type="button"
+                  className="button button-muted save-mode-toggle icon-toggle"
+                  aria-pressed={saveMode === 'edit'}
+                  onClick={handleSaveModeChange}
+                  aria-label={saveMode === 'edit' ? 'Update mode' : 'Remove and add mode'}
+                  title={saveMode === 'edit' ? 'Update mode' : 'Remove & add mode'}
+                >
+                  <span aria-hidden="true">{saveMode === 'edit' ? '✏️' : '📝'}</span>
+                </button>
+              ) : null}
+            </div>
           </div>
         </div>
 

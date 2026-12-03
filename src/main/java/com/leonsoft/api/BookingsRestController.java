@@ -54,18 +54,6 @@ public class BookingsRestController {
                 ReportMessages.supportedLocale(language));
     }
 
-    @GetMapping(value = "/report", produces = MediaType.TEXT_PLAIN_VALUE)
-    @PreAuthorize(ADMIN_OR_OPERATOR)
-    String report(
-            @RequestParam(name = "fromDate") String fromDateEuroFmt,
-            @RequestParam(name = "toDate") String toDateEuroFmt,
-            @RequestParam(name = "lang", defaultValue = "en") String language) {
-        log.debug("/booking/report fromDate={} toDate={}", fromDateEuroFmt, toDateEuroFmt);
-        return bookingReportService.report(
-                fromDateEuroFmt, toDateEuroFmt, ReportMessages.supportedLocale(language));
-
-    }
-
     @PostMapping(value = "/save", consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize(ADMIN_OR_OPERATOR)
     BookingResponse create(@Valid @RequestBody BookingRequest request) {

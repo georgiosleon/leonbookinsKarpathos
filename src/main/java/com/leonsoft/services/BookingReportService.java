@@ -14,8 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,24 +23,19 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class BookingReportService {
 
-    private static final Logger log = LoggerFactory.getLogger(BookingReportService.class);
-
     private final BookingRepository bookingRepository;
     private final BookingResourceService resourceService;
     private final CurrentUserProvider currentUserProvider;
-    private final BookingHtmlReportRenderer htmlReportRenderer;
     private final BookingPdfReportRenderer pdfReportRenderer;
 
     public BookingReportService(
             BookingRepository bookingRepository,
             BookingResourceService resourceService,
             CurrentUserProvider currentUserProvider,
-            BookingHtmlReportRenderer htmlReportRenderer,
             BookingPdfReportRenderer pdfReportRenderer) {
         this.bookingRepository = bookingRepository;
         this.resourceService = resourceService;
         this.currentUserProvider = currentUserProvider;
-        this.htmlReportRenderer = htmlReportRenderer;
         this.pdfReportRenderer = pdfReportRenderer;
     }
 
@@ -74,6 +68,7 @@ public class BookingReportService {
         Map<String, String> namesById = resourceService.namesById();
         List<BookingReportView> bookings = allBookings.stream()
                 .filter(booking -> resourcesById.containsKey(booking.getResourceId()))
+                .filter(booking -> isArrivalWithinRange(booking, startDate, endDate))
                 .sorted(Comparator
                         .comparing(Booking::getStartDate)
                         .thenComparing(
@@ -85,29 +80,16 @@ public class BookingReportService {
         pdfReportRenderer.export(bookings, resources, resourceType, startDate, endDate, locale, response);
     }
 
-    @Transactional(readOnly = true)
-    public String report(String fromDateEuroFmt, String toDateEuroFmt, Locale locale) {
-        log.debug("/booking/report fromDate={} toDate={}", fromDateEuroFmt, toDateEuroFmt);
 
-        LocalDate stDate = LocalDate.parse(fromDateEuroFmt, BookingsUtils.formatterEURO);
-        LocalDate edDate = LocalDate.parse(toDateEuroFmt, BookingsUtils.formatterEURO);
-
-        Map<String, String> namesById = resourceService.namesById();
-        List<BookingReportView> all = getAllBookingsForReport().stream()
-                .filter(booking -> {
-                    LocalDate bookingStart = booking.getStartDate();
-                    LocalDate bookingEnd = booking.getEndDate();
-                    return !bookingStart.isBefore(stDate) && !bookingEnd.isAfter(edDate);
-                })
-                .map(booking -> BookingReportView.from(booking, namesById.get(booking.getResourceId())))
-                .toList();
-
-        return htmlReportRenderer.render(fromDateEuroFmt, toDateEuroFmt, all, locale);
-    }
 
     private List<Booking> getAllBookingsForReport() {
         return currentUserProvider.getCurrentUser()
                 .map(user -> bookingRepository.findAllByOrderByStartDateAsc())
                 .orElse(List.of());
+    }
+
+    private static boolean isArrivalWithinRange(Booking booking, LocalDate startDate, LocalDate endDate) {
+        LocalDate arrival = booking.getStartDate();
+        return arrival != null && !arrival.isBefore(startDate) && !arrival.isAfter(endDate);
     }
 }

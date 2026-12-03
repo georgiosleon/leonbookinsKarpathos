@@ -33,7 +33,7 @@ class ApplicationSupportServiceTest {
         Path log = temporaryDirectory.resolve("application.log");
         Files.writeString(log, """
                12:00:00 INFO app.Request - password=top-secret token=abc123 guest@example.com 192.168.1.25
-               12:00:01 INFO app.Request - GET /api/v1/booking/report?name=Alice
+               12:00:01 INFO app.Request - GET /api/v1/booking/export/pdf?name=Alice
                """);
         MockEnvironment environment = new MockEnvironment()
               .withProperty("app.build.id", "desktop-test-build")

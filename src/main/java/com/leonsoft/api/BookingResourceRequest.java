@@ -1,7 +1,6 @@
 package com.leonsoft.api;
 
 import com.leonsoft.models.BookingResource;
-import com.leonsoft.utils.RichTextSanitizer;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -17,7 +16,15 @@ public record BookingResourceRequest(
         String resolvedType = (type == null || type.isBlank()) ? com.leonsoft.models.BookingResourceType.ROOMS : type.trim();
         BookingResource resource = new BookingResource(id, resolvedType, name.trim());
         resource.setRentalTaxPerNight(rentalTaxPerNight == null ? BigDecimal.ZERO : rentalTaxPerNight);
-        resource.setNotes(RichTextSanitizer.sanitize(notes));
+        resource.setNotes(normalizeNotes(notes));
         return resource;
+    }
+
+    public static String normalizeNotes(String notes) {
+        if (notes == null || notes.isBlank()) {
+            return null;
+        }
+        String normalized = notes.trim();
+        return normalized.isEmpty() ? null : normalized;
     }
 }

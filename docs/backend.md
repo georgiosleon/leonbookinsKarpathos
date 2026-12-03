@@ -72,7 +72,6 @@ authentication unless noted.
 | `POST` | `/api/v1/booking/save` | ADMIN, OPERATOR | Create a booking. |
 | `PUT` | `/api/v1/booking/update` | ADMIN, OPERATOR | Update any booking. |
 | `POST` | `/api/v1/booking/delete` | ADMIN, OPERATOR | Delete a booking by ID. |
-| `GET` | `/api/v1/booking/report` | ADMIN, OPERATOR | Generate a localized detailed report response. |
 | `GET` | `/api/v1/booking/export/pdf` | ADMIN, OPERATOR | Download filtered PDF report. |
 | `GET` | `/api/v1/settings/availability` | ADMIN, OPERATOR, GUEST | Read resource overlap rules. |
 | `GET` | `/api/v1/resources` | ADMIN, OPERATOR, GUEST | List managed resources. |
@@ -162,18 +161,7 @@ stays on that host. Do not point multiple application instances at the same
 live SQLite database over a network share. Use the backup/restore CLI to move
 or exchange a database while the app is stopped.
 
-`BookingsService` coordinates booking operations and report data. Report
-rendering uses `BookingsHtmlTemplate` and `ReportMessages`; the controller
-exposes the detailed report text and PDF responses. Report HTML must continue
-escaping booking data before rendering. Reports support English, Greek,
-German, Dutch, Danish, and French, with English as the fallback. Report text
-bundles are stored in `src/main/resources/reports*.properties`. The PDF export
-filters by the selected resource type only; the requested dates appear in the
-title. The server HTML report requires the full stay to be inside the range,
-while browser views and CSV filter by arrival date. The PDF includes its own
-summary, resource breakdown, and visible booking columns. It embeds the licensed
-DejaVu Sans font with Unicode encoding so Greek text and punctuation render
-correctly without relying on fonts installed on the host.
+`BookingsService` coordinates booking operations. `BookingReportService` builds date/resource-filtered PDF report data (arrival date within range). PDF rendering uses `DefaultBookingPdfReportRenderer`/`BookingsPDFExporter` and `ReportMessages`; the controller exposes the PDF export endpoint. Reports support English, Greek, German, Dutch, Danish, and French, with English as fallback. Report text bundles are stored in `src/main/resources/reports*.properties`. The PDF includes its own summary, resource breakdown, and visible booking columns, and embeds DejaVu Sans for Unicode/Greek rendering.
 
 Room overlap prevention is a deployment-level setting, not currently editable
 in the application UI. It defaults to enabled and can be overridden with

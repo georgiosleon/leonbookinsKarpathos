@@ -36,11 +36,7 @@ backend at its configured local address.
   the in-session control is intended for testing and lasts only for the
   current browser tab session.
 - Reports can be opened with `?page=reports`; the UI filters bookings by arrival
-  date and resource type and can request the detailed HTML report or download a
-  PDF. The server PDF filters by resource type only; the selected dates appear
-  in its title and do not filter its rows. It has its own summary, resource
-  breakdown, and booking columns, with a landscape layout and repeated table
-  headers across pages.
+  date and resource type and can download a PDF. The PDF export is arrival-date filtered for the selected range and resource type. It has its own summary, resource breakdown, and booking columns, with a landscape layout and repeated table headers across pages.
 - English, Greek, German, Dutch, Danish, and French are supported. English is
   the default and fallback. Language and light/dark theme preferences are
   stored in the browser.

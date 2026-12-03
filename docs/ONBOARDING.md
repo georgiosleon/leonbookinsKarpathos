@@ -159,7 +159,6 @@ AppRouter (main.jsx)
   backend nevertheless re-derives nights/tax/balance on save.
 - Reports have a fourth implementation in the browser: `reportLogic.js` includes
   bookings by **arrival date** and excludes cancelled bookings from financial
-  totals, while CSV is generated in `ReportsPage.jsx` with hardcoded English
   headers.
 - `vis-timeline` is loaded as a global script from `public/js/`; there are two
   hand-maintained HTML shells (`frontend/index.html` for Vite dev and
@@ -199,7 +198,7 @@ Sources: `frontend/src/main.jsx`, `frontend/src/bookingApi.js`,
 |---|:---:|:---:|:---:|
 | View bookings/resources | yes | yes | yes |
 | Create/update/delete bookings | yes | yes | no |
-| Reports + PDF/CSV export | yes | yes | no |
+| Reports + PDF export | yes | yes | no |
 | Manage resources | yes | no | no |
 | Manage users | yes | no | no |
 | License/customer activation | yes | no | no |
@@ -228,22 +227,10 @@ Sources: `src/main/java/com/leonsoft/services/LicenseService.java`,
 `services/licensing/LicenseVerifier.java`,
 `config/LicenseEnforcementFilter.java`, `README.md`.
 
-### Reports — three implementations that do not fully agree
+### Reports
 
-- **HTML** (`GET /api/v1/booking/report`): `BookingReportService.report()` filters
-  bookings fully contained in `[fromDate, toDate]`, renders escaped HTML with
-  `BookingsHtmlTemplate`, and accumulates totals with `double` **including
-  cancelled bookings**. Its totals table currently has 7 headers but 8 cells
-  after the `rentalSubTotal` column was added.
-- **PDF** (`GET /api/v1/booking/export/pdf`): `exportReportToPDF()` filters by
-  resource type but **not by the requested dates** (the dates only appear in the
-  title). Summaries exclude cancelled bookings, the detail table lists them, and
-  the embedded DejaVu font supports Greek text.
-- **CSV**: generated entirely in the browser (`ReportsPage.jsx`), so its filters,
-  formatting, and totals are independent of the backend implementations.
-
-Sources: `services/BookingReportService.java:48-120`,
-`services/BookingsHtmlTemplate.java:69-165`, `services/BookingsPDFExporter.java:82-185`.
+- **PDF** (`GET /api/v1/booking/export/pdf`): `BookingReportService.exportReportToPDF()` filters by resource type and arrival date within the selected range. Summaries exclude cancelled bookings, the detail table lists them, and the embedded DejaVu font supports Greek text.
+Sources: `services/BookingReportService.java`, `services/BookingsPDFExporter.java`, `frontend/src/components/ReportsPage.jsx`, `frontend/src/reportLogic.js`.
 
 ### DB and backups
 
@@ -411,7 +398,7 @@ These are observations from this onboarding pass, not changes:
     `BookingResponse::from` (`BookingsRestController.java:100-104`), which falls
     back to the raw `resourceId` (`BookingResponse.java:41-43`). The API write
     smoke confirmed the create response had `"resourceName":"Smoke Room"` while
-    the subsequent list response returned the UUID instead. Reports/CSV therefore
+    the subsequent list response returned the UUID instead. Reports therefore
     can show IDs rather than names unless the frontend resolves them from the
     resource catalog.
 20. **PDF ignores the requested date range**: `BookingReportService.java:66-88`
@@ -450,7 +437,7 @@ These are observations from this onboarding pass, not changes:
     `fetchMe()` in `BookingPage` each load the current user; `UserManagement.jsx`
     hardcodes `isAdmin={true}` and relies entirely on backend 403s for gating.
 31. **Report filters diverge**: browser `reportLogic.js` filters by arrival date,
-    backend HTML uses full containment, backend PDF ignores dates, and client CSV
+    backend HTML used full containment and backend PDF ignored dates; verify
     has its own totals and hardcoded headers (with no spreadsheet formula guard).
 32. **Frontend build/asset fragility**: two hand-maintained `index.html` files,
     Vite output under a source directory with non-hashed chunk names, and no
@@ -518,7 +505,7 @@ _Owner answers are recorded in §11._
 11. Who are the native reviewers for el/de/nl/da/fr, and when should the i18n
     review in `TODO.md` happen?
 12. Which report (HTML or PDF) is authoritative for financial totals, and which
-    date-filtering semantics are correct? Should CSV move server-side so all
+    date-filtering semantics are correct? Should any additional export move server-side so all
     exports share one implementation?
 13. Is perpetual licensing with no expiry/revocation intentional? Should the
     license be re-verified on each start, and should "transfer to another
@@ -584,7 +571,7 @@ _Owner answers are recorded in §11._
 12. **Reports — browser reports are authoritative.** Intended product behavior
     is arrival-date filtering with client-side summaries/totals. The server HTML
     and PDF implementations currently diverge and should be treated as
-    out-of-sync, not as the contract; CSV staying client-side is acceptable.
+    out-of-sync, not as the contract.
 13. **License lifecycle — perpetual/as-is is intentional.** No expiry,
     revocation, startup re-verification, or transfer workflow is planned. The
     local `ACTIVE` row remains the effective license state after activation.

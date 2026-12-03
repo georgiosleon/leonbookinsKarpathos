@@ -81,7 +81,7 @@ classDiagram
     class Booking {
         <<JPA entity>>
     }
-    class BookingsHtmlTemplate
+    class BookingsPDFExporter
     class ReportMessages
     class SecurityConfig
     class DBConfig
@@ -95,7 +95,8 @@ classDiagram
     BookingResourceRepository --> BookingResource : persists catalog
     BookingsService --> BookingResourceService : validates assignments
     BookingResourceController --> BookingResourceService : manages catalog
-    BookingsService --> BookingsHtmlTemplate : renders HTML
+    BookingReportService --> BookingResourceService : resolves resources
+    BookingReportService --> BookingsPDFExporter : renders PDF
     BookingsService --> ReportMessages : localizes reports
     DBConfig --> SQLite : configures datasource
     SecurityConfig ..> BookingsRestController : protects endpoints

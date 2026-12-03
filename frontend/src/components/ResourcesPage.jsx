@@ -5,7 +5,6 @@ import { useTheme } from '../useTheme.js';
 import { FeedbackDialog } from './FeedbackDialog.jsx';
 import { AppHeader } from './AppHeader.jsx';
 import { useCurrentUser } from '../useCurrentUser.js';
-import { RichTextEditor, sanitizeRichText } from './RichTextEditor.jsx';
 
 export function ResourcesPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [resources, setResources] = useState([]);
@@ -196,7 +195,7 @@ export function ResourcesPage({ allowedResourceTypes = ['rooms'] } = {}) {
           </label>
           <label className="field field-full">
             <span>{t('Notes')}</span>
-            <RichTextEditor value={notes} onChange={setNotes} placeholder={t('Notes')} />
+            <textarea rows="4" maxLength="2000" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder={t('Notes')} />
           </label>
           <label className="field">
             <span>{t('Rental tax per night (€)')}</span>
@@ -242,8 +241,8 @@ export function ResourcesPage({ allowedResourceTypes = ['rooms'] } = {}) {
                         </td>
                         <td>
                           {editing ? (
-                            <RichTextEditor value={draft.notes} onChange={(value) => setDraft((d) => ({ ...d, notes: value }))} placeholder={t('Notes')} />
-                          ) : (resource.notes ? <div className="richtext-display" dangerouslySetInnerHTML={{ __html: sanitizeRichText(resource.notes) }} /> : '—')}
+                            <textarea rows="3" maxLength="2000" value={draft.notes} onChange={(event) => setDraft((d) => ({ ...d, notes: event.target.value }))} placeholder={t('Notes')} />
+                          ) : (resource.notes ? <div className="notes-display">{resource.notes}</div> : '—')}
                         </td>
                         <td>
                           {editing ? (

@@ -137,11 +137,6 @@ export async function logout() {
   window.location.assign('/login?logout');
 }
 
-export async function fetchBookingReport(startDate, endDate, language = 'en') {
-  const response = await request(bookingReportUrl('/api/v1/booking/report', startDate, endDate, language));
-  return response.text();
-}
-
 export function bookingPdfUrl(startDate, endDate, language = 'en', type = 'rooms') {
   const query = new URLSearchParams({
     fromDate: formatDateForApi(startDate),
@@ -150,15 +145,6 @@ export function bookingPdfUrl(startDate, endDate, language = 'en', type = 'rooms
     type,
   });
   return `/api/v1/booking/export/pdf?${query}`;
-}
-
-function bookingReportUrl(path, startDate, endDate, language) {
-  const query = new URLSearchParams({
-    fromDate: formatDateForApi(startDate),
-    toDate: formatDateForApi(endDate),
-    lang: language,
-  });
-  return `${path}?${query}`;
 }
 
 export async function fetchLicenseStatus() {

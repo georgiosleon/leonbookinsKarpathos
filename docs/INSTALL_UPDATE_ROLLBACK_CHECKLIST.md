@@ -57,7 +57,7 @@
 - [ ] Bookings list loads; spot-check recent records.
 - [ ] Resources/rooms list loads.
 - [ ] Create/edit/delete booking smoke test (if permitted by role/policy).
-- [ ] Report/export smoke test (HTML/PDF/CSV as applicable).
+- [ ] Report/export smoke test (PDF as applicable).
 - [ ] Support bundle/app-info shows expected version, build ID, deployment type, schema version.
 - [ ] Create a fresh encrypted post-upgrade backup.
 - [ ] Update customer tracker with new version/build ID, date, operator, and result.

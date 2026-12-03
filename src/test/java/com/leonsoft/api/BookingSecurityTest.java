@@ -434,23 +434,9 @@ class BookingSecurityTest {
     }
 
     @Test
-    void reportsAreAvailableToAdminAndOperatorButNotGuest() throws Exception {
-        when(bookingReportService.report(any(), any(), any())).thenReturn("report");
-
+    void legacyHtmlReportEndpointIsRemoved() throws Exception {
         mockMvc.perform(get("/api/v1/booking/report")
                         .with(user("test-admin").roles("ADMIN"))
-                        .param("fromDate", "01/06/2026")
-                        .param("toDate", "30/06/2026"))
-                .andExpect(status().isOk());
-
-        mockMvc.perform(get("/api/v1/booking/report")
-                        .with(user("operator").roles("OPERATOR"))
-                        .param("fromDate", "01/06/2026")
-                        .param("toDate", "30/06/2026"))
-                .andExpect(status().isOk());
-
-        mockMvc.perform(get("/api/v1/booking/report")
-                        .with(user("guest-1").roles("GUEST"))
                         .param("fromDate", "01/06/2026")
                         .param("toDate", "30/06/2026"))
                 .andExpect(status().isForbidden());

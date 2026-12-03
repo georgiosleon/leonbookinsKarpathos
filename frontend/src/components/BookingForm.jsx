@@ -32,8 +32,7 @@ export function BookingForm({
   busy,
   canManage = true,
 }) {
-  const [showDetails, setShowDetails] = useState(false);
-  const [showFinancials, setShowFinancials] = useState(true);
+  const [showDetails, setShowDetails] = useState(true);
   const nights = nightsBetween(form.startDate, form.endDate);
   const { locale, t } = useLanguage();
   const readOnly = !canManage;
@@ -62,6 +61,40 @@ export function BookingForm({
   return (
     <form className="booking-form" onSubmit={onSubmit}>
       <fieldset disabled={readOnly} className="reset-fieldset">
+        <section className="form-section" aria-labelledby="guest-section-heading">
+          <div className="panel-heading">
+            <div>
+              <h3 id="guest-section-heading">{t('Guest & Channel')}</h3>
+            </div>
+          </div>
+          <div className="form-grid">
+            <label className="field field-name">
+              <span>{t('Name *')}</span>
+              <input required autoComplete="name" value={form.name} onChange={(event) => update('name', event.target.value)} />
+            </label>
+
+            <label className="field">
+              <span>{t('Agency / color *')}</span>
+              <select required value={form.agency} onChange={(event) => update('agency', event.target.value)}>
+                <option value="">{t('Select')}</option>
+                {mode.agencies.map(({ id, text }) => (
+                  <option value={id} key={id}>{t(text)}</option>
+                ))}
+              </select>
+            </label>
+
+            <label className="field">
+              <span>{t('Country')}</span>
+              <input list="country-options" value={form.country} onChange={(event) => update('country', event.target.value)} />
+              <datalist id="country-options">
+                {countries.map((country) => (
+                  <option value={country} key={country}>{country}</option>
+                ))}
+              </datalist>
+            </label>
+          </div>
+        </section>
+
         <section className="form-section" aria-labelledby="stay-section-heading">
           <div className="panel-heading">
             <div>
@@ -113,57 +146,8 @@ export function BookingForm({
                 ))}
               </select>
             </label>
-            {canManage && onSaveModeChange ? (
-              <div className="field">
-                <span>{t('Save mode')}</span>
-                <button
-                  type="button"
-                  className="button button-muted save-mode-toggle"
-                  aria-pressed={saveMode === 'edit'}
-                  onClick={onSaveModeChange}
-                >
-                  <span aria-hidden="true">{saveMode === 'edit' ? '✏️' : '📝'}</span>
-                  <span>{saveMode === 'edit' ? t('Update mode') : t('Remove & add mode')}</span>
-                </button>
-              </div>
-            ) : null}
           </div>
         </section>
-
-        <section className="form-section" aria-labelledby="guest-section-heading">
-          <div className="panel-heading">
-            <div>
-              <h3 id="guest-section-heading">{t('Guest & Channel')}</h3>
-            </div>
-          </div>
-          <div className="form-grid">
-            <label className="field field-name">
-              <span>{t('Name *')}</span>
-              <input required autoComplete="name" value={form.name} onChange={(event) => update('name', event.target.value)} />
-            </label>
-
-            <label className="field">
-              <span>{t('Agency / color *')}</span>
-              <select required value={form.agency} onChange={(event) => update('agency', event.target.value)}>
-                <option value="">{t('Select')}</option>
-                {mode.agencies.map(({ id, text }) => (
-                  <option value={id} key={id}>{t(text)}</option>
-                ))}
-              </select>
-            </label>
-
-            <label className="field">
-              <span>{t('Country')}</span>
-              <input list="country-options" value={form.country} onChange={(event) => update('country', event.target.value)} />
-              <datalist id="country-options">
-                {countries.map((country) => (
-                  <option value={country} key={country}>{country}</option>
-                ))}
-              </datalist>
-            </label>
-          </div>
-        </section>
-
       </fieldset>
 
       <section className="form-section" aria-labelledby="financial-section-heading">
@@ -174,79 +158,73 @@ export function BookingForm({
             <p>{t('Rental subtotal = Total charged − Rental tax')}</p>
             <p className="form-note">{t('Estimates only; the saved values are calculated by the server.')}</p>
           </div>
-          <button type="button" className="button button-muted" onClick={() => setShowFinancials((v) => !v)}>
-            {t(showFinancials ? 'Hide financials' : 'Show financials')}
+        </div>
+        <fieldset disabled={readOnly} className="reset-fieldset">
+          <div className="form-grid">
+            <label className="field">
+              <span>{t('Total charged (€)')}</span>
+              <input type="number" min="0" step="0.01" value={form.charge} onChange={(event) => updateMoney('charge', event.target.value)} />
+            </label>
+
+            <label className="field">
+              <span>{t('Commission (€)')}</span>
+              <input type="number" min="0" step="0.01" value={form.commission} onChange={(event) => updateMoney('commission', event.target.value)} />
+            </label>
+
+            <label className="field">
+              <span>{t('Received (€)')}</span>
+              <input type="number" min="0" step="0.01" value={form.received} onChange={(event) => updateMoney('received', event.target.value)} />
+            </label>
+
+            <label className="field">
+              <span>{t('Rental tax per night (€)')}</span>
+              <input readOnly tabIndex={-1} value={formatMoney(Number(selectedResource?.rentalTaxPerNight) || 0, locale)} />
+            </label>
+
+            <label className="field">
+              <span>{t('Rental tax (€)')}</span>
+              <input readOnly tabIndex={-1} value={formatMoney(rentalTaxEstimate, locale)} />
+            </label>
+
+            <label className="field">
+              <span>{t('Rental subtotal (€)')}</span>
+              <input readOnly tabIndex={-1} value={formatMoney(rentalSubTotalValue, locale)} />
+            </label>
+
+            <label className="field">
+              <span>{t('Balance (€)')}</span>
+              <input readOnly tabIndex={-1} value={formatMoney(balanceValue, locale)} />
+            </label>
+          </div>
+        </fieldset>
+      </section>
+
+      <section className="form-section" aria-labelledby="details-section-heading">
+        <div className="panel-heading">
+          <div>
+            <h3 id="details-section-heading">{t('Details')}</h3>
+          </div>
+          <button type="button" className="button button-muted icon-toggle" onClick={() => setShowDetails((value) => !value)} aria-expanded={showDetails} aria-label={showDetails ? 'Hide details' : 'Show details'} title={showDetails ? 'Hide' : 'Show'}>
+            <span aria-hidden="true">{showDetails ? '🙈' : '👁️'}</span>
           </button>
         </div>
-        {!showFinancials && (
-          <p className="form-note">
-            {t('Balance (€)')}: {formatMoney(balanceValue, locale)} · {t('Rental tax (€)')}: {formatMoney(rentalTaxEstimate, locale)} · {t('Rental subtotal (€)')}: {formatMoney(rentalSubTotalValue, locale)}
-          </p>
-        )}
-        {showFinancials && (
+        {showDetails && (
           <fieldset disabled={readOnly} className="reset-fieldset">
-            <div className="form-grid">
-              <label className="field">
-                <span>{t('Total charged (€)')}</span>
-                <input type="number" min="0" step="0.01" value={form.charge} onChange={(event) => updateMoney('charge', event.target.value)} />
-              </label>
-
-              <label className="field">
-                <span>{t('Commission (€)')}</span>
-                <input type="number" min="0" step="0.01" value={form.commission} onChange={(event) => updateMoney('commission', event.target.value)} />
-              </label>
-
-              <label className="field">
-                <span>{t('Received (€)')}</span>
-                <input type="number" min="0" step="0.01" value={form.received} onChange={(event) => updateMoney('received', event.target.value)} />
-              </label>
-
-              <label className="field">
-                <span>{t('Rental tax per night (€)')}</span>
-                <input readOnly tabIndex={-1} value={formatMoney(Number(selectedResource?.rentalTaxPerNight) || 0, locale)} />
-              </label>
-
-              <label className="field">
-                <span>{t('Rental tax (€)')}</span>
-                <input readOnly tabIndex={-1} value={formatMoney(rentalTaxEstimate, locale)} />
-              </label>
-
-              <label className="field">
-                <span>{t('Rental subtotal (€)')}</span>
-                <input readOnly tabIndex={-1} value={formatMoney(rentalSubTotalValue, locale)} />
-              </label>
-
-              <label className="field">
-                <span>{t('Balance (€)')}</span>
-                <input readOnly tabIndex={-1} value={formatMoney(balanceValue, locale)} />
+            <div className="details-grid">
+              {detailFields.map(({ name, label, type = 'text', autoComplete }) => (
+                <label className="field" key={name}>
+                  <span>{t(label)}</span>
+                  <input type={type} autoComplete={autoComplete} value={form[name]} onChange={(event) => update(name, event.target.value)} />
+                </label>
+              ))}
+              <label className="field field-notes">
+                <span>{t('Notes')}</span>
+                <textarea rows="3" value={form.extraInfo} onChange={(event) => update('extraInfo', event.target.value)} />
               </label>
             </div>
           </fieldset>
         )}
       </section>
-
-      <div className="form-details-toggle">
-        <button type="button" className="button button-muted" onClick={() => setShowDetails(!showDetails)}>
-          {t(showDetails ? 'Hide details' : 'Show details')}
-        </button>
-      </div>
-
-      <fieldset disabled={readOnly} className="reset-fieldset">
-        {showDetails && (
-          <div className="details-grid">
-            {detailFields.map(({ name, label, type = 'text', autoComplete }) => (
-              <label className="field" key={name}>
-                <span>{t(label)}</span>
-                <input type={type} autoComplete={autoComplete} value={form[name]} onChange={(event) => update(name, event.target.value)} />
-              </label>
-            ))}
-            <label className="field field-notes">
-              <span>{t('Notes')}</span>
-              <textarea rows="3" value={form.extraInfo} onChange={(event) => update('extraInfo', event.target.value)} />
-            </label>
-          </div>
-        )}
-      </fieldset>
 
       {selectedBooking && canManage && (
         <p className="form-note">
@@ -258,13 +236,13 @@ export function BookingForm({
       )}
 
       {canManage && (
-        <div className="form-actions">
+        <div className="form-actions form-actions-split">
           <button className="button button-primary" type="submit" disabled={busy || nights <= 0}>
             {busy
               ? (saveMode === 'edit' && selectedBooking ? t('Updating…') : t('Saving…'))
               : (saveMode === 'edit' && selectedBooking ? t('Update booking') : t('Save as new booking'))}
           </button>
-          <button className="button button-muted" type="button" onClick={onReset} disabled={busy}>
+          <button className="button button-caution" type="button" onClick={onReset} disabled={busy}>
             {t('New / reset')}
           </button>
         </div>
