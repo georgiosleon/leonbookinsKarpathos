@@ -337,6 +337,8 @@ the matching OS** (macOS signing/notarization is still a manual step); the old
 tag-triggered installer workflow was removed. Branch/tag protection claims in
 `CHANGELOG.md:15` are GitHub settings, not verifiable from the repo.
 
+Operational references: [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md), [`INSTALL_UPDATE_ROLLBACK_CHECKLIST.md`](INSTALL_UPDATE_ROLLBACK_CHECKLIST.md), [`OPS_CUSTOMER_TRACKER_TEMPLATE.csv`](OPS_CUSTOMER_TRACKER_TEMPLATE.csv).
+
 ---
 
 ## 8. Watch list — things to verify or clarify with the owner

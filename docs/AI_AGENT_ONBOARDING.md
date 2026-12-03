@@ -147,10 +147,10 @@ When changing behavior:
 
 - [ ] Define support/release operating model: supported OS matrix, current+previous release policy, update cadence, support channels, €200 one-off scope, post-12-month support terms.
 - [ ] Create license-ops runbook: private key custody/backup, install ID intake, signing/delivery, reissue/transfer/lost-key policy, customer entitlement records.
-- [ ] Create customer install/update/rollback checklist: activation, first encrypted backup, update steps, smoke test, wrong-DB-path warnings, LAN/HTTPS cautions.
+- [x] Create customer install/update/rollback checklist template: [`INSTALL_UPDATE_ROLLBACK_CHECKLIST.md`](INSTALL_UPDATE_ROLLBACK_CHECKLIST.md). Still needs per-customer adoption and support-process ownership.
 - [ ] Standardize release artifact process: `vX.Y.Z` tags, checksums, build IDs, release notes, per-OS package build/smoke evidence.
 - [ ] Run a pre-scale drill using [`docs/RELEASE_CHECKLIST.md`](../docs/RELEASE_CHECKLIST.md): anonymized upgrade smoke, backup/restore drill, Windows/macOS/Linux smoke, support-bundle review.
-- [ ] Establish a simple customer version tracker: customer, install ID, version/build ID, OS, license date, last backup/update confirmed, support notes; handle PII carefully.
+- [x] Create customer version tracker template: [`OPS_CUSTOMER_TRACKER_TEMPLATE.csv`](OPS_CUSTOMER_TRACKER_TEMPLATE.csv). Still needs owner/process and secure PII handling.
 - [ ] Decide minimum field security baseline: loopback default, firewall rules for LAN, trusted reverse proxy for HTTPS/remote access, password policy, backup/passphrase handling.
 
 ## 10. Useful references
@@ -159,5 +159,7 @@ When changing behavior:
 - [`docs/ONBOARDING.md`](../docs/ONBOARDING.md) - detailed human onboarding, architecture, watchlist, owner answers.
 - [`docs/application-deep-dive.md`](../docs/application-deep-dive.md) - entities, routes, package layout, behavior.
 - [`docs/RELEASE_CHECKLIST.md`](../docs/RELEASE_CHECKLIST.md) - release gate and manual sign-offs.
+- [`docs/INSTALL_UPDATE_ROLLBACK_CHECKLIST.md`](INSTALL_UPDATE_ROLLBACK_CHECKLIST.md) - field install/update/rollback checklist.
+- [`docs/OPS_CUSTOMER_TRACKER_TEMPLATE.csv`](OPS_CUSTOMER_TRACKER_TEMPLATE.csv) - customer install/license/version/support tracker template.
 - [`docs/troubleshooting.md`](../docs/troubleshooting.md) - support troubleshooting.
 - [`TODO.md`](../TODO.md) - known manual/external follow-ups.

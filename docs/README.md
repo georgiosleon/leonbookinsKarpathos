@@ -20,6 +20,8 @@ tests as authoritative when behavior changes.
   native-speaker translation review.
 - [Troubleshooting](troubleshooting.md): common login, licensing, DB, backup, and support issues.
 - [Release checklist](RELEASE_CHECKLIST.md): automated gates, backup/restore drill, upgrade smoke, platform checks, and sign-offs before shipping.
+- [Install / update / rollback checklist](INSTALL_UPDATE_ROLLBACK_CHECKLIST.md): field operations checklist for first install, updates, smoke tests, and rollback.
+- [Ops customer tracker template](OPS_CUSTOMER_TRACKER_TEMPLATE.csv): fillable tracker for install/version/license/backup/support metadata (references only, no secrets).
 - [System architecture diagram](diagrams/system-architecture.puml) and
   [booking/resource class diagram](diagrams/booking-resource-classes.puml):
   editable PlantUML sources.

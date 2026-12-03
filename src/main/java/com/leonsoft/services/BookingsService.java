@@ -8,6 +8,7 @@ import com.leonsoft.repositories.BookingRepository;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -177,6 +178,14 @@ public class BookingsService {
             return List.of();
         }
         // All authenticated roles can view all bookings; mutation permissions differ.
-        return bookingRepository.findAllByOrderByStartDateAsc();
+        List<Booking> bookings = bookingRepository.findAllByOrderByStartDateAsc();
+        Map<String, String> resourceNames = resourceService.namesById();
+        for (Booking booking : bookings) {
+            String name = resourceNames.get(booking.getResourceId());
+            if (name != null && !name.isBlank()) {
+                booking.setResourceName(name);
+            }
+        }
+        return bookings;
     }
 }

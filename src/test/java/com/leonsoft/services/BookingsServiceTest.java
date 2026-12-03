@@ -60,6 +60,7 @@ class BookingsServiceTest {
         admin.setRole("ADMIN");
         admin.setActive(true);
         lenient().when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
+        lenient().when(resourceService.namesById()).thenReturn(java.util.Map.of());
         SecurityContextHolder.getContext().setAuthentication(
               new UsernamePasswordAuthenticationToken("admin", "n/a",
                     AuthorityUtils.createAuthorityList("ROLE_ADMIN")));
@@ -236,6 +237,7 @@ class BookingsServiceTest {
         Booking legacyBooking = savedBooking("legacy", "20/11/2026", "23/11/2026", "active");
         Booking isoBooking = savedBooking("iso", "2026-11-24", "2026-11-27", "active");
         when(bookingRepository.findAllByOrderByStartDateAsc()).thenReturn(List.of(legacyBooking, isoBooking));
+        when(resourceService.namesById()).thenReturn(java.util.Map.of("APT2", "APT 2"));
 
         List<Booking> bookings = bookingsService.getAll();
 
@@ -243,6 +245,8 @@ class BookingsServiceTest {
         assertEquals(java.time.LocalDate.of(2026, 11, 23), bookings.get(0).getEndDate());
         assertEquals(java.time.LocalDate.parse("2026-11-24"), bookings.get(1).getStartDate());
         assertEquals(java.time.LocalDate.parse("2026-11-27"), bookings.get(1).getEndDate());
+        assertEquals("APT 2", bookings.get(0).getResourceName());
+        assertEquals("APT 2", bookings.get(1).getResourceName());
     }
 
     @Test
@@ -261,10 +265,13 @@ class BookingsServiceTest {
         own.setUser(regular);
         Booking other = savedBooking("other", "2026-06-24", "2026-06-26", "active");
         when(bookingRepository.findAllByOrderByStartDateAsc()).thenReturn(List.of(own, other));
+        when(resourceService.namesById()).thenReturn(java.util.Map.of("APT2", "APT 2"));
 
         List<Booking> bookings = bookingsService.getAll();
 
         assertEquals(2, bookings.size());
+        assertEquals("APT 2", bookings.get(0).getResourceName());
+        assertEquals("APT 2", bookings.get(1).getResourceName());
         verify(bookingRepository).findAllByOrderByStartDateAsc();
     }
 
