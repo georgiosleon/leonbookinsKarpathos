@@ -260,25 +260,6 @@ class BookingSecurityTest {
     }
 
     @Test
-    void cancelledBookingDeletionRequiresPostAndCsrfToken() throws Exception {
-        mockMvc.perform(get("/api/v1/booking/del")
-                        .with(user("operator").roles("OPERATOR"))
-                        .param("bid", "booking-1"))
-                .andExpect(status().isForbidden());
-
-        mockMvc.perform(post("/api/v1/booking/del")
-                        .with(user("operator").roles("OPERATOR"))
-                        .param("bid", "booking-1"))
-                .andExpect(status().isForbidden());
-
-        mockMvc.perform(post("/api/v1/booking/del")
-                        .with(user("operator").roles("OPERATOR"))
-                        .with(csrf())
-                        .param("bid", "booking-1"))
-                .andExpect(status().isOk());
-    }
-
-    @Test
     void resourceWritesRequireCsrfToken() throws Exception {
         when(bookingResourceService.create(any(BookingResourceRequest.class)))
                 .thenReturn(new BookingResource("resource-1", "rooms", "Suite 1"));

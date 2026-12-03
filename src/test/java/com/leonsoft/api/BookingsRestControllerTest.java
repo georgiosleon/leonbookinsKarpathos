@@ -1,6 +1,5 @@
 package com.leonsoft.api;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -18,7 +17,6 @@ import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -49,17 +47,6 @@ class BookingsRestControllerTest {
 
         verify(bookingReportService).exportReportToPDF(
               any(), eq("01/06/2026"), eq("30/06/2026"), eq("rooms"), eq(Locale.FRANCE));
-    }
-
-    @Test
-    void cancelledBookingDeletionRequiresPost() throws Exception {
-        mockMvc.perform(get("/api/v1/booking/del").param("bid", "booking-1"))
-              .andExpect(status().isMethodNotAllowed());
-
-        mockMvc.perform(post("/api/v1/booking/del").param("bid", "booking-1"))
-              .andExpect(status().isOk());
-
-        verify(bookingsService).delCancelledBooking("booking-1");
     }
 
     @Test
@@ -136,9 +123,7 @@ class BookingsRestControllerTest {
     }
 
     @Test
-    void acceptsLegacyRoomAliasAsResourceId() throws Exception {
-        org.mockito.Mockito.when(bookingsService.create(any())).thenAnswer(invocation -> invocation.getArgument(0));
-
+    void rejectsLegacyRoomAlias() throws Exception {
         mockMvc.perform(post("/api/v1/booking/save")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
@@ -152,11 +137,9 @@ class BookingsRestControllerTest {
                             "status": "active"
                           }
                           """))
-              .andExpect(status().isOk());
+              .andExpect(status().isBadRequest());
 
-        ArgumentCaptor<Booking> captor = ArgumentCaptor.forClass(Booking.class);
-        verify(bookingsService).create(captor.capture());
-        assertEquals("legacy-room", captor.getValue().getResourceId());
+        verify(bookingsService, org.mockito.Mockito.never()).create(any());
     }
 
     private static Booking booking(String startDate, String endDate) {

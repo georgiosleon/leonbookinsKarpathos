@@ -7,6 +7,10 @@ and this project uses semantic version tags: `vMAJOR.MINOR.PATCH`.
 
 ## [Unreleased]
 
+### Removed
+- Removed legacy `POST /api/v1/booking/del` endpoint; use `POST /api/v1/booking/delete` with a JSON body `{ "id": ... }`.
+- Removed legacy `room` JSON alias from booking requests; use `resourceId`.
+
 ### Fixed
 - Frontend loading states now use the translated `Loading...` key instead of hardcoded English text.
 - Guarded theme and save-mode storage access so blocked or stale browser storage cannot break startup.

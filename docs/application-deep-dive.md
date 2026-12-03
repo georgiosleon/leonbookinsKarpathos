@@ -132,7 +132,6 @@ major prefix (for example `/api/v2`).
 | POST | `/api/v1/booking/save` | Create |
 | PUT | `/api/v1/booking/update` | Update |
 | POST | `/api/v1/booking/delete` | Delete by JSON `{ id }` |
-| POST | `/api/v1/booking/del?bid=` | Legacy: delete **cancelled** only |
 | GET | `/api/v1/booking/report` | Localized detailed report (text) |
 | GET | `/api/v1/booking/export/pdf` | PDF (`fromDate`, `toDate`, `type`, `lang`) |
 | GET | `/api/v1/resources` | List rooms/cars |
@@ -206,7 +205,8 @@ unfinished swap. What remains transitional or deferred:
 - Old static HTML backups under `src/main/resources/static/bckup/` and leftover
   legacy libraries are not the active app path
 - `/api/v1` is the only supported API prefix; unversioned aliases were removed in
-  2.0.0 (`/api/v1/booking/del` remains as a legacy delete route)
+  2.0.0. Legacy `room` request alias and `/api/v1/booking/del` have been removed;
+  use `resourceId` and `POST /api/v1/booking/delete`.
 - Schema evolution is handled by Flyway SQL migrations with Hibernate `ddl-auto=validate`.
 - User management exists (ADMIN CRUD), but user self-service/profile/password
   flows and finer-grained permissions are still limited

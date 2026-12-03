@@ -20,7 +20,7 @@ public record BookingRequest(
       @NotBlank String name,
       @NotNull @Positive Integer numOfGuests,
       @NotBlank String agency,
-      @NotBlank @com.fasterxml.jackson.annotation.JsonAlias("room") String resourceId,
+      @NotBlank String resourceId,
       String country,
       @NotBlank String startDate,
       @NotBlank String endDate,

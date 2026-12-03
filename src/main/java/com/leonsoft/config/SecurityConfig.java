@@ -76,8 +76,7 @@ public class SecurityConfig {
                     // Booking mutations are available to admins and operators.
                     .requestMatchers(HttpMethod.POST,
                                      "/api/v1/booking/save",
-                                     "/api/v1/booking/delete",
-                                     "/api/v1/booking/del")
+                                     "/api/v1/booking/delete")
                         .hasAnyRole("ADMIN", "OPERATOR")
                     .requestMatchers(HttpMethod.PUT,
                                      "/api/v1/booking/update")

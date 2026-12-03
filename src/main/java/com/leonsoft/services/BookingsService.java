@@ -155,22 +155,6 @@ public class BookingsService {
         return true;
     }
 
-    public void delCancelledBooking(String bookingId) {
-        log.debug("Delete cancelled booking {}", bookingId);
-        Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found."));
-        if (!BookingStatus.isCancelled(booking.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only cancelled bookings can be deleted.");
-        }
-
-        if (!canModifyBooking()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to delete this booking.");
-        }
-
-        bookingRepository.deleteById(bookingId);
-        auditService.record("DELETE_CANCELLED", "Booking", bookingId, "cancelled-only");
-    }
-
     @Transactional(readOnly = true)
     public List<Booking> getAll() {
         User currentUser = currentUserProvider.getCurrentUser().orElse(null);

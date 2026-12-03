@@ -72,7 +72,6 @@ authentication unless noted.
 | `POST` | `/api/v1/booking/save` | ADMIN, OPERATOR | Create a booking. |
 | `PUT` | `/api/v1/booking/update` | ADMIN, OPERATOR | Update any booking. |
 | `POST` | `/api/v1/booking/delete` | ADMIN, OPERATOR | Delete a booking by ID. |
-| `POST` | `/api/v1/booking/del?bid=...` | ADMIN, OPERATOR | Delete a cancelled booking only (legacy route; CSRF required). |
 | `GET` | `/api/v1/booking/report` | ADMIN, OPERATOR | Generate a localized detailed report response. |
 | `GET` | `/api/v1/booking/export/pdf` | ADMIN, OPERATOR | Download filtered PDF report. |
 | `GET` | `/api/v1/settings/availability` | ADMIN, OPERATOR, GUEST | Read resource overlap rules. |

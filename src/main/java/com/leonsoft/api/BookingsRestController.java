@@ -89,13 +89,6 @@ public class BookingsRestController {
         return Boolean.TRUE;
     }
 
-    @PostMapping(value = "/del")
-    @PreAuthorize(ADMIN_OR_OPERATOR)
-    void delCancelledBooking(@RequestParam(name = "bid") String bookingId) {
-        log.debug(" Delete  a cancelled   {}", bookingId);
-        bookingsService.delCancelledBooking(bookingId);
-    }
-
     @GetMapping(value = "/getAll", produces = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR', 'GUEST')")
     List<BookingResponse> getAll() {

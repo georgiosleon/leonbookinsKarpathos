@@ -151,59 +151,6 @@ class BookingsServiceTest {
     }
 
     @Test
-    void legacyDeleteOnlyRemovesCancelledBookings() {
-        User user = new User();
-        user.setId(2);
-        user.setUsername("user");
-        user.setRole("OPERATOR");
-        user.setActive(true);
-        when(userRepository.findByUsername("user")).thenReturn(Optional.of(user));
-        SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken("user", "n/a",
-                        AuthorityUtils.createAuthorityList("ROLE_OPERATOR")));
-
-        User regular = new User();
-        regular.setId(2);
-        regular.setUsername("user");
-        regular.setRole("OPERATOR");
-        regular.setActive(true);
-        when(userRepository.findByUsername("user")).thenReturn(Optional.of(regular));
-        SecurityContextHolder.getContext().setAuthentication(
-              new UsernamePasswordAuthenticationToken("user", "n/a",
-                    AuthorityUtils.createAuthorityList("ROLE_OPERATOR")));
-
-        Booking cancelled = savedBooking("cancelled-1", "2026-06-20", "2026-06-23", "cancelled");
-        when(bookingRepository.findById("cancelled-1")).thenReturn(Optional.of(cancelled));
-
-        bookingsService.delCancelledBooking("cancelled-1");
-
-        verify(bookingRepository).deleteById("cancelled-1");
-    }
-
-    @Test
-    void legacyDeleteRejectsNonCancelledBookings() {
-        Booking active = savedBooking("active-1", "2026-06-20", "2026-06-23", "active");
-        when(bookingRepository.findById("active-1")).thenReturn(Optional.of(active));
-
-        ResponseStatusException exception = assertThrows(
-              ResponseStatusException.class, () -> bookingsService.delCancelledBooking("active-1"));
-
-        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
-        verify(bookingRepository, never()).deleteById("active-1");
-    }
-
-    @Test
-    void legacyDeleteReturnsNotFoundForUnknownBookings() {
-        when(bookingRepository.findById("missing")).thenReturn(Optional.empty());
-
-        ResponseStatusException exception = assertThrows(
-              ResponseStatusException.class, () -> bookingsService.delCancelledBooking("missing"));
-
-        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
-        verify(bookingRepository, never()).deleteById("missing");
-    }
-
-    @Test
     void rejectsOverlappingRoomBookingWhenRoomFlagIsEnabled() {
         Booking existing = savedBooking("existing", "2026-06-20", "2026-06-23", "active");
         when(resourceService.requireExisting("APT2"))
