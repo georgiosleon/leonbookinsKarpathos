@@ -106,7 +106,7 @@ public class BookingsService {
                         .filter(booking.getResourceId()::equals)
                         .isPresent();
             if (!sameExistingResource) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected room or vehicle is not available.");
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected room is not available.");
             }
         }
         LocalDate stDate = booking.getStartDate();

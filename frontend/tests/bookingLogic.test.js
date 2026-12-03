@@ -57,7 +57,6 @@ const shuffledResources = [
   { id: 'STU9', type: 'rooms', name: 'STU 9' },
   { id: 'STU11', type: 'rooms', name: 'STU 11' },
   { id: 'MYR2', type: 'rooms', name: 'MYR2' },
-  { id: 'CAR1', type: 'cars', name: 'CAR 1' },
 ];
 
 const expectedRoomOrder = [
@@ -366,9 +365,9 @@ test('filters report records by selected mode and inclusive arrival-date range',
     selectBookingsForReport(bookings, roomMode, '2026-07-31', '2026-07-01'),
     [],
   );
-  const carMode = { id: 'cars', resources: [{ id: 'CAR1', text: 'CAR 1' }] };
+  const otherMode = { id: 'other', resources: [{ id: 'CAR1', text: 'CAR 1' }] };
   assert.deepEqual(
-    selectBookingsForReport(bookings, carMode, '2026-07-01', '2026-07-31')
+    selectBookingsForReport(bookings, otherMode, '2026-07-01', '2026-07-31')
       .map(({ id }) => id),
     ['other-mode'],
   );
@@ -433,13 +432,13 @@ test('summarizes active financials by resource and counts cancellations separate
 });
 
 test('builds a PDF export URL with the selected resource type, date range, and language', () => {
-  const url = new URL(bookingPdfUrl('2026-07-01', '2026-07-31', 'fr', 'cars'), 'http://localhost');
+  const url = new URL(bookingPdfUrl('2026-07-01', '2026-07-31', 'fr', 'rooms'), 'http://localhost');
 
   assert.equal(url.pathname, '/api/v1/booking/export/pdf');
   assert.equal(url.searchParams.get('fromDate'), '01/07/2026');
   assert.equal(url.searchParams.get('toDate'), '31/07/2026');
   assert.equal(url.searchParams.get('lang'), 'fr');
-  assert.equal(url.searchParams.get('type'), 'cars');
+  assert.equal(url.searchParams.get('type'), 'rooms');
 });
 
 test('keeps a reported zero rental subtotal instead of recomputing it', () => {

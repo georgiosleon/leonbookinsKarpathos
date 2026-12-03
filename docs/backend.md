@@ -175,18 +175,16 @@ summary, resource breakdown, and visible booking columns. It embeds the licensed
 DejaVu Sans font with Unicode encoding so Greek text and punctuation render
 correctly without relying on fonts installed on the host.
 
-Room and vehicle overlap prevention are independent deployment-level settings,
-not currently editable in the application UI. Both default to enabled and can
-be overridden with
-`BOOKING_AVAILABILITY_ROOMS_PREVENT_OVERLAP` and
-`BOOKING_AVAILABILITY_CARS_PREVENT_OVERLAP`. When enabled, overlapping active
-or paid bookings for the same resource are rejected by the backend; cancelled
-bookings do not block availability. `GET /api/v1/settings/availability`
+Room overlap prevention is a deployment-level setting, not currently editable
+in the application UI. It defaults to enabled and can be overridden with
+`BOOKING_AVAILABILITY_ROOMS_PREVENT_OVERLAP`. When enabled, overlapping active
+or paid bookings for the same room resource are rejected by the backend;
+cancelled bookings do not block availability. `GET /api/v1/settings/availability`
 returns the configured values to the frontend. Changes to environment
 configuration take effect after application restart and require no database
 schema changes. Compose forwards only the variables listed in `compose.yaml`;
 add explicit `environment` entries there (or run the JAR directly) to override
-these settings in Docker.
+this setting in Docker.
 
 The `db backup` and `db restore` CLI validates SQLite integrity and the
 lowercase `bookings` table. Restore is an offline operation and should be

@@ -229,7 +229,7 @@ MCowBQYDK2VwAyEAmi1yDWu05LnXrnmFwnYS62X+QAl3xPWYvtYyBvHFjig=
 
 ## Support policy and platforms
 
-Leon Bookings is intended for small room/vehicle rental businesses as a
+Leon Bookings is intended for small room rental businesses as a
 self-hosted, offline application. Supported deployment modes in this repository
 are Docker Compose and direct Maven/JAR runs.
 
@@ -264,26 +264,25 @@ render in GitHub Markdown.
 
 ### React frontend
 
-The React/Vite source is in `frontend/`. It shares one booking screen between
-rooms and vehicles, uses the existing vis-timeline browser library, and calls
-the current Spring booking endpoints. Access is protected by database-backed
+The React/Vite source is in `frontend/`. It provides a booking screen for rooms,
+uses the existing vis-timeline browser library, and calls the current Spring
+booking endpoints. Access is protected by database-backed
 user accounts with `ADMIN`, `OPERATOR`, and `GUEST` roles. Default seed accounts
 can be configured through `APP_ADMIN_*`, `APP_OPERATOR_*`, and `APP_GUEST_*`
 environment variables; existing accounts are not overwritten on startup.
 Active/paid bookings and cancelled bookings appear in separate timeline panels.
 Cancelled entries are stacked in their panel so overlapping cancellations,
 including multiple records for the same guest, remain individually visible.
-Overlap prevention for active/paid reservations is enabled separately for
-rooms and vehicles by default. Override either global application setting
-with `BOOKING_AVAILABILITY_ROOMS_PREVENT_OVERLAP` or
-`BOOKING_AVAILABILITY_CARS_PREVENT_OVERLAP`; these are deployment environment
-settings, not switches in the application UI. Compose forwards only the
-variables listed in `compose.yaml`, so add explicit `environment` entries there
-(or run the JAR directly) to override them in Docker. When enabled, overlapping
+Overlap prevention for active/paid reservations is enabled for rooms by default.
+Override the global application setting with
+`BOOKING_AVAILABILITY_ROOMS_PREVENT_OVERLAP`; this is a deployment environment
+setting, not a switch in the application UI. Compose forwards only the variables
+listed in `compose.yaml`, so add explicit `environment` entries there (or run
+the JAR directly) to override them in Docker. When enabled, overlapping
 active/paid bookings for the same resource are rejected, while cancelled
 bookings do not block availability.
-Administrators can add and edit rooms and vehicles from the **Manage rooms and
-cars** screen. Existing bookings keep their stored resource assignments.
+Administrators can add and edit rooms from the **Manage resources** screen.
+Existing bookings keep their stored resource assignments.
 
 #### Recent security and usability improvements
 
@@ -292,8 +291,8 @@ cars** screen. Existing bookings keep their stored resource assignments.
   amounts, then calculates nights and balance itself.
 - Authentication uses database-backed users with `ADMIN`, `OPERATOR`, and `GUEST`
   roles. Admins manage users, resources, and admin ops and can view reports; operators manage bookings and view reports; guests have read-only booking/resource visibility. Browser writes include CSRF protection. The
-  `booking_resources` table stores the managed room and vehicle catalog; the
-  existing bookings table and its resource assignments are preserved.
+  `booking_resources` table stores the managed room catalog; existing bookings
+  and their resource assignments are preserved.
 - The detailed HTML report escapes booking data before rendering. The SPA
   fallback reads the entry page from the classpath, and static assets are
   configured for packaged applications.
@@ -303,8 +302,7 @@ cars** screen. Existing bookings keep their stored resource assignments.
 - Booking and report screens support responsive layouts, keyboard-accessible
   report tables, and a persistent light/dark theme preference.
 
-Open `/?type=rooms&page=reports` or `/?type=cars&page=reports` for the reports
-page. It summarizes bookings from the database-backed
+Open `/?type=rooms&page=reports` for the reports page. It summarizes bookings from the database-backed
 `GET /api/v1/booking/getAll` endpoint, filters by arrival date and resource
 type, and provides detailed HTML and PDF exports using the versioned report
 endpoints. The browser tables and CSV export filter by arrival date, while the
@@ -471,8 +469,8 @@ Seed account passwords must be at least 12 characters (default dev seed password
 | Create/edit/delete bookings | Yes | Yes | No |
 | View reports / detailed report / export PDF | Yes | Yes | No |
 | Export CSV (Reports page, client-side) | Yes | Yes | No |
-| View rooms/cars resources | Yes | Yes | Yes |
-| Create/edit/manage rooms & cars | Yes | No | No |
+| View room resources | Yes | Yes | Yes |
+| Create/edit/manage rooms | Yes | No | No |
 | Manage users | Yes | No | No |
 | Activate/manage license & customer | Yes | No | No |
 | View app version/info | Yes | Yes | Yes |

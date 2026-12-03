@@ -343,7 +343,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
         mode={mode}
         bookings={bookings}
         timelineType="bookable"
-        title={t(mode.id === 'rooms' ? 'Rooms availability' : 'Vehicle availability')}
+        title={t('Rooms availability')}
         description={t('Select a booking to load its details. Drag the timeline to move through dates.')}
         onSelect={handleSelect}
         onDelete={handleDelete}

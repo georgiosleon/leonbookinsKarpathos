@@ -15,8 +15,8 @@ backend at its configured local address.
 
 ## UI responsibilities
 
-- A shared booking interface supports room and vehicle modes, selected by
-  query parameters such as `/?type=rooms` and `/?type=cars`.
+- The booking interface supports room bookings, selected by query parameters
+  such as `/?type=rooms`.
 - The existing `vis-timeline` browser component displays bookings in separate
   active/paid and cancelled panels. Cancelled items are stacked so overlapping
   records, including cancellations for the same guest, remain visible as
@@ -44,7 +44,7 @@ backend at its configured local address.
 - English, Greek, German, Dutch, Danish, and French are supported. English is
   the default and fallback. Language and light/dark theme preferences are
   stored in the browser.
-- The admin resource screen (`?page=resources`) adds and edits rooms and vehicles in the shared catalog, including the active flag and compliance fields. Active resources are selectable for new bookings; the booking stores the resource ID while API/report display uses its name when available.
+- The admin resource screen (`?page=resources`) adds and edits rooms in the shared catalog, including the active flag and compliance fields. Active resources are selectable for new bookings; the booking stores the resource ID while API/report display uses its name when available.
 - The admin user-management screen (`?page=users`) lists/creates/updates/deletes database-backed users. The UI gates actions by role, but backend authorization is authoritative.
 - License activation is enforced before normal app use. The SPA fetches `/api/v1/license/status`; when unactivated, it shows a license gate. ADMIN can view the installation ID, manage the single customer record, and paste a signed license key to activate immediately. OPERATOR/GUEST see a blocked message.
 
@@ -65,17 +65,15 @@ its session-scoped override. Keep HTTP request details in the API module and
 keep presentation and booking behavior in their corresponding UI/domain
 modules instead of duplicating fetch logic across components.
 
-The booking screen loads the global room and vehicle overlap-prevention flags
-from `GET /api/v1/settings/availability` and uses them for immediate
-client-side feedback. The backend remains authoritative; configure the flags
-with `BOOKING_AVAILABILITY_ROOMS_PREVENT_OVERLAP` and
-`BOOKING_AVAILABILITY_CARS_PREVENT_OVERLAP` in the application environment.
-Both default to enabled. Cancelled bookings are excluded from conflict
-checking.
+The booking screen loads the global room overlap-prevention flag from
+`GET /api/v1/settings/availability` and uses it for immediate client-side
+feedback. The backend remains authoritative; configure the flag with
+`BOOKING_AVAILABILITY_ROOMS_PREVENT_OVERLAP` in the application environment.
+It defaults to enabled. Cancelled bookings are excluded from conflict checking.
 
 The resource catalog is loaded from the backend; the frontend does not contain
-a second hardcoded copy of the room/car inventory. Visit `/?page=resources` to
-add a resource as an administrator.
+a second hardcoded copy of the room inventory. Visit `/?page=resources` to add
+a resource as an administrator.
 
 ## Development
 

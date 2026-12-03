@@ -13,7 +13,7 @@ _Last updated: 2026-11-24 (initial onboarding pass)._
 ## 1. The 60-second mental model
 
 Leon Bookings is a **single-process, self-hosted planner** for apartments/studios
-and cars/bikes. One Spring Boot process serves a React SPA, exposes a versioned
+and rooms. One Spring Boot process serves a React SPA, exposes a versioned
 JSON API, and stores everything in a local SQLite file. There is no multi-tenancy,
 no external service, and no built-in TLS.
 
@@ -122,7 +122,7 @@ Query-parameter routing in `frontend/src/main.jsx:20-34,50-118`:
 
 | URL | Screen |
 |---|---|
-| `/?type=rooms` / `/?type=cars` | `BookingPage` (default) |
+| `/?type=rooms` | `BookingPage` (default) |
 | `?page=reports` | `ReportsPage` |
 | `?page=resources` | `ResourcesPage` (admin) |
 | `?page=users` | `UserManagement` (admin) |
@@ -178,7 +178,7 @@ Sources: `frontend/src/main.jsx`, `frontend/src/bookingApi.js`,
   money fields stored as **integer cents** via `MoneyCentsConverter`, status
   `active|paid|cancelled`, `resourceId` is the stable FK-like value and
   `resourceName` is display-only. Balance = `charge - received - commission - rentalTax`.
-- `BookingResource`: `rooms|cars`, name, active flag, per-night `rentalTaxPerNight`,
+- `BookingResource`: `rooms`, name, active flag, per-night `rentalTaxPerNight`,
   registration/address/tax metadata.
 - `User`: implements Spring Security `UserDetails`, roles `ADMIN`, `OPERATOR`,
   `GUEST`; BCrypt password hashes.
@@ -269,7 +269,7 @@ Sources: `services/BookingReportService.java:48-120`,
 | `SPRING_PROFILES_ACTIVE` | `dev` (default) or `prod` | Compose forces `prod`; dev bypasses license. |
 | `SERVER_ADDRESS` | Bind address for direct runs | `127.0.0.1` by default; set `0.0.0.0` for opt-in LAN access. |
 | `BOOKING_HOST_ADDRESS` | Published port bind in Compose | `127.0.0.1` by default. |
-| `BOOKING_AVAILABILITY_ROOMS_PREVENT_OVERLAP`, `..._CARS_...` | Overlap enforcement per resource type | Both default `true`; read via `/api/v1/settings/availability`. |
+| `BOOKING_AVAILABILITY_ROOMS_PREVENT_OVERLAP` | Overlap enforcement for rooms | Defaults to `true`; read via `/api/v1/settings/availability`. |
 | `APP_LICENSE_PUBLIC_KEY` | Production Ed25519 X.509 public key (base64) | Required in `prod`; no dev fallback; keep private key outside repo. |
 | `APP_LICENSE_BYPASS` | Disable license gate (dev/test only) | `false` globally, `true` in dev profile; rejected in `prod`. |
 | `APP_BUILD_ID` | Optional build identifier | Launcher and Maven build-info set it for support diagnostics. |

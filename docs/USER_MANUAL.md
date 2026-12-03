@@ -3,7 +3,7 @@
 This manual covers the **day-to-day screens a regular user works with**:
 
 - signing in and out,
-- the rooms/cars booking pages,
+- the rooms booking page,
 - timelines,
 - booking reports and exports,
 - language, theme, and other small UI controls.

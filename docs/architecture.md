@@ -153,11 +153,11 @@ the application's SQLite persistence.
   | View bookings | Yes | Yes | Yes |
   | Create/edit/delete bookings | Yes | Yes | No |
   | Reports/export | Yes | Yes | No |
-  | Manage rooms/cars | Yes | No | No |
+  | Manage rooms | Yes | No | No |
   | Manage users | Yes | No | No |
   | Activate/manage license & customer | Yes | No | No |
   | Support | Yes | Yes | Yes |
-- **Resources:** rooms and vehicles are persisted as managed resources; bookings store stable `resourceId` values.
+- **Resources:** rooms are persisted as managed resources; bookings store stable `resourceId` values.
 - **Database:** SQLite with Flyway migrations and `ddl-auto=validate`. `DatabaseInitializer` seeds default accounts when missing.
 - **Deployment:** the backend and compiled frontend are one application artifact. Desktop packaging, Docker, and direct Maven execution are alternative launch/deployment paths.
 - **API compatibility:** breaking external API changes should use a new major version prefix instead of changing `/api/v1` behavior.

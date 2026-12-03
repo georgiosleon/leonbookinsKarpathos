@@ -8,11 +8,10 @@ authoritative when behavior changes. Related docs:
 
 ## Product and domain
 
-Leon Bookings (Karpathos) is a local/self-hosted **room and vehicle booking
-planner**. Authenticated users manage reservations for apartments/studios and
-cars/bikes, with timeline visualization, financial fields (charge / received /
-commission / balance), localized reports (HTML + PDF), and a managed resource
-catalog.
+Leon Bookings (Karpathos) is a local/self-hosted **room booking planner**.
+Authenticated users manage reservations for rooms, with timeline visualization,
+financial fields (charge / received / commission / balance), localized reports
+(HTML + PDF), and a managed resource catalog.
 
 It is a **single-process** application, not a multi-tenant SaaS. Authentication
 uses database-backed users with `ADMIN`, `OPERATOR`, and `GUEST` roles; default seed
@@ -74,7 +73,7 @@ display-only field resolved for responses/reports
 
 Entity: `models/BookingResource.java` (table `booking_resources`).
 
-- `id`, `type` (`rooms` | `cars`), `name`, `active`
+- `id`, `type` (`rooms`), `name`, `active`
 - Resource catalog is managed by admin through the API/UI; existing bookings keep
   stored resource assignments.
 
@@ -88,7 +87,7 @@ accounts are not overwritten. Passwords are BCrypt-hashed.
 
 ### Features
 
-- Shared booking UI for rooms vs vehicles (`?type=rooms` / `?type=cars`)
+- Booking UI for rooms (`?type=rooms`)
 - Dual timelines: active/paid vs cancelled (vis-timeline)
 - Overlap prevention for active/paid bookings (env:
   `BOOKING_AVAILABILITY_*_PREVENT_OVERLAP`; exposed via settings API)
@@ -134,7 +133,7 @@ major prefix (for example `/api/v2`).
 | POST | `/api/v1/booking/delete` | Delete by JSON `{ id }` |
 | GET | `/api/v1/booking/report` | Localized detailed report (text) |
 | GET | `/api/v1/booking/export/pdf` | PDF (`fromDate`, `toDate`, `type`, `lang`) |
-| GET | `/api/v1/resources` | List rooms/cars |
+| GET | `/api/v1/resources` | List room resources |
 | POST | `/api/v1/resources` | Create resource |
 | GET | `/api/v1/settings/availability` | Overlap flags |
 | GET | `/api/v1/license/status` | License status/install ID |
@@ -160,7 +159,7 @@ guests have read-only booking/resource visibility. CSRF cookie protects mutating
 
 Routing is query-param based in `frontend/src/main.jsx`:
 
-- Default → `BookingPage` (`/?type=rooms|cars`)
+- Default → `BookingPage` (`/?type=rooms`)
 - `?page=reports` → `ReportsPage`
 - `?page=resources` → `ResourcesPage`
 - `?page=users` → `UserManagement` (admin)
@@ -171,14 +170,14 @@ Main modules:
   timelines, create/edit
 - `components/BookingForm.jsx`, `BookingTimeline.jsx`
 - `components/ReportsPage.jsx` — filters, HTML report, PDF export
-- `components/ResourcesPage.jsx` — add/edit rooms and cars
+- `components/ResourcesPage.jsx` — add/edit rooms
 - `bookingLogic.js`, `bookingConfig.js`, `appConfig.js` (save mode create/edit)
 - `locales/*/translation.json` — i18n catalogs
 
 Build output goes to `src/main/resources/public/react-assets/`
 (`frontend/vite.config.js`). The SPA shell
 `src/main/resources/public/index.html` mounts `#root` and loads
-`/react-assets/main.js`. Legacy `rooms.html`/`cars.html` redirect pages have been removed; use the SPA routes (`/`, `/?type=rooms`, `?page=reports`, `?page=resources`).
+`/react-assets/main.js`. Use the SPA routes (`/`, `/?type=rooms`, `?page=reports`, `?page=resources`).
 
 Dev: `cd frontend && npm run dev` (Vite proxies selected paths to `:8080`).
 Maven still builds the SPA for packaged runs.

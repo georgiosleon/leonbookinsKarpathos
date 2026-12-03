@@ -55,7 +55,7 @@
 - [ ] ADMIN login succeeds.
 - [ ] License status is correct (ACTIVE/expected state).
 - [ ] Bookings list loads; spot-check recent records.
-- [ ] Resources/rooms-cars list loads.
+- [ ] Resources/rooms list loads.
 - [ ] Create/edit/delete booking smoke test (if permitted by role/policy).
 - [ ] Report/export smoke test (HTML/PDF/CSV as applicable).
 - [ ] Support bundle/app-info shows expected version, build ID, deployment type, schema version.
