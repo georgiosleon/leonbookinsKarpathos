@@ -345,7 +345,7 @@ Before installing an update, stop the application and create an encrypted
 backup outside the application folder. Keep the existing database at the same
 path and check the path printed at startup; after updating, confirm that recent
 bookings and resources are present before removing the previous application
-copy. Schema changes are applied by versioned Flyway migrations (through V12)
+copy. Schema changes are applied by versioned Flyway migrations (through V14)
 with Hibernate `ddl-auto=validate`; `DatabaseInitializer` seeds only default
 user accounts and no sample data is loaded. Test updates against a copy of the
 customer database and keep the backup until the update is verified.

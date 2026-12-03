@@ -47,7 +47,7 @@ Sources: `README.md:8-48`, `docs/application-deep-dive.md:39-55`,
 | Language / runtime | Java 25 | `pom.xml:26`, `Dockerfile:1,13` |
 | Framework | Spring Boot 4.1.2 (MVC, Security, Data JPA, Validation, Actuator, Flyway) | `pom.xml:8-14,41-105` |
 | Database | SQLite via `sqlite-jdbc` + Hibernate community SQLite dialect | `pom.xml:73-80,92-94`, `src/main/resources/persistence-sqlite.properties` |
-| Schema | Flyway `V1…V12`, Hibernate `ddl-auto=validate` | `src/main/resources/db/migration/`, `application.properties:16,19-22` |
+| Schema | Flyway `V1…V14`, Hibernate `ddl-auto=validate` | `src/main/resources/db/migration/`, `application.properties:16,19-22` |
 | Frontend | React 19 + Vite 6 + i18next/react-i18next, vis-timeline as static script | `frontend/package.json:16-31`, `README.md:18-24` |
 | Reports | OpenPDF 1.3.33 + localized HTML templates + embedded DejaVu font | `pom.xml:28,43-47`, `src/main/resources/reports*.properties` |
 | Build | Maven wrapper 3.9.11, `frontend-maven-plugin` with Node 22.14.0 / npm 10.9.2 | `.mvn/wrapper/`, `pom.xml:171-210` |

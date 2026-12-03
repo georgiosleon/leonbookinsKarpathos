@@ -84,15 +84,6 @@ export function isBookableStatus(statusId) {
   return statusId === 'active' || statusId === 'paid';
 }
 
-export function agencyForMode(mode, agencyId) {
-  return mode.agencies.find((agency) => agency.id === agencyId) ?? mode.agencies[0];
-}
-
-export function statusForMode(mode, statusId) {
-  return mode.statuses.find((status) => status.id === statusId) ?? mode.statuses[0];
-}
-
-
 export const guestCounts = [1, 2, 3, 4, 5, 6];
 export const timelineStatuses = {
   bookable: ['active', 'paid'],

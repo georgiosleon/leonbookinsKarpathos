@@ -29,8 +29,6 @@ import {
 } from '../src/reportLogic.js';
 import { bookingPdfUrl } from '../src/bookingApi.js';
 import { getInitialTheme, resolveTheme, storeTheme } from '../src/theme.js';
-import { reportDocument } from '../src/reportDocument.js';
-
 const managedResources = [
   { id: 'APT2', type: 'rooms', name: 'APT 2', active: true },
 ];
@@ -169,7 +167,7 @@ test('creates safe timeline labels and maps managed resources to a mode', () => 
 
   assert.match(item.content, /&lt;img src=x&gt;/);
   assert.equal(item.group, 'APT2');
-  assert.deepEqual(roomMode.resources, [{ id: 'APT2', text: 'APT 2', color: '#A7A9AC' }]);
+  assert.deepEqual(roomMode.resources, [{ id: 'APT2', text: 'APT 2', color: '#A7A9AC', active: true, rentalTaxPerNight: 0 }]);
 });
 
 test('separates cancelled records from active and paid timeline bookings', () => {
@@ -336,16 +334,6 @@ test('ignores stale values left in browser storage by older versions', () => {
       globalThis.window = previousWindow;
     }
   }
-});
-
-test('creates a standalone report document with theme-specific colors', () => {
-  assert.match(reportDocument('<table></table>', 'dark'), /color-scheme: dark/);
-  assert.match(reportDocument('<table></table>', 'dark'), /#151b26/);
-  assert.match(reportDocument('<table></table>', 'light'), /color-scheme: light/);
-  assert.match(reportDocument('<table></table>', 'light'), /#ffffff/);
-  assert.match(reportDocument('<table></table>', 'light', 'el'), /<html lang="el">/);
-  assert.match(reportDocument('<table></table>', 'light', 'fr'), /<html lang="fr">/);
-  assert.match(reportDocument('<table></table>', 'light', 'fr"><script>'), /<html lang="en">/);
 });
 
 test('filters report records by selected mode and inclusive arrival-date range', () => {

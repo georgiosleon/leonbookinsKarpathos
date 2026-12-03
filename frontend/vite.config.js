@@ -28,7 +28,7 @@ export default defineConfig({
   },
   build: {
     outDir: backendPublic,
-    emptyOutDir: false,
+    emptyOutDir: true,
     minify: 'esbuild',
     rollupOptions: {
       input: fileURLToPath(new URL('./src/main.jsx', import.meta.url)),
