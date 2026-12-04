@@ -42,11 +42,11 @@ class BookingsRestControllerTest {
                     .param("fromDate", "01/06/2026")
                     .param("toDate", "30/06/2026")
                     .param("type", "rooms")
-                    .param("lang", "fr"))
+                    .param("lang", "el"))
               .andExpect(status().isOk());
 
         verify(bookingReportService).exportReportToPDF(
-              any(), eq("01/06/2026"), eq("30/06/2026"), eq("rooms"), eq(Locale.FRANCE));
+              any(), eq("01/06/2026"), eq("30/06/2026"), eq("rooms"), eq(Locale.forLanguageTag("el-GR")));
     }
 
     @Test

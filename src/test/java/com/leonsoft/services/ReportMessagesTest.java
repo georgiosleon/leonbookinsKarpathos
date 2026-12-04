@@ -12,14 +12,10 @@ class ReportMessagesTest {
     void mapsEverySupportedLanguageToItsReportBundle() {
         assertEquals(Locale.UK, ReportMessages.supportedLocale("en"));
         assertEquals(Locale.forLanguageTag("el-GR"), ReportMessages.supportedLocale("el"));
-        assertEquals(Locale.GERMANY, ReportMessages.supportedLocale("de"));
-        assertEquals(Locale.forLanguageTag("nl-NL"), ReportMessages.supportedLocale("nl"));
-        assertEquals(Locale.forLanguageTag("da-DK"), ReportMessages.supportedLocale("da"));
-        assertEquals(Locale.FRANCE, ReportMessages.supportedLocale("fr"));
         assertEquals(Locale.UK, ReportMessages.supportedLocale("unsupported"));
         assertEquals(Locale.UK, ReportMessages.supportedLocale(null));
 
-        for (String language : new String[] {"el", "de", "nl", "da", "fr"}) {
+        for (String language : new String[] {"el"}) {
             assertNotEquals(
                     ReportMessages.text(Locale.UK, "report.from"),
                     ReportMessages.text(Locale.forLanguageTag(language), "report.from"));

@@ -3,10 +3,6 @@ import i18n from 'i18next';
 import { initReactI18next, useTranslation } from 'react-i18next';
 import en from './locales/en/translation.json';
 import el from './locales/el/translation.json';
-import de from './locales/de/translation.json';
-import nl from './locales/nl/translation.json';
-import da from './locales/da/translation.json';
-import fr from './locales/fr/translation.json';
 import { interpolationOptions } from './i18nConfig.js';
 import {
   defaultLanguage,
@@ -20,10 +16,6 @@ i18n.use(initReactI18next).init({
   resources: {
     en: { translation: en },
     el: { translation: el },
-    de: { translation: de },
-    nl: { translation: nl },
-    da: { translation: da },
-    fr: { translation: fr },
   },
   lng: getStoredLanguage(),
   fallbackLng: defaultLanguage,
