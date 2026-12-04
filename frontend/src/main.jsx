@@ -1,8 +1,6 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BookingPage } from './components/BookingPage.jsx';
-import { LicenseGate } from './components/LicenseGate.jsx';
-import { fetchLicenseStatus, isAuthRedirectError } from './bookingApi.js';
 import { getInitialTheme } from './theme.js';
 import { LanguageProvider, useLanguage } from './i18n.jsx';
 import { useCurrentUser } from './useCurrentUser.js';
@@ -52,7 +50,7 @@ function shouldHandleClientNavigation(event) {
   return true;
 }
 
-function LicenseTypeGuard({ allowedResourceTypes, location, setLocation }) {
+function ResourceTypeGuard({ allowedResourceTypes, location, setLocation }) {
   useEffect(() => {
     if (location.page !== '' && location.page !== 'reports') return;
     const requestedType = location.type;
@@ -68,24 +66,7 @@ function LicenseTypeGuard({ allowedResourceTypes, location, setLocation }) {
 
 function AppRouter() {
   const [location, setLocation] = useState(pageFromLocation);
-  const [licenseStatus, setLicenseStatus] = useState(null);
-  const [licenseLoading, setLicenseLoading] = useState(true);
-  const { currentUser, loading: userLoading } = useCurrentUser();
-
-  useEffect(() => {
-    let active = true;
-    fetchLicenseStatus()
-      .then((status) => {
-        if (active) setLicenseStatus(status);
-      })
-      .catch((error) => {
-        if (active && !isAuthRedirectError(error)) setLicenseStatus({ activated: false });
-      })
-      .finally(() => {
-        if (active) setLicenseLoading(false);
-      });
-    return () => { active = false; };
-  }, []);
+  const { loading: userLoading } = useCurrentUser();
 
   useEffect(() => {
     const onPopState = () => setLocation(pageFromLocation());
@@ -109,7 +90,7 @@ function AppRouter() {
     return () => document.removeEventListener('click', onClick);
   }, []);
 
-  if (licenseLoading || userLoading) {
+  if (userLoading) {
     return (
       <LanguageProvider>
         <LoadingFallback />
@@ -117,23 +98,13 @@ function AppRouter() {
     );
   }
 
-  if (!licenseStatus?.activated) {
-    return (
-      <LanguageProvider>
-        <LicenseGate currentUser={currentUser} onActivated={(status) => setLicenseStatus(status)} />
-      </LanguageProvider>
-    );
-  }
-
-  const allowedResourceTypes = Array.isArray(licenseStatus?.allowedResourceTypes) && licenseStatus.allowedResourceTypes.length
-    ? licenseStatus.allowedResourceTypes
-    : ['rooms'];
+  const allowedResourceTypes = ['rooms'];
 
   const App = resolveApp(location.page);
 
   return (
     <LanguageProvider>
-      <LicenseTypeGuard allowedResourceTypes={allowedResourceTypes} location={location} setLocation={setLocation} />
+      <ResourceTypeGuard allowedResourceTypes={allowedResourceTypes} location={location} setLocation={setLocation} />
       <Suspense fallback={<LoadingFallback />}>
         <App key={window.location.search || 'default'} allowedResourceTypes={allowedResourceTypes} />
       </Suspense>

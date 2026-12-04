@@ -12,7 +12,6 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.util.matcher.RequestMatcher;
@@ -28,11 +27,8 @@ import java.time.Instant;
 public class SecurityConfig {
 
     private final UserRepository userRepository;
-    private final LicenseEnforcementFilter licenseEnforcementFilter;
-
-    public SecurityConfig(UserRepository userRepository, LicenseEnforcementFilter licenseEnforcementFilter) {
+    public SecurityConfig(UserRepository userRepository) {
         this.userRepository = userRepository;
-        this.licenseEnforcementFilter = licenseEnforcementFilter;
     }
 
     @Bean
@@ -57,10 +53,6 @@ public class SecurityConfig {
                     .requestMatchers("/api/v1/users/me").authenticated()
                     // User administration is restricted to admins.
                     .requestMatchers("/api/v1/users", "/api/v1/users/**").hasRole("ADMIN")
-                    // Licensing: status visible to authenticated users, activation/admin ops restricted.
-                    .requestMatchers(HttpMethod.GET, "/api/v1/license/status").authenticated()
-                    .requestMatchers("/api/v1/license/**").hasRole("ADMIN")
-                    .requestMatchers("/api/v1/customers", "/api/v1/customers/**").hasRole("ADMIN")
                     // Read-only booking/resource/settings data for all authenticated roles.
                     .requestMatchers(HttpMethod.GET, "/api/v1/booking/getAll")
                         .hasAnyRole("ADMIN", "OPERATOR", "GUEST")
@@ -105,7 +97,6 @@ public class SecurityConfig {
               .csrf(csrf -> csrf
                     .csrfTokenRepository(csrfTokenRepository)
                     .csrfTokenRequestHandler(csrfTokenRequestHandler))
-              .addFilterAfter(licenseEnforcementFilter, AnonymousAuthenticationFilter.class)
               .exceptionHandling(exceptions -> exceptions
                     .defaultAuthenticationEntryPointFor(
                           (request, response, authException) -> writeSecurityError(response, request, HttpStatus.UNAUTHORIZED, "Authentication required."),

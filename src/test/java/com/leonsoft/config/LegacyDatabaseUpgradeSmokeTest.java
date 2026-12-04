@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -19,7 +18,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest(properties = "app.license.bypass=false")
+@SpringBootTest
 @AutoConfigureMockMvc
 class LegacyDatabaseUpgradeSmokeTest {
 
@@ -58,8 +57,8 @@ class LegacyDatabaseUpgradeSmokeTest {
     void legacyDatabaseMigratesAndAppSmokeWorks() throws Exception {
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db.toAbsolutePath())) {
             assertTrue(tableExists(c, "flyway_schema_history"));
-            assertTrue(tableExists(c, "audit_log"));
-            assertTrue(tableExists(c, "app_license"));
+            assertTrue(!tableExists(c, "audit_log"), "audit table should be dropped");
+            assertTrue(!tableExists(c, "app_license"), "licensing table should be dropped by V16");
             try (var st = c.createStatement(); var rs = st.executeQuery("SELECT COUNT(*) FROM bookings")) {
                 assertTrue(rs.next());
                 assertTrue(rs.getInt(1) >= 1);
@@ -84,12 +83,9 @@ class LegacyDatabaseUpgradeSmokeTest {
             }
         }
 
-        mockMvc.perform(get("/api/v1/license/status").with(user("admin").roles("ADMIN")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.installId").isNotEmpty());
-        // Unactivated legacy-upgraded install should still enforce license gate
+        // Licensing removed: booking API is available to authenticated users without activation
         mockMvc.perform(get("/api/v1/booking/getAll").with(user("admin").roles("ADMIN")))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
     }
 
     private static boolean tableExists(Connection c, String table) throws Exception {

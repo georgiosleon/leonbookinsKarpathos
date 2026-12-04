@@ -177,7 +177,7 @@ export function HelpButton() {
                     <li>{t('Use Docker Compose or a direct Maven/JAR run from the project. Docker Compose requires Docker and a configured .env file.')}</li>
                     <li>{t('Configure seed account credentials through environment variables before first startup (APP_ADMIN_*, APP_OPERATOR_*, APP_GUEST_*). Passwords must be at least 12 characters; the built-in default is rejected in production.')}</li>
                     <li>{t('Start the application, then sign in with a configured account. The SQLite database is bookings.db in the working directory unless configured otherwise.')}</li>
-                    <li>{t('For production runs, set SPRING_PROFILES_ACTIVE=prod and configure APP_LICENSE_PUBLIC_KEY explicitly.')}</li>
+                    <li>{t('For production runs, set SPRING_PROFILES_ACTIVE=prod and strong seed passwords.')}</li>
                   </ol>
                 </section>
 
@@ -185,15 +185,9 @@ export function HelpButton() {
                   <h3>{t('First-run checklist')}</h3>
                   <ol>
                     <li>{t('Set strong administrator/operator/guest seed passwords before first startup.')}</li>
-                    <li>{t('Sign in as ADMIN, copy the Installation ID, and paste the signed license key to activate.')}</li>
                     <li>{t('Open Manage resources and create the first resource you rent.')}</li>
                     <li>{t('Create an encrypted backup and store it away from the application folder, with the passphrase stored separately.')}</li>
                   </ol>
-                </section>
-
-                <section>
-                  <h3>{t('License activation')}</h3>
-                  <p>{t('Production builds use a configured production public key and cannot use the dev license bypass; dev/test builds may use APP_LICENSE_BYPASS=true.')}</p>
                 </section>
 
                 <section>
@@ -214,7 +208,6 @@ export function HelpButton() {
                         <tr><td>{t('View reports / export')}</td><td>{t('Yes')}</td><td>{t('Yes')}</td><td>{t('No')}</td></tr>
                         <tr><td>{t('Manage resources')}</td><td>{t('Yes')}</td><td>{t('No')}</td><td>{t('No')}</td></tr>
                         <tr><td>{t('Manage users')}</td><td>{t('Yes')}</td><td>{t('No')}</td><td>{t('No')}</td></tr>
-                        <tr><td>{t('Activate/manage license & customer')}</td><td>{t('Yes')}</td><td>{t('No')}</td><td>{t('No')}</td></tr>
                         <tr><td>{t('Support')}</td><td>{t('Yes')}</td><td>{t('Yes')}</td><td>{t('Yes')}</td></tr>
                       </tbody>
                     </table>
@@ -240,7 +233,7 @@ export function HelpButton() {
                   <ul>
                     <li>{t('The React frontend provides booking, reports, resources, and user-management screens. It communicates with the backend using same-origin HTTP/JSON.')}</li>
                     <li>{t('Spring Boot separates REST controllers, service/business rules, and Spring Data JPA repositories. Security is database-backed with role-based authorization and CSRF protection for browser writes.')}</li>
-                    <li>{t('SQLite stores users, bookings, the managed resource catalog, and licensing data. Flyway manages schema migrations and Hibernate validates the schema at startup; DatabaseInitializer seeds missing default accounts only.')}</li>
+                    <li>{t('SQLite stores users, bookings, and the managed resource catalog. Flyway manages schema migrations and Hibernate validates the schema at startup; DatabaseInitializer seeds missing default accounts only.')}</li>
                     <li>{t('Active/Paid overlap checks are enforced by the backend. Cancelled bookings are retained but do not reserve availability.')}</li>
                   </ul>
                 </section>
@@ -335,8 +328,6 @@ export function HelpButton() {
                   <p>{t('Diagnostic information for troubleshooting.')}</p>
                   <h4>{t('Troubleshooting')}</h4>
                   <ul>
-                    <li>{t('License activation required: sign in as ADMIN and activate with the Installation ID, or set APP_LICENSE_BYPASS=true for dev/test only.')}</li>
-                    <li>{t('Invalid license key: confirm it matches the Installation ID and correct public key.')}</li>
                     <li>{t('Database migration/startup issue: back up bookings.db and review logs; only V1-baselined/current schemas are supported, and pre-V1 DBs must be exported/reimported or upgraded outside the supported path.')}</li>
                     <li>{t('Backup/restore: stop the app before restore, verify on a copy, and keep passphrases separate.')}</li>
                     <li>{t('Need help: download the Support bundle and include app version, steps, and logs.')}</li>

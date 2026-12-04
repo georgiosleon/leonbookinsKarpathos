@@ -1,6 +1,5 @@
 package com.leonsoft.services;
 
-import com.leonsoft.api.LicenseStatusResponse;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -37,35 +36,28 @@ public class ApplicationSupportService {
     private final BuildProperties buildProperties;
     private final Environment environment;
     private final String logFile;
-    private final LicenseService licenseService;
     private final Flyway flyway;
 
     public ApplicationSupportService(
           BuildProperties buildProperties,
           Environment environment,
           @Value("${app.diagnostics.log-file:}") String logFile,
-          LicenseService licenseService,
           Flyway flyway) {
         this.buildProperties = buildProperties;
         this.environment = environment;
         this.logFile = logFile;
-        this.licenseService = licenseService;
         this.flyway = flyway;
     }
 
     public AppInfo appInfo() {
-        LicenseStatusResponse licenseStatus = licenseService.getStatus();
         return new AppInfo(
               buildProperties.getVersion(),
               buildId(),
               environment.getProperty("app.deployment-type", "standalone"),
-              schemaVersion(),
-              licenseState(licenseStatus),
-              licenseStatus.activated());
+              schemaVersion());
     }
 
     public String diagnostics() {
-        LicenseStatusResponse licenseStatus = licenseService.getStatus();
         StringBuilder report = new StringBuilder()
               .append("Leon Bookings diagnostics\n")
               .append("Version: ").append(singleLine(buildProperties.getVersion())).append('\n')
@@ -87,11 +79,7 @@ public class ApplicationSupportService {
                   .append(singleLine(environment.getProperty("booking.availability." + type + ".prevent-overlap", "true")))
                   .append('\n');
         }
-        report
-              .append("License state: ").append(licenseState(licenseStatus)).append('\n')
-              .append("License activated: ").append(licenseStatus.activated()).append('\n')
-              .append("Install ID: ").append(singleLine(licenseStatus.installId())).append('\n')
-              .append("Redaction: log lines are masked for secrets, emails, IP addresses, phone numbers, query values, and record IDs; review this bundle before sharing.\n")
+        report.append("Redaction: log lines are masked for secrets, emails, IP addresses, phone numbers, query values, and record IDs; review this bundle before sharing.\n")
               .append("\nRecent logs (last ").append(MAX_LOG_LINES).append(" lines maximum):\n");
         appendLogs(report);
         return report.toString();
@@ -106,9 +94,7 @@ public class ApplicationSupportService {
                   jsonStringField("version", info.version()),
                   jsonStringField("buildId", info.buildId()),
                   jsonStringField("deploymentType", info.deploymentType()),
-                  jsonStringField("schemaVersion", info.schemaVersion()),
-                  jsonStringField("licenseState", info.licenseState()),
-                  "  \"licenseActivated\": " + info.licenseActivated());
+                  jsonStringField("schemaVersion", info.schemaVersion()));
             String json = "{\n" + String.join(",\n", fields) + "\n}\n";
             writeZipEntry(zip, "app-info.json", json.getBytes(StandardCharsets.UTF_8));
             zip.finish();
@@ -134,10 +120,6 @@ public class ApplicationSupportService {
             return "";
         }
         return value.replace("\\", "\\\\").replace("\"", "\\\"");
-    }
-
-    private static String licenseState(LicenseStatusResponse status) {
-        return status.activated() ? "ACTIVE" : "NOT ACTIVATED";
     }
 
     private String buildId() {
@@ -213,7 +195,6 @@ public class ApplicationSupportService {
         return sanitized.replaceAll("[\\p{Cntrl}&&[^\\t]]", "");
     }
 
-    public record AppInfo(String version, String buildId, String deploymentType, String schemaVersion,
-                          String licenseState, boolean licenseActivated) {
+    public record AppInfo(String version, String buildId, String deploymentType, String schemaVersion) {
     }
 }

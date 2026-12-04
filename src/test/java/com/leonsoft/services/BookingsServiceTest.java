@@ -42,8 +42,6 @@ class BookingsServiceTest {
     @Mock
     private UserRepository userRepository;
 
-    @Mock
-    private AuditService auditService;
 
     private BookingsService bookingsService;
 
@@ -53,7 +51,7 @@ class BookingsServiceTest {
         env.setProperty("booking.availability.rooms.prevent-overlap", "true");
 
         bookingsService = new BookingsService(
-              bookingRepository, resourceService, new BookingAvailabilityPolicy(env), new BookingOverlapChecker(bookingRepository), new CurrentUserProvider(userRepository), auditService);
+              bookingRepository, resourceService, new BookingAvailabilityPolicy(env), new BookingOverlapChecker(bookingRepository), new CurrentUserProvider(userRepository));
         User admin = new User();
         admin.setId(1);
         admin.setUsername("admin");

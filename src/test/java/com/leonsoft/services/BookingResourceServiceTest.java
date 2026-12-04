@@ -26,12 +26,6 @@ class BookingResourceServiceTest {
     @Mock
     private BookingResourceRepository resourceRepository;
 
-    @Mock
-    private AuditService auditService;
-
-    @Mock
-    private LicenseService licenseService;
-
     @InjectMocks
     private BookingResourceService resourceService;
 

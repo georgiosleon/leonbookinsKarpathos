@@ -1,5 +1,6 @@
 package com.leonsoft.config;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
@@ -33,10 +34,7 @@ class DatabaseSchemaTest {
             assertTrue(tableExists(connection, "bookings"));
             assertTrue(tableExists(connection, "booking_resources"));
             assertTrue(tableExists(connection, "users"));
-            assertTrue(tableExists(connection, "app_installation"));
-            assertTrue(tableExists(connection, "customer"));
-            assertTrue(tableExists(connection, "app_license"));
-            assertTrue(tableExists(connection, "audit_log"));
+            assertFalse(tableExists(connection, "audit_log"));
         }
     }
 

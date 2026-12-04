@@ -17,30 +17,25 @@ import org.springframework.web.server.ResponseStatusException;
 public class BookingResourceService {
 
     private final BookingResourceRepository resourceRepository;
-    private final AuditService auditService;
-    private final LicenseService licenseService;
-
-    public BookingResourceService(BookingResourceRepository resourceRepository, AuditService auditService, LicenseService licenseService) {
+    public BookingResourceService(BookingResourceRepository resourceRepository) {
         this.resourceRepository = resourceRepository;
-        this.auditService = auditService;
-        this.licenseService = licenseService;
     }
 
     public List<BookingResource> getAll() {
-        List<String> allowed = licenseService.getAllowedResourceTypes();
-        return resourceRepository.findAllByOrderByTypeAscNameAsc().stream()
-                .filter(r -> allowed.contains(r.getType()))
-                .toList();
+        return resourceRepository.findAllByOrderByTypeAscNameAsc();
     }
 
     public BookingResource create(BookingResourceRequest request) {
-        licenseService.assertResourceTypeAllowed(request.type());
+        String resolvedType = (request.type() == null || request.type().isBlank())
+                ? com.leonsoft.models.BookingResourceType.ROOMS : request.type().trim();
+        if (!com.leonsoft.models.BookingResourceType.isSupported(resolvedType)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported resource type.");
+        }
         String name = request.name().trim();
-        if (resourceRepository.existsByTypeAndNameIgnoreCase(request.type(), name)) {
+        if (resourceRepository.existsByTypeAndNameIgnoreCase(resolvedType, name)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A resource with this name already exists.");
         }
         BookingResource saved = resourceRepository.save(request.toResource(UUID.randomUUID().toString()));
-        auditService.record("CREATE", "BookingResource", saved.getId(), "type=" + saved.getType() + ",name=" + saved.getName());
         return saved;
     }
 
@@ -59,7 +54,6 @@ public class BookingResourceService {
         resource.setActive(Boolean.TRUE.equals(request.active()));
         resource.setNotes(BookingResourceRequest.normalizeNotes(request.notes()));
         BookingResource saved = resourceRepository.save(resource);
-        auditService.record("UPDATE", "BookingResource", saved.getId(), "type=" + saved.getType() + ",name=" + saved.getName() + ",active=" + saved.isActive());
         return saved;
     }
 

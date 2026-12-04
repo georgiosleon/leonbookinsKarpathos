@@ -1,6 +1,5 @@
 package com.leonsoft.api;
 
-import com.leonsoft.config.LicenseEnforcementFilter;
 import com.leonsoft.config.SecurityConfig;
 import com.leonsoft.models.Booking;
 import com.leonsoft.models.BookingResource;
@@ -10,9 +9,6 @@ import com.leonsoft.services.BookingReportService;
 import com.leonsoft.services.BookingResourceService;
 import com.leonsoft.repositories.UserRepository;
 import com.leonsoft.services.BookingsService;
-import com.leonsoft.services.CustomerService;
-import com.leonsoft.services.AuditService;
-import com.leonsoft.services.LicenseService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -41,11 +37,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                 AvailabilitySettingsRestController.class,
                 ApplicationSupportController.class,
                 CsrfController.class,
-                UserRestController.class,
-                LicenseController.class,
-                CustomerController.class
+                UserRestController.class
         })
-@Import({SecurityConfig.class, LicenseEnforcementFilter.class})
+@Import({SecurityConfig.class})
 class BookingSecurityTest {
 
     @Autowired
@@ -68,20 +62,6 @@ class BookingSecurityTest {
 
     @MockitoBean
     private UserRepository userRepository;
-
-    @MockitoBean
-    private AuditService auditService;
-
-    @MockitoBean
-    private LicenseService licenseService;
-
-    @MockitoBean
-    private CustomerService customerService;
-
-    @org.junit.jupiter.api.BeforeEach
-    void setUpLicense() {
-        when(licenseService.isActivated()).thenReturn(true);
-    }
 
     @Test
     void bookingEndpointsRequireAuthentication() throws Exception {
@@ -113,27 +93,10 @@ class BookingSecurityTest {
 
 
     @Test
-    void licenseGateBlocksNonLicenseApisWhenNotActivated() throws Exception {
-        when(licenseService.isActivated()).thenReturn(false);
-        when(licenseService.getStatus()).thenReturn(
-                new com.leonsoft.api.LicenseStatusResponse(false, "install-1", null, null, null, java.util.List.of()));
-
-        mockMvc.perform(get("/api/v1/booking/getAll").with(user("admin").roles("ADMIN")))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message").value("License activation required. Please contact an administrator."));
-
-        mockMvc.perform(get("/api/v1/license/status").with(user("admin").roles("ADMIN")))
-                .andExpect(status().isOk());
-
-        mockMvc.perform(get("/api/v1/license/status").with(user("operator").roles("OPERATOR")))
-                .andExpect(status().isOk());
-    }
-
-    @Test
     void applicationSupportEndpointsAreAvailableToAuthenticatedUsers() throws Exception {
         when(applicationSupportService.appInfo())
                 .thenReturn(new ApplicationSupportService.AppInfo(
-                      "1.0.0", "build-1.0.0", "standalone", "12", "ACTIVE", true));
+                      "1.0.0", "build-1.0.0", "standalone", "12"));
         when(applicationSupportService.diagnostics()).thenReturn("diagnostics");
         when(applicationSupportService.supportBundle()).thenReturn(new byte[] {80, 75, 3, 4});
 
@@ -488,36 +451,6 @@ class BookingSecurityTest {
     }
 
     @Test
-    void licenseActivationIsAdminOnly() throws Exception {
-        when(licenseService.activate(any())).thenReturn(new LicenseStatusResponse(true, "install-1", null, "2026-01-01T00:00:00", "admin", java.util.List.of("rooms")));
-
-        mockMvc.perform(post("/api/v1/license/activate").with(csrf()).with(user("operator").roles("OPERATOR"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"licenseKey\":\"key\"}"))
-                .andExpect(status().isForbidden());
-
-        mockMvc.perform(post("/api/v1/license/activate").with(csrf()).with(user("admin").roles("ADMIN"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"licenseKey\":\"key\"}"))
-                .andExpect(status().isOk());
-    }
-
-    @Test
-    void customerEndpointsAreAdminOnly() throws Exception {
-        when(customerService.getAll()).thenReturn(List.of());
-
-        mockMvc.perform(get("/api/v1/customers").with(user("operator").roles("OPERATOR")))
-                .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/v1/customers").with(user("admin").roles("ADMIN")))
-                .andExpect(status().isOk());
-
-        mockMvc.perform(post("/api/v1/customers").with(csrf()).with(user("operator").roles("OPERATOR"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Acme\",\"telephone\":\"\",\"email\":\"\"}"))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
     void imagesArePublicStaticAssets() throws Exception {
         mockMvc.perform(get("/images/login-robot-greek-island.webp"))
                 .andExpect(status().isOk())
@@ -525,16 +458,4 @@ class BookingSecurityTest {
                       "image/webp", result.getResponse().getContentType()));
     }
 
-    @Test
-    void activationMakesBlockedApisAvailable() throws Exception {
-        when(licenseService.isActivated()).thenReturn(false);
-        when(licenseService.getStatus()).thenReturn(new LicenseStatusResponse(false, "install-1", null, null, null, java.util.List.of()));
-        mockMvc.perform(get("/api/v1/booking/getAll").with(user("admin").roles("ADMIN")))
-                .andExpect(status().isForbidden());
-
-        when(licenseService.isActivated()).thenReturn(true);
-        when(bookingsService.getAll()).thenReturn(List.of());
-        mockMvc.perform(get("/api/v1/booking/getAll").with(user("admin").roles("ADMIN")))
-                .andExpect(status().isOk());
-    }
 }
