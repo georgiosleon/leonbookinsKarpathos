@@ -31,7 +31,6 @@ vi.mock('../../useTheme.js', () => ({
 
 vi.mock('../LanguageSelector.jsx', () => ({ LanguageSelector: () => <div /> }));
 vi.mock('../ThemeToggle.jsx', () => ({ ThemeToggle: () => <button type="button">theme</button> }));
-vi.mock('../HelpButton.jsx', () => ({ HelpButton: () => <button type="button">help</button> }));
 vi.mock('../AppSupportActions.jsx', () => ({ AppSupportActions: () => <div /> }));
 vi.mock('../FeedbackDialog.jsx', () => ({ FeedbackDialog: ({ message }) => (message ? <div role="dialog">{message}</div> : null) }));
 

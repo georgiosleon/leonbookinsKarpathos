@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LanguageSelector } from './LanguageSelector.jsx';
 import { ThemeToggle } from './ThemeToggle.jsx';
-import { HelpButton } from './HelpButton.jsx';
 import { AppSupportActions } from './AppSupportActions.jsx';
 import { useLanguage } from '../i18n.jsx';
 
@@ -73,7 +72,6 @@ export function AppHeader({
           {extraControls}
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />
           <LanguageSelector />
-          <HelpButton />
           <button type="button" className="button button-muted" onClick={onLogout}>
             <span aria-hidden="true">🚪 </span>{t('Sign out')}
           </button>

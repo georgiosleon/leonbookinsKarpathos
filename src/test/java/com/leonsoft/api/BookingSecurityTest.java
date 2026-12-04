@@ -96,7 +96,7 @@ class BookingSecurityTest {
     void applicationSupportEndpointsAreAvailableToAuthenticatedUsers() throws Exception {
         when(applicationSupportService.appInfo())
                 .thenReturn(new ApplicationSupportService.AppInfo(
-                      "1.0.0", "build-1.0.0", "standalone", "12"));
+                      "1.0.0", "build-1.0.0", "standalone"));
         when(applicationSupportService.diagnostics()).thenReturn("diagnostics");
         when(applicationSupportService.supportBundle()).thenReturn(new byte[] {80, 75, 3, 4});
 

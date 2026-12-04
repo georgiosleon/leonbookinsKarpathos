@@ -9,8 +9,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.regex.Pattern;
-import org.flywaydb.core.Flyway;
-import org.flywaydb.core.api.MigrationInfo;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
@@ -36,25 +34,21 @@ public class ApplicationSupportService {
     private final BuildProperties buildProperties;
     private final Environment environment;
     private final String logFile;
-    private final Flyway flyway;
 
     public ApplicationSupportService(
           BuildProperties buildProperties,
           Environment environment,
-          @Value("${app.diagnostics.log-file:}") String logFile,
-          Flyway flyway) {
+          @Value("${app.diagnostics.log-file:}") String logFile) {
         this.buildProperties = buildProperties;
         this.environment = environment;
         this.logFile = logFile;
-        this.flyway = flyway;
     }
 
     public AppInfo appInfo() {
         return new AppInfo(
               buildProperties.getVersion(),
               buildId(),
-              environment.getProperty("app.deployment-type", "standalone"),
-              schemaVersion());
+              environment.getProperty("app.deployment-type", "standalone"));
     }
 
     public String diagnostics() {
@@ -68,7 +62,6 @@ public class ApplicationSupportService {
               .append("Java: ").append(singleLine(System.getProperty("java.version"))).append('\n')
               .append("OS: ").append(singleLine(System.getProperty("os.name")))
               .append(" (").append(singleLine(System.getProperty("os.arch"))).append(")\n")
-              .append("Schema version: ").append(singleLine(schemaVersion())).append('\n')
               .append("Server address: ")
               .append(singleLine(environment.getProperty("server.address", "default"))).append('\n')
               .append("Server port: ").append(singleLine(environment.getProperty("server.port", "8080"))).append('\n')
@@ -93,8 +86,7 @@ public class ApplicationSupportService {
             List<String> fields = List.of(
                   jsonStringField("version", info.version()),
                   jsonStringField("buildId", info.buildId()),
-                  jsonStringField("deploymentType", info.deploymentType()),
-                  jsonStringField("schemaVersion", info.schemaVersion()));
+                  jsonStringField("deploymentType", info.deploymentType()));
             String json = "{\n" + String.join(",\n", fields) + "\n}\n";
             writeZipEntry(zip, "app-info.json", json.getBytes(StandardCharsets.UTF_8));
             zip.finish();
@@ -131,15 +123,6 @@ public class ApplicationSupportService {
         return generated == null || generated.isBlank() ? "unknown" : generated.trim();
     }
 
-    private String schemaVersion() {
-        try {
-            MigrationInfo current = flyway.info().current();
-            return current == null || current.getVersion() == null
-                  ? "unknown" : current.getVersion().toString();
-        } catch (RuntimeException exception) {
-            return "unavailable";
-        }
-    }
 
     private static String singleLine(String value) {
         return value == null || value.isBlank() ? "unknown" : value.replaceAll("\\R", " ").trim();
@@ -195,6 +178,6 @@ public class ApplicationSupportService {
         return sanitized.replaceAll("[\\p{Cntrl}&&[^\\t]]", "");
     }
 
-    public record AppInfo(String version, String buildId, String deploymentType, String schemaVersion) {
+    public record AppInfo(String version, String buildId, String deploymentType) {
     }
 }

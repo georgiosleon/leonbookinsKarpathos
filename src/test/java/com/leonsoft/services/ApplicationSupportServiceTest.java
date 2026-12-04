@@ -14,10 +14,6 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
-import org.flywaydb.core.Flyway;
-import org.flywaydb.core.api.MigrationInfo;
-import org.flywaydb.core.api.MigrationInfoService;
-import org.flywaydb.core.api.MigrationVersion;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.info.BuildProperties;
@@ -43,13 +39,12 @@ class ApplicationSupportServiceTest {
         environment.setActiveProfiles("prod");
 
         String report = new ApplicationSupportService(
-              buildProperties(), environment, log.toString(), flyway()).diagnostics();
+              buildProperties(), environment, log.toString()).diagnostics();
 
         assertTrue(report.contains("Version: 1.2.3"));
         assertTrue(report.contains("Build ID: desktop-test-build"));
         assertTrue(report.contains("Deployment: desktop"));
         assertTrue(report.contains("Active profiles: prod"));
-        assertTrue(report.contains("Schema version: 12"));
         assertTrue(report.contains("OS: " + System.getProperty("os.name")));
         assertTrue(report.contains("Redaction: log lines are masked"));
         assertTrue(report.contains("Database: SQLite (database path omitted)"));
@@ -69,7 +64,7 @@ class ApplicationSupportServiceTest {
     @Test
     void diagnosticsClearlyIndicateWhenLogCaptureIsNotConfigured() {
         String report = new ApplicationSupportService(
-              buildProperties(), new MockEnvironment(), "", flyway()).diagnostics();
+              buildProperties(), new MockEnvironment(), "").diagnostics();
 
         assertTrue(report.contains("Build ID: build-1.2.3"));
         assertTrue(report.contains("Recent logs"));
@@ -82,7 +77,7 @@ class ApplicationSupportServiceTest {
               .withProperty("app.build.id", "desktop-test-build")
               .withProperty("app.deployment-type", "desktop");
         ApplicationSupportService service = new ApplicationSupportService(
-              buildProperties(), environment, "", flyway());
+              buildProperties(), environment, "");
 
         byte[] bundle = service.supportBundle();
         Map<String, String> entries = new HashMap<>();
@@ -98,7 +93,6 @@ class ApplicationSupportServiceTest {
         String json = entries.get("app-info.json");
         assertTrue(json.contains("\"version\": \"1.2.3\""));
         assertTrue(json.contains("\"buildId\": \"desktop-test-build\""));
-        assertTrue(json.contains("\"schemaVersion\": \"12\""));
     }
 
     private static BuildProperties buildProperties() {
@@ -108,13 +102,4 @@ class ApplicationSupportServiceTest {
         return new BuildProperties(properties);
     }
 
-    private static Flyway flyway() {
-        Flyway flyway = mock(Flyway.class);
-        MigrationInfoService infoService = mock(MigrationInfoService.class);
-        MigrationInfo current = mock(MigrationInfo.class);
-        when(flyway.info()).thenReturn(infoService);
-        when(infoService.current()).thenReturn(current);
-        when(current.getVersion()).thenReturn(MigrationVersion.fromVersion("12"));
-        return flyway;
-    }
 }
