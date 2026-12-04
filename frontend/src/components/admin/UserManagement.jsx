@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { isAuthRedirectError, logout } from '../../bookingApi.js';
 import { createUser, deleteUser, fetchUsers, updateUser } from '../../usersApi.js';
 import { useLanguage } from '../../i18n.jsx';
-import { useTheme } from '../../useTheme.js';
 import { FeedbackDialog } from '../FeedbackDialog.jsx';
 import { AppHeader } from '../AppHeader.jsx';
 
@@ -14,7 +13,6 @@ function emptyUser() {
 
 export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
   const { language, t } = useLanguage();
-  const { theme, toggleTheme } = useTheme();
   const [users, setUsers] = useState([]);
   const [form, setForm] = useState(emptyUser());
   const [loading, setLoading] = useState(true);
@@ -136,8 +134,6 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
         currentPage="users"
         isAdmin={true}
         canAccessReports={true}
-        theme={theme}
-        onToggleTheme={toggleTheme}
         onLogout={handleLogout}
         allowedResourceTypes={allowedResourceTypes}
       />

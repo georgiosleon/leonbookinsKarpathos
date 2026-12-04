@@ -1,9 +1,9 @@
 package com.leonsoft.api;
 
-import com.leonsoft.models.BookingResource;
+import com.leonsoft.models.Room;
 import java.math.BigDecimal;
 
-public record BookingResourceResponse(
+public record RoomResponse(
         String id,
         String type,
         String name,
@@ -11,13 +11,13 @@ public record BookingResourceResponse(
         BigDecimal rentalTaxPerNight,
         String notes) {
 
-    public static BookingResourceResponse from(BookingResource resource) {
-        return new BookingResourceResponse(
+    public static RoomResponse from(Room resource) {
+        return new RoomResponse(
                 resource.getId(),
                 resource.getType(),
                 resource.getName(),
                 resource.isActive(),
                 resource.getRentalTaxPerNight(),
-                BookingResourceRequest.normalizeNotes(resource.getNotes()));
+                RoomRequest.normalizeNotes(resource.getNotes()));
     }
 }

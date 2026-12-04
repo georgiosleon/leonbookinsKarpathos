@@ -2,13 +2,13 @@ package com.leonsoft.models;
 
 import java.util.List;
 
-public final class BookingResourceType {
+public final class RoomType {
 
     public static final String ROOMS = "rooms";
 
     private static final List<String> ALL_TYPES = List.of(ROOMS);
 
-    private BookingResourceType() {
+    private RoomType() {
     }
 
     public static boolean isSupported(String type) {

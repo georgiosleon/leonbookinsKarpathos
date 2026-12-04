@@ -1,6 +1,6 @@
 package com.leonsoft.api;
 
-import com.leonsoft.services.BookingResourceService;
+import com.leonsoft.services.RoomService;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -15,28 +15,28 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/resources")
-public class BookingResourceController {
+@RequestMapping("/api/v1/rooms")
+public class RoomController {
 
-    private final BookingResourceService resourceService;
+    private final RoomService resourceService;
 
-    public BookingResourceController(BookingResourceService resourceService) {
+    public RoomController(RoomService resourceService) {
         this.resourceService = resourceService;
     }
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    List<BookingResourceResponse> getAll() {
-        return resourceService.getAll().stream().map(BookingResourceResponse::from).toList();
+    List<RoomResponse> getAll() {
+        return resourceService.getAll().stream().map(RoomResponse::from).toList();
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    BookingResourceResponse create(@Valid @RequestBody BookingResourceRequest request) {
-        return BookingResourceResponse.from(resourceService.create(request));
+    RoomResponse create(@Valid @RequestBody RoomRequest request) {
+        return RoomResponse.from(resourceService.create(request));
     }
 
     @PutMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    BookingResourceResponse update(@PathVariable String id, @Valid @RequestBody BookingResourceUpdateRequest request) {
-        return BookingResourceResponse.from(resourceService.update(id, request));
+    RoomResponse update(@PathVariable String id, @Valid @RequestBody RoomUpdateRequest request) {
+        return RoomResponse.from(resourceService.update(id, request));
     }
 }

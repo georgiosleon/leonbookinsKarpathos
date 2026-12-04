@@ -67,11 +67,11 @@ public class Booking {
     @Column(name = "agency")
     private String agency;
 
-    @Column(name = "resource_id")
-    private String resourceId;
+    @Column(name = "room_id")
+    private String roomId;
 
     @Transient
-    private String resourceName;
+    private String roomName;
 
     @Column(name = "num_of_guests")
     private Integer numOfGuests;

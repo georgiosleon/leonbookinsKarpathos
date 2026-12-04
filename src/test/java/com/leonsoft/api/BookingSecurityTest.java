@@ -2,11 +2,11 @@ package com.leonsoft.api;
 
 import com.leonsoft.config.SecurityConfig;
 import com.leonsoft.models.Booking;
-import com.leonsoft.models.BookingResource;
+import com.leonsoft.models.Room;
 import com.leonsoft.services.ApplicationSupportService;
 import com.leonsoft.services.BookingAvailabilityPolicy;
 import com.leonsoft.services.BookingReportService;
-import com.leonsoft.services.BookingResourceService;
+import com.leonsoft.services.RoomService;
 import com.leonsoft.repositories.UserRepository;
 import com.leonsoft.services.BookingsService;
 import org.junit.jupiter.api.Test;
@@ -33,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = {
                 BookingsRestController.class,
-                BookingResourceController.class,
+                RoomController.class,
                 AvailabilitySettingsRestController.class,
                 ApplicationSupportController.class,
                 CsrfController.class,
@@ -52,7 +52,7 @@ class BookingSecurityTest {
     private BookingReportService bookingReportService;
 
     @MockitoBean
-    private BookingResourceService bookingResourceService;
+    private RoomService bookingResourceService;
 
     @MockitoBean
     private BookingAvailabilityPolicy bookingAvailabilityPolicy;
@@ -87,7 +87,7 @@ class BookingSecurityTest {
 
     @Test
     void resourceEndpointsRequireAuthentication() throws Exception {
-        mockMvc.perform(get("/api/v1/resources"))
+        mockMvc.perform(get("/api/v1/rooms"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -157,17 +157,17 @@ class BookingSecurityTest {
 
     @Test
     void resourceManagementRequiresAdminRole() throws Exception {
-        when(bookingResourceService.getAll()).thenReturn(List.<BookingResource>of());
+        when(bookingResourceService.getAll()).thenReturn(List.<Room>of());
 
         // The resource catalog is readable by every authenticated role.
-        mockMvc.perform(get("/api/v1/resources").with(user("operator").roles("OPERATOR")))
+        mockMvc.perform(get("/api/v1/rooms").with(user("operator").roles("OPERATOR")))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(get("/api/v1/resources").with(user("test-admin").roles("ADMIN")))
+        mockMvc.perform(get("/api/v1/rooms").with(user("test-admin").roles("ADMIN")))
                 .andExpect(status().isOk());
 
         // Resource creation stays admin-only.
-        mockMvc.perform(post("/api/v1/resources").with(user("operator").roles("OPERATOR"))
+        mockMvc.perform(post("/api/v1/rooms").with(user("operator").roles("OPERATOR"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\":\"rooms\",\"name\":\"Suite 1\"}"))
                 .andExpect(status().isForbidden());
@@ -224,16 +224,16 @@ class BookingSecurityTest {
 
     @Test
     void resourceWritesRequireCsrfToken() throws Exception {
-        when(bookingResourceService.create(any(BookingResourceRequest.class)))
-                .thenReturn(new BookingResource("resource-1", "rooms", "Suite 1"));
+        when(bookingResourceService.create(any(RoomRequest.class)))
+                .thenReturn(new Room("resource-1", "rooms", "Suite 1"));
 
-        mockMvc.perform(post("/api/v1/resources")
+        mockMvc.perform(post("/api/v1/rooms")
                         .with(user("test-admin").roles("ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\":\"rooms\",\"name\":\"Suite 1\"}"))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/api/v1/resources")
+        mockMvc.perform(post("/api/v1/rooms")
                         .with(user("test-admin").roles("ADMIN"))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -243,20 +243,20 @@ class BookingSecurityTest {
 
     @Test
     void adminCanUpdateResourceButOperatorCannot() throws Exception {
-        BookingResource updated = new BookingResource("r1", "rooms", "Suite 2");
+        Room updated = new Room("r1", "rooms", "Suite 2");
         updated.setRentalTaxPerNight(new java.math.BigDecimal("2.00"));
         updated.setActive(true);
-        when(bookingResourceService.update(any(String.class), any(com.leonsoft.api.BookingResourceUpdateRequest.class)))
+        when(bookingResourceService.update(any(String.class), any(com.leonsoft.api.RoomUpdateRequest.class)))
                 .thenReturn(updated);
 
-        mockMvc.perform(put("/api/v1/resources/r1")
+        mockMvc.perform(put("/api/v1/rooms/r1")
                         .with(user("operator").roles("OPERATOR"))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Suite 2\",\"rentalTaxPerNight\":2.00,\"active\":true}"))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(put("/api/v1/resources/r1")
+        mockMvc.perform(put("/api/v1/rooms/r1")
                         .with(user("test-admin").roles("ADMIN"))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -370,7 +370,7 @@ class BookingSecurityTest {
     @Test
     void bookingMutationsAreAllowedForAdminAndOperatorButNotGuest() throws Exception {
         String bookingJson = """
-                {"name":"Alice","numOfGuests":2,"agency":"direct","resourceId":"APT2","startDate":"20/06/2026","endDate":"23/06/2026","charge":100,"commission":0,"received":0,"status":"active"}
+                {"name":"Alice","numOfGuests":2,"agency":"direct","roomId":"APT2","startDate":"20/06/2026","endDate":"23/06/2026","charge":100,"commission":0,"received":0,"status":"active"}
                 """;
         when(bookingsService.create(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
 

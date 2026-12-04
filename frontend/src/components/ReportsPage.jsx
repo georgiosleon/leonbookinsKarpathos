@@ -8,7 +8,6 @@ import {
   logout,
 } from '../bookingApi.js';
 import { selectBookingsForReport, summarizeBookings } from '../reportLogic.js';
-import { useTheme } from '../useTheme.js';
 
 import { formatMoney, useLanguage } from '../i18n.jsx';
 import { FeedbackDialog } from './FeedbackDialog.jsx';
@@ -47,7 +46,6 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [error, setError] = useState('');
   const [errorPopupOpen, setErrorPopupOpen] = useState(false);
 
-  const { theme, toggleTheme } = useTheme();
   const { language, locale, t } = useLanguage();
   const { currentUser, loading: userLoading } = useCurrentUser();
   const isAdmin = currentUser?.role === 'ADMIN';
@@ -142,8 +140,6 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
           modeId={mode.id}
           isAdmin={isAdmin}
           canAccessReports={false}
-          theme={theme}
-          onToggleTheme={toggleTheme}
           onLogout={handleLogout}
           allowedResourceTypes={allowedResourceTypes}
         />
@@ -160,8 +156,6 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
         modeId={mode.id}
         isAdmin={isAdmin}
         canAccessReports={canAccessReports}
-        theme={theme}
-        onToggleTheme={toggleTheme}
         onLogout={handleLogout}
         allowedResourceTypes={allowedResourceTypes}
       />
@@ -295,7 +289,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
                       <td>{t(booking.status)}</td>
                       <td>{formatBookingDate(booking.startDate, locale)}</td>
                       <td>{formatBookingDate(booking.endDate, locale)}</td>
-                      <td>{booking.resourceName ?? booking.resourceId}</td>
+                      <td>{booking.roomName ?? booking.roomId}</td>
                       <td>{booking.name}</td>
                       <td>{t(mode.agencies.find((agency) => agency.id === booking.agency)?.text ?? booking.agency)}</td>
                       <td>{booking.platformReservationId || '—'}</td>

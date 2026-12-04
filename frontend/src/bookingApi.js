@@ -62,7 +62,7 @@ export async function fetchBookings() {
 }
 
 export async function fetchResources() {
-  const response = await request('/api/v1/resources');
+  const response = await request('/api/v1/rooms');
   return response.json();
 }
 
@@ -83,7 +83,7 @@ export async function fetchApplicationInfo() {
 
 export async function createResource(resource) {
   const csrf = await csrfHeaders();
-  const response = await request('/api/v1/resources', {
+  const response = await request('/api/v1/rooms', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...csrf },
     body: JSON.stringify(resource),
@@ -93,7 +93,7 @@ export async function createResource(resource) {
 
 export async function updateResource(id, resource) {
   const csrf = await csrfHeaders();
-  const response = await request(`/api/v1/resources/${id}`, {
+  const response = await request(`/api/v1/rooms/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...csrf },
     body: JSON.stringify(resource),

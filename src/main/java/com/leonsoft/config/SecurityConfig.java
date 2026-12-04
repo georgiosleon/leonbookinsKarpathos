@@ -56,7 +56,7 @@ public class SecurityConfig {
                     // Read-only booking/resource/settings data for all authenticated roles.
                     .requestMatchers(HttpMethod.GET, "/api/v1/booking/getAll")
                         .hasAnyRole("ADMIN", "OPERATOR", "GUEST")
-                    .requestMatchers(HttpMethod.GET, "/api/v1/resources")
+                    .requestMatchers(HttpMethod.GET, "/api/v1/rooms")
                         .hasAnyRole("ADMIN", "OPERATOR", "GUEST")
                     .requestMatchers(HttpMethod.GET, "/api/v1/settings/availability")
                         .hasAnyRole("ADMIN", "OPERATOR", "GUEST")
@@ -73,11 +73,11 @@ public class SecurityConfig {
                                      "/api/v1/booking/update")
                         .hasAnyRole("ADMIN", "OPERATOR")
                     // Resource management is admin-only.
-                    .requestMatchers(HttpMethod.POST, "/api/v1/resources", "/api/v1/resources/**")
+                    .requestMatchers(HttpMethod.POST, "/api/v1/rooms", "/api/v1/rooms/**")
                         .hasRole("ADMIN")
-                    .requestMatchers(HttpMethod.PUT, "/api/v1/resources", "/api/v1/resources/**")
+                    .requestMatchers(HttpMethod.PUT, "/api/v1/rooms", "/api/v1/rooms/**")
                         .hasRole("ADMIN")
-                    .requestMatchers(HttpMethod.DELETE, "/api/v1/resources", "/api/v1/resources/**")
+                    .requestMatchers(HttpMethod.DELETE, "/api/v1/rooms", "/api/v1/rooms/**")
                         .hasRole("ADMIN")
                     // Operational endpoints: visible to authenticated users.
                     .requestMatchers("/api/v1/app-info", "/api/v1/diagnostics", "/api/v1/support-bundle").authenticated()

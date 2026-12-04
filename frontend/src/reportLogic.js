@@ -6,11 +6,11 @@ export function selectBookingsForReport(bookings, mode, startDate, endDate) {
   const end = normalizeIsoDate(endDate);
   if (!start || !end || start > end) return [];
 
-  const resourceIds = new Set(mode.resources.map(({ id }) => id));
+  const roomIds = new Set(mode.resources.map(({ id }) => id));
   return bookings
     .filter((booking) => {
       const arrival = europeanToIsoDate(booking.startDate);
-      return arrival && resourceIds.has(booking.resourceId) && arrival >= start && arrival <= end;
+      return arrival && roomIds.has(booking.roomId) && arrival >= start && arrival <= end;
     })
     .sort((left, right) => (
       europeanToIsoDate(left.startDate).localeCompare(europeanToIsoDate(right.startDate)) ||
@@ -23,7 +23,7 @@ export function summarizeBookings(bookings, mode) {
   const cancelledBookings = bookings.filter((booking) => booking.status === 'cancelled');
 
   const resources = mode.resources.map(({ id, text }) => {
-    const resourceBookings = bookableBookings.filter((booking) => booking.resourceId === id);
+    const resourceBookings = bookableBookings.filter((booking) => booking.roomId === id);
     return {
       id,
       name: text,

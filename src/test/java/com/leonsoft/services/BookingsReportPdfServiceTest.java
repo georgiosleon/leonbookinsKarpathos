@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.leonsoft.models.Booking;
-import com.leonsoft.models.BookingResource;
+import com.leonsoft.models.Room;
 import com.leonsoft.models.User;
 import com.leonsoft.repositories.BookingRepository;
 import com.leonsoft.repositories.UserRepository;
@@ -39,7 +39,7 @@ class BookingsReportPdfServiceTest {
     private BookingRepository bookingRepository;
 
     @Mock
-    private BookingResourceService resourceService;
+    private RoomService resourceService;
 
     @Mock
     private UserRepository userRepository;
@@ -66,7 +66,7 @@ class BookingsReportPdfServiceTest {
     void exportsOnlyTheSelectedModeAndArrivalDateRange() throws Exception {
         Booking roomBooking = booking("APT2", "Room Guest");
         when(resourceService.getAll()).thenReturn(List.of(
-              new BookingResource("APT2", "rooms", "APT 2")));
+              new Room("APT2", "rooms", "APT 2")));
         when(resourceService.namesById()).thenReturn(Map.of("APT2", "APT 2"));
         when(bookingRepository.findAllByOrderByStartDateAsc()).thenReturn(List.of(roomBooking));
 
@@ -108,13 +108,13 @@ class BookingsReportPdfServiceTest {
         verify(bookingRepository, never()).findAllByOrderByStartDateAsc();
     }
 
-    private static Booking booking(String resourceId, String name) {
+    private static Booking booking(String roomId, String name) {
         Booking booking = new Booking();
         booking.setId(name);
         booking.setStartDate(java.time.LocalDate.parse("2026-06-12"));
         booking.setEndDate(java.time.LocalDate.parse("2026-06-15"));
         booking.setStatus(com.leonsoft.models.BookingStatus.ACTIVE);
-        booking.setResourceId(resourceId);
+        booking.setRoomId(roomId);
         booking.setName(name);
         booking.setAgency("abnb");
         booking.setNumOfGuests(2);

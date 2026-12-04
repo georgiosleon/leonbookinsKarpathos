@@ -11,11 +11,11 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "booking_resources")
+@Table(name = "rooms")
 @Getter
 @Setter
 @NoArgsConstructor
-public class BookingResource {
+public class Room {
 
     @Id
     @Column(name = "id")
@@ -37,7 +37,7 @@ public class BookingResource {
     @Column(name = "notes")
     private String notes;
 
-    public BookingResource(String id, String type, String name) {
+    public Room(String id, String type, String name) {
         this.id = id;
         this.type = type;
         this.name = name;

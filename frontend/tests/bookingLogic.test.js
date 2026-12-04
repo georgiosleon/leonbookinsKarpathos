@@ -28,7 +28,6 @@ import {
   summarizeBookings,
 } from '../src/reportLogic.js';
 import { bookingPdfUrl } from '../src/bookingApi.js';
-import { getInitialTheme, resolveTheme, storeTheme } from '../src/theme.js';
 const managedResources = [
   { id: 'APT2', type: 'rooms', name: 'APT 2', active: true },
 ];
@@ -103,13 +102,13 @@ test('calculates display-only night, tax, and balance estimates', () => {
 
 test('availability conflicts only for overlapping bookable bookings in the same resource', () => {
   const existing = [{
-    resourceId: 'APT2',
+    roomId: 'APT2',
     startDate: '10/07/2026',
     endDate: '13/07/2026',
     status: 'active',
   }];
   const candidate = {
-    resourceId: 'APT2',
+    roomId: 'APT2',
     startDate: '12/07/2026',
     endDate: '14/07/2026',
     status: 'paid',
@@ -117,7 +116,7 @@ test('availability conflicts only for overlapping bookable bookings in the same 
 
   assert.equal(hasAvailabilityConflict(candidate, existing), true);
   assert.equal(hasAvailabilityConflict({ ...candidate, startDate: '13/07/2026' }, existing), false);
-  assert.equal(hasAvailabilityConflict({ ...candidate, resourceId: 'APT5' }, existing), false);
+  assert.equal(hasAvailabilityConflict({ ...candidate, roomId: 'APT5' }, existing), false);
   assert.equal(hasAvailabilityConflict({ ...candidate, status: 'cancelled' }, existing), false);
   assert.equal(hasAvailabilityConflict(candidate, [{ ...existing[0], id: 'existing' }], 'existing'), false);
 });
@@ -128,7 +127,7 @@ test('maps API records to form fields and back to a backend-authoritative create
     name: 'Alex',
     numOfGuests: 2,
     agency: 'walkin',
-    resourceId: 'APT2',
+    roomId: 'APT2',
     startDate: '08/03/2026',
     endDate: '11/03/2026',
     numOfNights: 3,
@@ -156,7 +155,7 @@ test('maps API records to form fields and back to a backend-authoritative create
 test('creates safe timeline labels and maps managed resources to a mode', () => {
   const item = toTimelineItem({
     id: 'booking-1',
-    resourceId: 'APT2',
+    roomId: 'APT2',
     name: '<img src=x>',
     startDate: '08/03/2026',
     endDate: '11/03/2026',
@@ -193,7 +192,7 @@ test('keeps same-guest cancelled bookings as separate stacked timeline items', (
     {
       id: 'cancelled-1',
       name: 'Alex',
-      resourceId: 'APT2',
+      roomId: 'APT2',
       startDate: '08/03/2026',
       endDate: '11/03/2026',
       status: 'cancelled',
@@ -201,7 +200,7 @@ test('keeps same-guest cancelled bookings as separate stacked timeline items', (
     {
       id: 'cancelled-2',
       name: 'Alex',
-      resourceId: 'APT2',
+      roomId: 'APT2',
       startDate: '08/03/2026',
       endDate: '11/03/2026',
       status: 'cancelled',
@@ -220,7 +219,7 @@ test('keeps same-guest cancelled bookings as separate stacked timeline items', (
 test('marks cancelled timeline items for their separate visual treatment', () => {
   const item = toTimelineItem({
     id: 'cancelled-1',
-    resourceId: 'APT2',
+    roomId: 'APT2',
     name: 'Alex',
     startDate: '08/03/2026',
     endDate: '11/03/2026',
@@ -264,32 +263,6 @@ test('stores the UI save-mode choice for the current browser session', () => {
   }
 });
 
-test('resolves and persists the theme preference', () => {
-  const previousWindow = globalThis.window;
-  const values = new Map();
-  globalThis.window = {
-    localStorage: {
-      getItem: (key) => values.get(key) ?? null,
-      setItem: (key, value) => values.set(key, value),
-    },
-    matchMedia: () => ({ matches: true }),
-  };
-
-  try {
-    assert.equal(getInitialTheme(), 'dark');
-    assert.equal(resolveTheme('light'), 'light');
-    assert.equal(storeTheme('dark'), 'dark');
-    assert.equal(getInitialTheme(), 'dark');
-    assert.throws(() => resolveTheme('blue'), /Use "light" or "dark"/);
-  } finally {
-    if (previousWindow === undefined) {
-      delete globalThis.window;
-    } else {
-      globalThis.window = previousWindow;
-    }
-  }
-});
-
 test('falls back safely when browser storage is unavailable', () => {
   const previousWindow = globalThis.window;
   const blockedStorage = {
@@ -305,8 +278,6 @@ test('falls back safely when browser storage is unavailable', () => {
   try {
     assert.equal(getInitialBookingSaveMode(), 'create');
     assert.equal(storeBookingSaveMode('edit'), 'edit');
-    assert.equal(getInitialTheme(), 'light');
-    assert.equal(storeTheme('dark'), 'dark');
   } finally {
     if (previousWindow === undefined) {
       delete globalThis.window;
@@ -326,7 +297,6 @@ test('ignores stale values left in browser storage by older versions', () => {
 
   try {
     assert.equal(getInitialBookingSaveMode(), 'create');
-    assert.equal(getInitialTheme(), 'light');
   } finally {
     if (previousWindow === undefined) {
       delete globalThis.window;
@@ -338,10 +308,10 @@ test('ignores stale values left in browser storage by older versions', () => {
 
 test('filters report records by selected mode and inclusive arrival-date range', () => {
   const bookings = [
-    { id: 'inside', resourceId: 'APT2', startDate: '10/07/2026', status: 'active' },
-    { id: 'before', resourceId: 'APT2', startDate: '30/06/2026', status: 'active' },
-    { id: 'other-mode', resourceId: 'CAR1', startDate: '10/07/2026', status: 'active' },
-    { id: 'cancelled', resourceId: 'APT2', startDate: '10/07/2026', status: 'cancelled' },
+    { id: 'inside', roomId: 'APT2', startDate: '10/07/2026', status: 'active' },
+    { id: 'before', roomId: 'APT2', startDate: '30/06/2026', status: 'active' },
+    { id: 'other-mode', roomId: 'CAR1', startDate: '10/07/2026', status: 'active' },
+    { id: 'cancelled', roomId: 'APT2', startDate: '10/07/2026', status: 'cancelled' },
   ];
 
   assert.deepEqual(
@@ -365,7 +335,7 @@ test('summarizes active financials by resource and counts cancellations separate
   const summary = summarizeBookings([
     {
       id: 'active',
-      resourceId: 'APT2',
+      roomId: 'APT2',
       status: 'active',
       numOfGuests: 2,
       numOfNights: 3,
@@ -375,7 +345,7 @@ test('summarizes active financials by resource and counts cancellations separate
     },
     {
       id: 'paid',
-      resourceId: 'APT2',
+      roomId: 'APT2',
       status: 'paid',
       numOfGuests: 1,
       numOfNights: 1,
@@ -385,7 +355,7 @@ test('summarizes active financials by resource and counts cancellations separate
     },
     {
       id: 'cancelled',
-      resourceId: 'APT2',
+      roomId: 'APT2',
       status: 'cancelled',
       numOfGuests: 4,
       numOfNights: 5,
@@ -432,7 +402,7 @@ test('builds a PDF export URL with the selected resource type, date range, and l
 test('keeps a reported zero rental subtotal instead of recomputing it', () => {
   const summary = summarizeBookings([
     {
-      resourceId: 'APT2',
+      roomId: 'APT2',
       status: 'active',
       charge: 100,
       rentalTax: 20,

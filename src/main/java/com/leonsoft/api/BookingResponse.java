@@ -18,8 +18,8 @@ public record BookingResponse(
         java.math.BigDecimal rentalSubTotal,
         String name,
         String agency,
-        String resourceId,
-        String resourceName,
+        String roomId,
+        String roomName,
         Integer numOfGuests,
         String country,
         String voucher,
@@ -35,11 +35,11 @@ public record BookingResponse(
         LocalDateTime requestDateTime) {
 
     public static BookingResponse from(Booking booking) {
-        return from(booking, booking.getResourceName());
+        return from(booking, booking.getRoomName());
     }
 
-    public static BookingResponse from(Booking booking, String resourceName) {
-        String resolvedResourceName = resourceName == null || resourceName.isBlank() ? booking.getResourceId() : resourceName;
+    public static BookingResponse from(Booking booking, String roomName) {
+        String resolvedRoomName = roomName == null || roomName.isBlank() ? booking.getRoomId() : roomName;
         return new BookingResponse(
                 booking.getId(),
                 formatDate(booking.getStartDate()),
@@ -53,8 +53,8 @@ public record BookingResponse(
                 BookingsUtils.rentalSubTotal(booking.getCharge(), booking.getRentalTax()),
                 booking.getName(),
                 booking.getAgency(),
-                booking.getResourceId(),
-                resolvedResourceName,
+                booking.getRoomId(),
+                resolvedRoomName,
                 booking.getNumOfGuests(),
                 booking.getCountry(),
                 booking.getVoucher(),

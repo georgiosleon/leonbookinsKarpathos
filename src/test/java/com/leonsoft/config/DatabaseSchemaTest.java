@@ -32,7 +32,7 @@ class DatabaseSchemaTest {
         Path database = temporaryDirectory.resolve("schema-test.db");
         try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + database.toAbsolutePath())) {
             assertTrue(tableExists(connection, "bookings"));
-            assertTrue(tableExists(connection, "booking_resources"));
+            assertTrue(tableExists(connection, "rooms"));
             assertTrue(tableExists(connection, "users"));
             assertFalse(tableExists(connection, "audit_log"));
         }

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { LanguageSelector } from './LanguageSelector.jsx';
-import { ThemeToggle } from './ThemeToggle.jsx';
 import { AppSupportActions } from './AppSupportActions.jsx';
 import { useLanguage } from '../i18n.jsx';
 
@@ -36,8 +35,6 @@ export function AppHeader({
   isAdmin = false,
   canAccessReports = isAdmin,
   signedInLabel = '',
-  theme,
-  onToggleTheme,
   onLogout,
   extraControls = null,
   currentDate = null,
@@ -70,7 +67,6 @@ export function AppHeader({
         </div>
         <div className="app-header-top-meta">
           {extraControls}
-          <ThemeToggle theme={theme} onToggle={onToggleTheme} />
           <LanguageSelector />
           <button type="button" className="button button-muted" onClick={onLogout}>
             <span aria-hidden="true">🚪 </span>{t('Sign out')}

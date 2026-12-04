@@ -7,10 +7,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.leonsoft.api.BookingResourceRequest;
-import com.leonsoft.api.BookingResourceUpdateRequest;
-import com.leonsoft.models.BookingResource;
-import com.leonsoft.repositories.BookingResourceRepository;
+import com.leonsoft.api.RoomRequest;
+import com.leonsoft.api.RoomUpdateRequest;
+import com.leonsoft.models.Room;
+import com.leonsoft.repositories.RoomRepository;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,27 +21,27 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
-class BookingResourceServiceTest {
+class RoomServiceTest {
 
     @Mock
-    private BookingResourceRepository resourceRepository;
+    private RoomRepository resourceRepository;
 
     @InjectMocks
-    private BookingResourceService resourceService;
+    private RoomService resourceService;
 
     @Test
     void createsNamedResourceWithGeneratedId() {
-        BookingResourceRequest request = new BookingResourceRequest("rooms", "  Suite 1  ", new java.math.BigDecimal("2.50"), "note");
-        when(resourceRepository.save(any(BookingResource.class)))
+        RoomRequest request = new RoomRequest("rooms", "  Suite 1  ", new java.math.BigDecimal("2.50"), "note");
+        when(resourceRepository.save(any(Room.class)))
               .thenAnswer(invocation -> invocation.getArgument(0));
 
-        BookingResource result = resourceService.create(request);
+        Room result = resourceService.create(request);
 
         assertEquals("rooms", result.getType());
         assertEquals("Suite 1", result.getName());
         assertEquals(new java.math.BigDecimal("2.50"), result.getRentalTaxPerNight());
         assertNotNull(result.getId());
-        verify(resourceRepository).save(any(BookingResource.class));
+        verify(resourceRepository).save(any(Room.class));
     }
 
     @Test
@@ -50,33 +50,33 @@ class BookingResourceServiceTest {
 
         ResponseStatusException exception = assertThrows(
               ResponseStatusException.class,
-              () -> resourceService.create(new BookingResourceRequest("rooms", "Room 1", java.math.BigDecimal.ZERO, null)));
+              () -> resourceService.create(new RoomRequest("rooms", "Room 1", java.math.BigDecimal.ZERO, null)));
 
         assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
     }
 
     @Test
     void requireExistingReturnsInactiveResource() {
-        BookingResource inactive = new BookingResource("inactive", "rooms", "APT 1");
+        Room inactive = new Room("inactive", "rooms", "APT 1");
         inactive.setActive(false);
         when(resourceRepository.findById("inactive")).thenReturn(Optional.of(inactive));
 
-        BookingResource result = resourceService.requireExisting("inactive");
+        Room result = resourceService.requireExisting("inactive");
 
         assertEquals("inactive", result.getId());
         assertEquals(false, result.isActive());
     }
 
     @Test
-    void updatesResourceNameTaxAndActive() {
-        BookingResource resource = new BookingResource("r1", "rooms", "APT 1");
+    void updatesRoomNameTaxAndActive() {
+        Room resource = new Room("r1", "rooms", "APT 1");
         resource.setRentalTaxPerNight(new java.math.BigDecimal("1.00"));
         when(resourceRepository.findById("r1")).thenReturn(Optional.of(resource));
         when(resourceRepository.existsByTypeAndNameIgnoreCaseAndIdNot("rooms", "APT 2", "r1")).thenReturn(false);
-        when(resourceRepository.save(any(BookingResource.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(resourceRepository.save(any(Room.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        BookingResource updated = resourceService.update("r1",
-                new BookingResourceUpdateRequest("  APT 2  ", new java.math.BigDecimal("2.50"), false, "note"));
+        Room updated = resourceService.update("r1",
+                new RoomUpdateRequest("  APT 2  ", new java.math.BigDecimal("2.50"), false, "note"));
 
         assertEquals("APT 2", updated.getName());
         assertEquals(new java.math.BigDecimal("2.50"), updated.getRentalTaxPerNight());
@@ -85,12 +85,12 @@ class BookingResourceServiceTest {
 
     @Test
     void rejectsDuplicateNameOnUpdate() {
-        BookingResource resource = new BookingResource("r1", "rooms", "APT 1");
+        Room resource = new Room("r1", "rooms", "APT 1");
         when(resourceRepository.findById("r1")).thenReturn(Optional.of(resource));
         when(resourceRepository.existsByTypeAndNameIgnoreCaseAndIdNot("rooms", "APT 2", "r1")).thenReturn(true);
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> resourceService.update("r1", new BookingResourceUpdateRequest("APT 2", java.math.BigDecimal.ZERO, true, null)));
+                () -> resourceService.update("r1", new RoomUpdateRequest("APT 2", java.math.BigDecimal.ZERO, true, null)));
 
         assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
     }

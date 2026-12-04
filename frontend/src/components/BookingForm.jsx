@@ -36,7 +36,7 @@ export function BookingForm({
   const nights = nightsBetween(form.startDate, form.endDate);
   const { locale, t } = useLanguage();
   const readOnly = !canManage;
-  const selectedResource = mode.resources.find((resource) => resource.id === form.resourceId);
+  const selectedResource = mode.resources.find((resource) => resource.id === form.roomId);
   const rentalTaxEstimate = estimateRentalTax(form.startDate, form.endDate, selectedResource);
 
   function update(name, value) {
@@ -120,9 +120,9 @@ export function BookingForm({
 
             <label className="field">
               <span>{t(mode.resourceLabel)} *</span>
-              <select required value={form.resourceId} onChange={(event) => update('resourceId', event.target.value)}>
+              <select required value={form.roomId} onChange={(event) => update('roomId', event.target.value)}>
                 <option value="">{t('Select')}</option>
-                {mode.resources.filter(({ id, active = true }) => active || id === form.resourceId).map(({ id, text, active = true }) => (
+                {mode.resources.filter(({ id, active = true }) => active || id === form.roomId).map(({ id, text, active = true }) => (
                   <option value={id} key={id}>{text}{!active ? ` (${t('Inactive')})` : ''}</option>
                 ))}
               </select>

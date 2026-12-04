@@ -1,9 +1,9 @@
 package com.leonsoft.services;
 
-import com.leonsoft.api.BookingResourceRequest;
-import com.leonsoft.api.BookingResourceUpdateRequest;
-import com.leonsoft.models.BookingResource;
-import com.leonsoft.repositories.BookingResourceRepository;
+import com.leonsoft.api.RoomRequest;
+import com.leonsoft.api.RoomUpdateRequest;
+import com.leonsoft.models.Room;
+import com.leonsoft.repositories.RoomRepository;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -14,33 +14,33 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
-public class BookingResourceService {
+public class RoomService {
 
-    private final BookingResourceRepository resourceRepository;
-    public BookingResourceService(BookingResourceRepository resourceRepository) {
+    private final RoomRepository resourceRepository;
+    public RoomService(RoomRepository resourceRepository) {
         this.resourceRepository = resourceRepository;
     }
 
-    public List<BookingResource> getAll() {
+    public List<Room> getAll() {
         return resourceRepository.findAllByOrderByTypeAscNameAsc();
     }
 
-    public BookingResource create(BookingResourceRequest request) {
+    public Room create(RoomRequest request) {
         String resolvedType = (request.type() == null || request.type().isBlank())
-                ? com.leonsoft.models.BookingResourceType.ROOMS : request.type().trim();
-        if (!com.leonsoft.models.BookingResourceType.isSupported(resolvedType)) {
+                ? com.leonsoft.models.RoomType.ROOMS : request.type().trim();
+        if (!com.leonsoft.models.RoomType.isSupported(resolvedType)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported resource type.");
         }
         String name = request.name().trim();
         if (resourceRepository.existsByTypeAndNameIgnoreCase(resolvedType, name)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A resource with this name already exists.");
         }
-        BookingResource saved = resourceRepository.save(request.toResource(UUID.randomUUID().toString()));
+        Room saved = resourceRepository.save(request.toResource(UUID.randomUUID().toString()));
         return saved;
     }
 
-    public BookingResource update(String id, BookingResourceUpdateRequest request) {
-        BookingResource resource = resourceRepository.findById(id)
+    public Room update(String id, RoomUpdateRequest request) {
+        Room resource = resourceRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Resource not found."));
         String name = request.name().trim();
         if (name.isBlank()) {
@@ -52,12 +52,12 @@ public class BookingResourceService {
         resource.setName(name);
         resource.setRentalTaxPerNight(request.rentalTaxPerNight() == null ? BigDecimal.ZERO : request.rentalTaxPerNight());
         resource.setActive(Boolean.TRUE.equals(request.active()));
-        resource.setNotes(BookingResourceRequest.normalizeNotes(request.notes()));
-        BookingResource saved = resourceRepository.save(resource);
+        resource.setNotes(RoomRequest.normalizeNotes(request.notes()));
+        Room saved = resourceRepository.save(resource);
         return saved;
     }
 
-    public BookingResource requireExisting(String id) {
+    public Room requireExisting(String id) {
         return resourceRepository.findById(id)
               .orElseThrow(() -> new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "The selected resource is not available."));
@@ -65,6 +65,6 @@ public class BookingResourceService {
 
     public Map<String, String> namesById() {
         return resourceRepository.findAllByOrderByTypeAscNameAsc().stream()
-              .collect(Collectors.toMap(BookingResource::getId, BookingResource::getName));
+              .collect(Collectors.toMap(Room::getId, Room::getName));
     }
 }

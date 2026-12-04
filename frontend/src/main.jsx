@@ -1,12 +1,11 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BookingPage } from './components/BookingPage.jsx';
-import { getInitialTheme } from './theme.js';
 import { LanguageProvider, useLanguage } from './i18n.jsx';
 import { useCurrentUser } from './useCurrentUser.js';
 
 const ReportsPage = lazy(() => import('./components/ReportsPage.jsx').then((m) => ({ default: m.ReportsPage })));
-const ResourcesPage = lazy(() => import('./components/ResourcesPage.jsx').then((m) => ({ default: m.ResourcesPage })));
+const RoomsPage = lazy(() => import('./components/RoomsPage.jsx').then((m) => ({ default: m.RoomsPage })));
 const UserManagement = lazy(() => import('./components/admin/UserManagement.jsx').then((m) => ({ default: m.UserManagement })));
 
 const rootElement = document.getElementById('root');
@@ -31,7 +30,7 @@ function pageFromLocation() {
 
 function resolveApp(page) {
   if (page === 'reports') return ReportsPage;
-  if (page === 'resources') return ResourcesPage;
+  if (page === 'resources') return RoomsPage;
   if (page === 'users') return UserManagement;
   return BookingPage;
 }
@@ -112,7 +111,6 @@ function AppRouter() {
   );
 }
 
-document.documentElement.dataset.theme = getInitialTheme();
 
 createRoot(rootElement).render(
   <React.StrictMode>

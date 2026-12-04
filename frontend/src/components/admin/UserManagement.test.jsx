@@ -25,12 +25,8 @@ vi.mock('../../i18n.jsx', () => ({
   useLanguage: () => ({ language: 'en', t: (key, values) => key.replace(/\{(\w+)\}/g, (_, k) => values?.[k] ?? '') }),
 }));
 
-vi.mock('../../useTheme.js', () => ({
-  useTheme: () => ({ theme: 'light', toggleTheme: vi.fn() }),
-}));
 
 vi.mock('../LanguageSelector.jsx', () => ({ LanguageSelector: () => <div /> }));
-vi.mock('../ThemeToggle.jsx', () => ({ ThemeToggle: () => <button type="button">theme</button> }));
 vi.mock('../AppSupportActions.jsx', () => ({ AppSupportActions: () => <div /> }));
 vi.mock('../FeedbackDialog.jsx', () => ({ FeedbackDialog: ({ message }) => (message ? <div role="dialog">{message}</div> : null) }));
 

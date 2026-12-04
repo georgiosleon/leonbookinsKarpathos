@@ -20,7 +20,7 @@ public record BookingRequest(
       @NotBlank String name,
       @NotNull @Positive Integer numOfGuests,
       @NotBlank String agency,
-      @NotBlank String resourceId,
+      @NotBlank String roomId,
       String country,
       @NotBlank String startDate,
       @NotBlank String endDate,
@@ -64,7 +64,7 @@ public record BookingRequest(
         booking.setName(name);
         booking.setNumOfGuests(numOfGuests);
         booking.setAgency(agency);
-        booking.setResourceId(resourceId);
+        booking.setRoomId(roomId);
         booking.setCountry(country);
         booking.setStartDate(startDate == null ? null : com.leonsoft.services.BookingsUtils.parseEuroDate(startDate));
         booking.setEndDate(endDate == null ? null : com.leonsoft.services.BookingsUtils.parseEuroDate(endDate));

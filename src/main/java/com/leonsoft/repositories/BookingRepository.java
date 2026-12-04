@@ -10,6 +10,6 @@ public interface BookingRepository extends CrudRepository<Booking, String> {
 
     List<Booking> findAllByOrderByStartDateAsc();
 
-    List<Booking> findByResourceIdAndStatusIn(String room, Collection<BookingStatus> statuses);
+    List<Booking> findByRoomIdAndStatusIn(String room, Collection<BookingStatus> statuses);
 
 }

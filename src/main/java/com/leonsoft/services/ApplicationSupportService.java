@@ -67,7 +67,7 @@ public class ApplicationSupportService {
               .append("Server port: ").append(singleLine(environment.getProperty("server.port", "8080"))).append('\n')
               .append("Database: SQLite (database path omitted)\n")
               ;
-        for (String type : com.leonsoft.models.BookingResourceType.all()) {
+        for (String type : com.leonsoft.models.RoomType.all()) {
             report.append(type).append(" overlap prevention: ")
                   .append(singleLine(environment.getProperty("booking.availability." + type + ".prevent-overlap", "true")))
                   .append('\n');

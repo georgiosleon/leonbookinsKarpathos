@@ -1,7 +1,7 @@
 package com.leonsoft.services;
 
 import com.leonsoft.models.BookingStatus;
-import com.leonsoft.models.BookingResource;
+import com.leonsoft.models.Room;
 import com.lowagie.text.Document;
 import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
@@ -33,7 +33,7 @@ public class BookingsPDFExporter {
             "guests", "nights", "rentalTaxPerNight", "charge", "received", "rentalTax", "rentalSubTotal", "balance");
 
     private final List<BookingReportView> bookings;
-    private final List<BookingResource> resources;
+    private final List<Room> resources;
     private final String resourceType;
     private final LocalDate startDate;
     private final LocalDate endDate;
@@ -44,7 +44,7 @@ public class BookingsPDFExporter {
 
     public BookingsPDFExporter(
           List<BookingReportView> bookings,
-          List<BookingResource> resources,
+          List<Room> resources,
           String resourceType,
           LocalDate startDate,
           LocalDate endDate,
@@ -118,10 +118,10 @@ public class BookingsPDFExporter {
               text(resourceType), text("bookings"), text("guests"), text("nights"),
               text("charge"), text("received"), text("rentalTax"), text("rentalSubTotal"), text("balance")));
 
-        for (BookingResource resource : resources) {
+        for (Room resource : resources) {
             List<BookingReportView> rows = bookings.stream()
                   .filter(this::isBookable)
-                  .filter(booking -> resource.getId().equals(booking.resourceId()))
+                  .filter(booking -> resource.getId().equals(booking.roomId()))
                   .toList();
             addCell(table, resource.getName(), reportFont(8), Element.ALIGN_LEFT);
             addCell(table, String.valueOf(rows.size()), reportFont(8), Element.ALIGN_RIGHT);
@@ -164,7 +164,7 @@ public class BookingsPDFExporter {
                 addCell(table, status(booking.status()), font, Element.ALIGN_LEFT);
                 addCell(table, formatBookingDate(booking.startDate()), font, Element.ALIGN_LEFT);
                 addCell(table, formatBookingDate(booking.endDate()), font, Element.ALIGN_LEFT);
-                addCell(table, booking.resourceName(), font, Element.ALIGN_LEFT);
+                addCell(table, booking.roomName(), font, Element.ALIGN_LEFT);
                 addCell(table, booking.name(), font, Element.ALIGN_LEFT);
                 addCell(table, agency(booking.agency()), font, Element.ALIGN_LEFT);
                 addCell(table, String.valueOf(Objects.requireNonNullElse(booking.numOfGuests(), 0)),

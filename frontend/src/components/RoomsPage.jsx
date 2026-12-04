@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { createResource, fetchResources, isAuthRedirectError, logout, updateResource } from '../bookingApi.js';
 import { useLanguage } from '../i18n.jsx';
-import { useTheme } from '../useTheme.js';
 import { FeedbackDialog } from './FeedbackDialog.jsx';
 import { AppHeader } from './AppHeader.jsx';
 import { useCurrentUser } from '../useCurrentUser.js';
 
-export function ResourcesPage({ allowedResourceTypes = ['rooms'] } = {}) {
+export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [resources, setResources] = useState([]);
   const [name, setName] = useState('');
   const [rentalTaxPerNight, setRentalTaxPerNight] = useState('0');
@@ -19,7 +18,6 @@ export function ResourcesPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [errorPopupOpen, setErrorPopupOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const { language, t } = useLanguage();
-  const { theme, toggleTheme } = useTheme();
   const { currentUser, loading: userLoading } = useCurrentUser();
   const isAdmin = currentUser?.role === 'ADMIN';
 
@@ -154,8 +152,6 @@ export function ResourcesPage({ allowedResourceTypes = ['rooms'] } = {}) {
           currentPage="resources"
           isAdmin={false}
           canAccessReports={false}
-          theme={theme}
-          onToggleTheme={toggleTheme}
           onLogout={handleLogout}
           allowedResourceTypes={allowedResourceTypes}
         />
@@ -171,8 +167,6 @@ export function ResourcesPage({ allowedResourceTypes = ['rooms'] } = {}) {
         currentPage="resources"
         isAdmin={isAdmin}
         canAccessReports={isAdmin}
-        theme={theme}
-        onToggleTheme={toggleTheme}
         onLogout={handleLogout}
         allowedResourceTypes={allowedResourceTypes}
       />

@@ -1,12 +1,12 @@
 package com.leonsoft.repositories;
 
-import com.leonsoft.models.BookingResource;
+import com.leonsoft.models.Room;
 import java.util.List;
 import org.springframework.data.repository.CrudRepository;
 
-public interface BookingResourceRepository extends CrudRepository<BookingResource, String> {
+public interface RoomRepository extends CrudRepository<Room, String> {
 
-    List<BookingResource> findAllByOrderByTypeAscNameAsc();
+    List<Room> findAllByOrderByTypeAscNameAsc();
 
     boolean existsByTypeAndNameIgnoreCase(String type, String name);
 

@@ -1,7 +1,7 @@
 package com.leonsoft.services;
 
 import com.leonsoft.models.Booking;
-import com.leonsoft.models.BookingResource;
+import com.leonsoft.models.Room;
 import com.leonsoft.repositories.BookingRepository;
 import com.lowagie.text.DocumentException;
 import jakarta.servlet.http.HttpServletResponse;
@@ -24,13 +24,13 @@ import org.springframework.web.server.ResponseStatusException;
 public class BookingReportService {
 
     private final BookingRepository bookingRepository;
-    private final BookingResourceService resourceService;
+    private final RoomService resourceService;
     private final CurrentUserProvider currentUserProvider;
     private final BookingPdfReportRenderer pdfReportRenderer;
 
     public BookingReportService(
             BookingRepository bookingRepository,
-            BookingResourceService resourceService,
+            RoomService resourceService,
             CurrentUserProvider currentUserProvider,
             BookingPdfReportRenderer pdfReportRenderer) {
         this.bookingRepository = bookingRepository;
@@ -47,7 +47,7 @@ public class BookingReportService {
             String resourceType,
             Locale locale) throws DocumentException, IOException {
 
-        if (!com.leonsoft.models.BookingResourceType.isSupported(resourceType)) {
+        if (!com.leonsoft.models.RoomType.isSupported(resourceType)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid report resource type.");
         }
 
@@ -59,22 +59,22 @@ public class BookingReportService {
 
         List<Booking> allBookings = getAllBookingsForReport();
 
-        List<BookingResource> resources = resourceService.getAll().stream()
+        List<Room> resources = resourceService.getAll().stream()
                 .filter(resource -> resourceType.equals(resource.getType()))
                 .toList();
-        Map<String, BookingResource> resourcesById = resources.stream()
-                .collect(Collectors.toMap(BookingResource::getId, resource -> resource));
+        Map<String, Room> resourcesById = resources.stream()
+                .collect(Collectors.toMap(Room::getId, resource -> resource));
 
         Map<String, String> namesById = resourceService.namesById();
         List<BookingReportView> bookings = allBookings.stream()
-                .filter(booking -> resourcesById.containsKey(booking.getResourceId()))
+                .filter(booking -> resourcesById.containsKey(booking.getRoomId()))
                 .filter(booking -> isArrivalWithinRange(booking, startDate, endDate))
                 .sorted(Comparator
                         .comparing(Booking::getStartDate)
                         .thenComparing(
                                 booking -> Objects.toString(booking.getName(), ""),
                                 Collator.getInstance(locale)))
-                .map(booking -> BookingReportView.from(booking, namesById.get(booking.getResourceId())))
+                .map(booking -> BookingReportView.from(booking, namesById.get(booking.getRoomId())))
                 .toList();
 
         pdfReportRenderer.export(bookings, resources, resourceType, startDate, endDate, locale, response);

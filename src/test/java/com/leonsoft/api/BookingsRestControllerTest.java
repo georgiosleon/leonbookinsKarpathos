@@ -58,7 +58,7 @@ class BookingsRestControllerTest {
                             "name": "Ada",
                             "numOfGuests": 2,
                             "agency": "agency",
-                            "resourceId": "room-1",
+                            "roomId": "room-1",
                             "startDate": "31/02/2026",
                             "endDate": "01/03/2026",
                             "status": "active"
@@ -85,7 +85,7 @@ class BookingsRestControllerTest {
     @Test
     void getAllReturnsBookingResponseWithEuropeanDates() throws Exception {
         Booking booking = booking("2026-06-20", "2026-06-23");
-        booking.setResourceName("APT 2");
+        booking.setRoomName("APT 2");
         org.mockito.Mockito.when(bookingsService.getAll()).thenReturn(List.of(booking));
 
         mockMvc.perform(get("/api/v1/booking/getAll"))
@@ -93,7 +93,7 @@ class BookingsRestControllerTest {
               .andExpect(jsonPath("$[0].id").value("booking-1"))
               .andExpect(jsonPath("$[0].startDate").value("20/06/2026"))
               .andExpect(jsonPath("$[0].endDate").value("23/06/2026"))
-              .andExpect(jsonPath("$[0].resourceName").value("APT 2"))
+              .andExpect(jsonPath("$[0].roomName").value("APT 2"))
               .andExpect(jsonPath("$[0].status").value("active"));
     }
 
@@ -109,7 +109,7 @@ class BookingsRestControllerTest {
                             "name": "Ada",
                             "numOfGuests": 2,
                             "agency": "agency",
-                            "resourceId": "room-1",
+                            "roomId": "room-1",
                             "startDate": "20/06/2026",
                             "endDate": "23/06/2026",
                             "status": "active"
@@ -119,7 +119,7 @@ class BookingsRestControllerTest {
               .andExpect(jsonPath("$.id").value("booking-1"))
               .andExpect(jsonPath("$.startDate").value("20/06/2026"))
               .andExpect(jsonPath("$.endDate").value("23/06/2026"))
-              .andExpect(jsonPath("$.resourceName").value("APT 2"));
+              .andExpect(jsonPath("$.roomName").value("APT 2"));
     }
 
     @Test
@@ -147,8 +147,8 @@ class BookingsRestControllerTest {
         booking.setId("booking-1");
         booking.setName("Ada");
         booking.setAgency("agency");
-        booking.setResourceId("room-1");
-        booking.setResourceName("APT 2");
+        booking.setRoomId("room-1");
+        booking.setRoomName("APT 2");
         booking.setStartDate(java.time.LocalDate.parse(startDate));
         booking.setEndDate(java.time.LocalDate.parse(endDate));
         booking.setNumOfGuests(2);

@@ -1,7 +1,7 @@
 package com.leonsoft.services;
 
 import com.leonsoft.models.Booking;
-import com.leonsoft.models.BookingResource;
+import com.leonsoft.models.Room;
 import com.leonsoft.models.BookingStatus;
 import com.leonsoft.models.User;
 import com.leonsoft.repositories.BookingRepository;
@@ -24,14 +24,14 @@ public class BookingsService {
     private static final Logger log = LoggerFactory.getLogger(BookingsService.class);
 
     private final BookingRepository bookingRepository;
-    private final BookingResourceService resourceService;
+    private final RoomService resourceService;
     private final BookingAvailabilityPolicy availabilityPolicy;
     private final BookingOverlapChecker overlapChecker;
     private final CurrentUserProvider currentUserProvider;
 
     public BookingsService(
             BookingRepository bookingRepository,
-            BookingResourceService resourceService,
+            RoomService resourceService,
             BookingAvailabilityPolicy availabilityPolicy,
             BookingOverlapChecker overlapChecker,
             CurrentUserProvider currentUserProvider) {
@@ -94,12 +94,12 @@ public class BookingsService {
 
     @Transactional
     private Booking saveWithNormalizedValues(Booking booking) {
-        BookingResource resource = resourceService.requireExisting(booking.getResourceId());
+        Room resource = resourceService.requireExisting(booking.getRoomId());
         if (!resource.isActive()) {
             boolean sameExistingResource = booking.getId() != null
                     && bookingRepository.findById(booking.getId())
-                        .map(Booking::getResourceId)
-                        .filter(booking.getResourceId()::equals)
+                        .map(Booking::getRoomId)
+                        .filter(booking.getRoomId()::equals)
                         .isPresent();
             if (!sameExistingResource) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected room is not available.");
@@ -133,7 +133,7 @@ public class BookingsService {
                 booking.getCharge(), booking.getReceived(), booking.getCommission(), booking.getRentalTax()));
 
         Booking saved = bookingRepository.save(booking);
-        saved.setResourceName(resource.getName());
+        saved.setRoomName(resource.getName());
         return saved;
     }
 
@@ -158,11 +158,11 @@ public class BookingsService {
         }
         // All authenticated roles can view all bookings; mutation permissions differ.
         List<Booking> bookings = bookingRepository.findAllByOrderByStartDateAsc();
-        Map<String, String> resourceNames = resourceService.namesById();
+        Map<String, String> roomNames = resourceService.namesById();
         for (Booking booking : bookings) {
-            String name = resourceNames.get(booking.getResourceId());
+            String name = roomNames.get(booking.getRoomId());
             if (name != null && !name.isBlank()) {
-                booking.setResourceName(name);
+                booking.setRoomName(name);
             }
         }
         return bookings;

@@ -1,6 +1,6 @@
 package com.leonsoft.services;
 
-import com.leonsoft.models.BookingResource;
+import com.leonsoft.models.Room;
 import com.lowagie.text.DocumentException;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -12,7 +12,7 @@ import java.util.Locale;
 public interface BookingPdfReportRenderer {
     void export(
             List<BookingReportView> bookings,
-            List<BookingResource> resources,
+            List<Room> resources,
             String resourceType,
             LocalDate startDate,
             LocalDate endDate,

@@ -59,7 +59,7 @@ export function hasAvailabilityConflict(candidate, bookings, ignoredBookingId = 
 
   return bookings.some((booking) => {
     if (booking.id === ignoredBookingId) return false;
-    if (booking.resourceId !== candidate.resourceId || !['active', 'paid'].includes(booking.status)) {
+    if (booking.roomId !== candidate.roomId || !['active', 'paid'].includes(booking.status)) {
       return false;
     }
 
@@ -74,7 +74,7 @@ export function toBookingPayload(form) {
     name: form.name.trim(),
     numOfGuests: Number(form.numOfGuests),
     agency: form.agency,
-    resourceId: form.resourceId,
+    roomId: form.roomId,
     country: form.country.trim(),
     startDate: isoToEuropeanDate(form.startDate),
     endDate: isoToEuropeanDate(form.endDate),
@@ -99,7 +99,7 @@ export function bookingToForm(booking) {
     name: booking.name ?? '',
     numOfGuests: booking.numOfGuests == null ? '' : String(booking.numOfGuests),
     agency: booking.agency ?? '',
-    resourceId: booking.resourceId ?? '',
+    roomId: booking.roomId ?? '',
     country: booking.country ?? '',
     startDate: europeanToIsoDate(booking.startDate),
     endDate: europeanToIsoDate(booking.endDate),
@@ -130,7 +130,7 @@ export function toTimelineItem(booking, mode) {
   return {
     id: booking.id,
     type: 'range',
-    group: booking.resourceId,
+    group: booking.roomId,
     start: localMidday(europeanToIsoDate(booking.startDate)),
     end: localMidday(europeanToIsoDate(booking.endDate)),
     content: `${mode.timelinePrefix}${nights} ${mode.timelineGuestLabel}${guestCount} ${safeName}`,

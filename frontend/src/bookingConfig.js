@@ -1,4 +1,4 @@
-import { roomResourceOrder } from './bookingResourceOrder.js';
+import { roomResourceOrder } from './roomOrder.js';
 
 const roomAgencies = [
   { id: 'abnb', text: 'AirBnB' },

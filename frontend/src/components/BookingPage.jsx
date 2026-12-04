@@ -25,7 +25,6 @@ import { BookingForm } from './BookingForm.jsx';
 import { BookingTimeline } from './BookingTimeline.jsx';
 import { FeedbackDialog } from './FeedbackDialog.jsx';
 import { AppHeader } from './AppHeader.jsx';
-import { useTheme } from '../useTheme.js';
 import { useLanguage } from '../i18n.jsx';
 import { useCurrentUser } from '../useCurrentUser.js';
 
@@ -53,7 +52,7 @@ function emptyForm() {
     name: '',
     numOfGuests: '',
     agency: '',
-    resourceId: '',
+    roomId: '',
     country: '',
     startDate: today,
     endDate: today,
@@ -92,7 +91,6 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [notice, setNotice] = useState('');
   const [saveMode, setSaveMode] = useState(getInitialBookingSaveMode);
   const [formVisible, setFormVisible] = useState(true);
-  const { theme, toggleTheme } = useTheme();
   const { language, locale, t } = useLanguage();
   const { currentUser } = useCurrentUser();
   const isAdmin = currentUser?.role === 'ADMIN';
@@ -161,7 +159,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     setNotice('');
 
     const payload = toBookingPayload(form);
-    if (!payload.name || !payload.resourceId || !payload.agency || !payload.numOfGuests) {
+    if (!payload.name || !payload.roomId || !payload.agency || !payload.numOfGuests) {
       showError(t('Complete the required name, guest, agency, and resource fields.'));
       return;
     }
@@ -271,8 +269,6 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
         isAdmin={isAdmin}
         canAccessReports={canSeeReports}
         signedInLabel={me ? t('Signed in as {username}', { username: `${me.username} (${t(me.role)})` }) : ''}
-        theme={theme}
-        onToggleTheme={toggleTheme}
         onLogout={handleLogout}
         allowedResourceTypes={allowedResourceTypes}
       />

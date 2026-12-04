@@ -52,7 +52,7 @@ class BookingRequestTest {
         assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("name")));
         assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("numOfGuests")));
         assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("agency")));
-        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("resourceId")));
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("roomId")));
         assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("email")));
         assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("charge")));
         assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("commission")));
@@ -70,7 +70,7 @@ class BookingRequestTest {
         var booking = request.toBooking();
 
         assertEquals("id-1", booking.getId());
-        assertEquals("room-1", booking.getResourceId());
+        assertEquals("room-1", booking.getRoomId());
         assertEquals(java.time.LocalDate.of(2026, 6, 20), booking.getStartDate());
         assertEquals(java.time.LocalDate.of(2026, 6, 22), booking.getEndDate());
         assertEquals(new BigDecimal("100.00"), booking.getCharge());

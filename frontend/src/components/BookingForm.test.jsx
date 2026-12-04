@@ -20,7 +20,7 @@ const mode = {
 const form = {
   startDate: '2026-12-12',
   endDate: '2026-12-15',
-  resourceId: 'APT2',
+  roomId: 'APT2',
   status: 'active',
   numOfGuests: '2',
   name: 'Test Guest',

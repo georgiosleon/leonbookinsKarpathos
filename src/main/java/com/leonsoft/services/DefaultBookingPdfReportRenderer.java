@@ -1,6 +1,6 @@
 package com.leonsoft.services;
 
-import com.leonsoft.models.BookingResource;
+import com.leonsoft.models.Room;
 import com.lowagie.text.DocumentException;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -15,7 +15,7 @@ public class DefaultBookingPdfReportRenderer implements BookingPdfReportRenderer
     @Override
     public void export(
             List<BookingReportView> bookings,
-            List<BookingResource> resources,
+            List<Room> resources,
             String resourceType,
             LocalDate startDate,
             LocalDate endDate,
