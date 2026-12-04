@@ -160,12 +160,9 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
         allowedResourceTypes={allowedResourceTypes}
       />
 
-      <section className="panel" aria-labelledby="report-filters-heading">
+      <section className="panel" aria-label={t('Report period')}>
         <div className="panel-heading">
-          <div>
-            <h2 id="report-filters-heading">{t('Report period')}</h2>
-            <p>{t('Bookings are included when their arrival date falls within the selected period.')}</p>
-          </div>
+          <div />
           <div className="report-actions">
             {pdfUrl && (
               <a className="button button-primary" href={pdfUrl}>

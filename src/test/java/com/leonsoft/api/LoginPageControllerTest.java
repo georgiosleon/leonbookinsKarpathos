@@ -21,12 +21,10 @@ class LoginPageControllerTest {
         assertTrue(Pattern.compile("<form\\b[^>]*\\baction=\"/login\"[^>]*>").matcher(page).find());
         assertTrue(page.contains("name=\"_csrf\" value=\"token&quot;&amp;value\""));
         assertTrue(page.contains("Invalid username or password."));
-        assertTrue(page.contains("Λανθασμένο όνομα χρήστη ή κωδικός πρόσβασης."));
-        assertTrue(page.contains("localStorage.setItem('booking-language', value)"));
-        assertTrue(page.contains("<option value=\"de\">Deutsch</option>"));
-        assertTrue(page.contains("<option value=\"nl\">Nederlands</option>"));
-        assertTrue(page.contains("<option value=\"da\">Dansk</option>"));
-        assertTrue(page.contains("<option value=\"fr\">Français</option>"));
-        assertTrue(page.contains("hasOwnProperty.call(copy, detected)"));
+        assertTrue(page.contains("You have signed out."));
+        assertTrue(page.contains("Sign in"));
+        assertTrue(!page.contains("id=\"language\""));
+        assertTrue(!page.contains("localStorage.getItem('booking-language')"));
+        assertTrue(!page.contains("Λανθασμένο όνομα χρήστη ή κωδικός πρόσβασης."));
     }
 }

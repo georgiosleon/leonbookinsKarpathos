@@ -96,68 +96,13 @@ public class LoginPageController {
                       <label><span data-message="password">Password</span>
                         <input name="password" type="password" autocomplete="current-password" required>
                       </label>
-                      <label><span data-message="language">Language</span>
-                        <select id="language" aria-label="Language">
-                          <option value="en">English</option>
-                          <option value="el">Ελληνικά</option>
-                          <option value="de">Deutsch</option>
-                          <option value="nl">Nederlands</option>
-                          <option value="da">Dansk</option>
-                          <option value="fr">Français</option>
-                        </select>
-                      </label>
                       <button type="submit" data-message="submit">Sign in</button>
                     </form>
                   </main>
                   <script>
-                    const copy = {
-                      en: { welcome: 'WELCOME', brand: 'Karpathos booking planner', title: 'Sign in',
-                        invalid: 'Invalid username or password.', signedOut: 'You have signed out.',
-                        username: 'Username', password: 'Password', language: 'Language', submit: 'Sign in',
-                        signedIn: 'Signed in as' },
-                      el: { welcome: 'ΚΑΛΩΣ ΗΡΘΑΤΕ', brand: 'Σύστημα κρατήσεων Καρπάθου', title: 'Σύνδεση',
-                        invalid: 'Λανθασμένο όνομα χρήστη ή κωδικός πρόσβασης.', signedOut: 'Έχετε αποσυνδεθεί.',
-                        username: 'Όνομα χρήστη', password: 'Κωδικός πρόσβασης', language: 'Γλώσσα', submit: 'Σύνδεση',
-                        signedIn: 'Συνδεδεμένος ως' },
-                      de: { welcome: 'WILLKOMMEN', brand: 'Karpathos Buchungsplaner', title: 'Anmelden',
-                        invalid: 'Ungültiger Benutzername oder ungültiges Passwort.', signedOut: 'Sie wurden abgemeldet.',
-                        username: 'Benutzername', password: 'Passwort', language: 'Sprache', submit: 'Anmelden',
-                        signedIn: 'Angemeldet als' },
-                      nl: { welcome: 'WELKOM', brand: 'Boekingsplanner Karpathos', title: 'Aanmelden',
-                        invalid: 'Ongeldige gebruikersnaam of wachtwoord.', signedOut: 'U bent afgemeld.',
-                        username: 'Gebruikersnaam', password: 'Wachtwoord', language: 'Taal', submit: 'Aanmelden',
-                        signedIn: 'Aangemeld als' },
-                      da: { welcome: 'VELKOMMEN', brand: 'Bookingplanlægger for Karpathos', title: 'Log ind',
-                        invalid: 'Ugyldigt brugernavn eller adgangskode.', signedOut: 'Du er logget ud.',
-                        username: 'Brugernavn', password: 'Adgangskode', language: 'Sprog', submit: 'Log ind',
-                        signedIn: 'Logget ind som' },
-                      fr: { welcome: 'BIENVENUE', brand: 'Gestion des réservations de Karpathos', title: 'Connexion',
-                        invalid: 'Nom d’utilisateur ou mot de passe invalide.', signedOut: 'Vous êtes déconnecté.',
-                        username: 'Nom d’utilisateur', password: 'Mot de passe', language: 'Langue', submit: 'Se connecter',
-                        signedIn: 'Connecté en tant que' }
-                    };
-                    const selector = document.getElementById('language');
-                    let language = 'en';
-                    try {
-                      const saved = localStorage.getItem('booking-language');
-                      const detected = navigator.language.toLowerCase().split('-')[0];
-                      language = Object.prototype.hasOwnProperty.call(copy, saved) ? saved
-                        : (Object.prototype.hasOwnProperty.call(copy, detected) ? detected : 'en');
-                    } catch {}
-                    function applyLanguage(value) {
-                      language = value;
-                      document.documentElement.lang = value;
-                      selector.value = value;
-                      document.querySelectorAll('[data-message]').forEach((element) => {
-                        element.textContent = copy[value][element.dataset.message];
-                      });
-                      const params = new URLSearchParams(location.search);
-                      document.getElementById('login-message').hidden = !params.has('error');
-                      document.getElementById('logout-message').hidden = !params.has('logout');
-                      try { localStorage.setItem('booking-language', value); } catch {}
-                    }
-                    selector.addEventListener('change', () => applyLanguage(selector.value));
-                    applyLanguage(language);
+                    const params = new URLSearchParams(location.search);
+                    document.getElementById('login-message').hidden = !params.has('error');
+                    document.getElementById('logout-message').hidden = !params.has('logout');
                     const signedIn = document.getElementById('signed-in');
                     if (signedIn && signedIn.dataset.user) {
                       signedIn.hidden = false;

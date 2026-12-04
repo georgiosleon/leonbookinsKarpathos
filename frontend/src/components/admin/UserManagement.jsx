@@ -141,14 +141,7 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
       {error && <p className="feedback feedback-error" role="alert">{error}</p>}
       {notice && <p className="feedback feedback-success" role="status">{notice}</p>}
 
-      <section className="panel" aria-labelledby="user-form-heading">
-        <div className="panel-heading">
-          <div>
-            <h2 id="user-form-heading">{isEditing ? t('Edit user') : t('Add user')}</h2>
-            <p>{t('Manage user accounts.')}</p>
-          </div>
-        </div>
-
+      <section className="panel" aria-label={isEditing ? t('Edit user') : t('Add user')}>
         <form className="form-grid" onSubmit={handleSubmit}>
           <label className="field">
             <span>{t('Username *')}</span>
@@ -216,10 +209,10 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
                       <td>{user.active ? t('Active') : t('Inactive')}</td>
                       <td>
                         <button type="button" className="button button-muted" onClick={() => openEdit(user)}>
-                          {t('Edit user')}
+                          {t('Edit')}
                         </button>
                         <button type="button" className="button button-muted" onClick={() => handleDelete(user)}>
-                          {t('Delete user')}
+                          {t('Delete')}
                         </button>
                       </td>
                     </tr>

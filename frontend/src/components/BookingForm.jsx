@@ -74,7 +74,7 @@ export function BookingForm({
             </label>
 
             <label className="field">
-              <span>{t('Agency / color *')}</span>
+              <span>{t('Agency *')}</span>
               <select required value={form.agency} onChange={(event) => update('agency', event.target.value)}>
                 <option value="">{t('Select')}</option>
                 {mode.agencies.map(({ id, text }) => (

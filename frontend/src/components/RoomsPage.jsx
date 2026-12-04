@@ -171,14 +171,7 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
         allowedResourceTypes={allowedResourceTypes}
       />
 
-      <section className="panel" aria-labelledby="resources-heading">
-        <div className="panel-heading">
-          <div>
-            <h2 id="resources-heading">{t('Resources')}</h2>
-            <p>{t('Add the resources that can be selected for bookings.')}</p>
-          </div>
-        </div>
-
+      <section className="panel" aria-label={t('Resources')}>
         {error && <p className="feedback feedback-error" role="alert">{error}</p>}
         {notice && <p className="feedback feedback-success" role="status">{notice}</p>}
 

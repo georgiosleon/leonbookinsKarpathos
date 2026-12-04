@@ -11,7 +11,7 @@ export const bookingModes = {
   rooms: {
     id: 'rooms',
     title: 'Resource Planner',
-    resourceLabel: 'Resource',
+    resourceLabel: 'Room',
     resources: [],
     agencies: roomAgencies,
     statuses: [

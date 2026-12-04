@@ -273,11 +273,9 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
         allowedResourceTypes={allowedResourceTypes}
       />
 
-      <section className="panel" aria-labelledby="booking-form-heading">
+      <section className="panel" aria-label={t('Booking details')}>
         <div className="panel-heading">
           <div>
-            <h2 id="booking-form-heading">{t('Booking details')}</h2>
-            <p>{t('Enter a new booking or select one on the timeline to review it.')}</p>
             <p className="booking-details-summary" aria-live="polite">
               {form.name.trim() && <span><strong>{t('Name')}:</strong> {form.name.trim()}</span>}
               {form.startDate && <span><strong>{t('From')}:</strong> {formatHeadingDate(form.startDate, locale)}</span>}
