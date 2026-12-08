@@ -405,5 +405,6 @@
   "Enter a room name.": "Enter a room name.",
   "Loading rooms…": "Loading rooms…",
   "Unavailable for these dates": "Unavailable for these dates",
-  "Selected room is not available for these dates.": "Selected room is not available for these dates."
+  "Selected room is not available for these dates.": "Selected room is not available for these dates.",
+  "Email *": "Email *"
 }

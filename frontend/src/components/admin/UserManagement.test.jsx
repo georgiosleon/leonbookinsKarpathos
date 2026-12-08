@@ -69,7 +69,7 @@ describe('UserManagement', () => {
 
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Username *'), 'alice');
-    await user.type(screen.getByLabelText('Email'), 'alice@test.com');
+    await user.type(screen.getByLabelText('Email *'), 'alice@test.com');
     await user.type(screen.getByLabelText('Password *'), 'password123');
     await user.click(screen.getByRole('button', { name: 'Add user' }));
 
@@ -83,5 +83,19 @@ describe('UserManagement', () => {
       });
     });
     expect(await screen.findByText('User added.')).toBeInTheDocument();
+  });
+
+  it('requires email before creating a user', async () => {
+    fetchUsers.mockResolvedValue([]);
+
+    render(<UserManagement />);
+    await screen.findByText('No users found.');
+
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Username *'), 'alice');
+    await user.type(screen.getByLabelText('Password *'), 'password123');
+    await user.click(screen.getByRole('button', { name: 'Add user' }));
+
+    expect(createUser).not.toHaveBeenCalled();
   });
 });

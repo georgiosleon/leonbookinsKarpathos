@@ -191,8 +191,8 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
             <input required value={form.username} onChange={updateForm('username')} />
           </label>
           <label className="field">
-            <span>{t('Email')}</span>
-            <input type="email" value={form.email} onChange={updateForm('email')} />
+            <span>{t('Email *')}</span>
+            <input required type="email" value={form.email} onChange={updateForm('email')} />
           </label>
           <label className="field">
             <span>{t('Role')}</span>

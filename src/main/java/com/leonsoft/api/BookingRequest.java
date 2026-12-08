@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -16,13 +17,13 @@ import java.time.format.ResolverStyle;
 import java.time.temporal.ChronoUnit;
 
 public record BookingRequest(
-      String id,
-      @NotBlank String name,
+      @Size(max = 40) String id,
+      @NotBlank @Size(max = 120) String name,
       @NotNull @Positive Integer numOfGuests,
-      @NotBlank String agency,
-      @NotBlank String roomId,
-      String customerTypeId,
-      String country,
+      @NotBlank @Size(max = 80) String agency,
+      @NotBlank @Size(max = 40) String roomId,
+      @Size(max = 40) String customerTypeId,
+      @Size(max = 80) String country,
       @NotBlank String startDate,
       @NotBlank String endDate,
       Integer numOfNights,
@@ -31,15 +32,15 @@ public record BookingRequest(
       @DecimalMin("0.0") BigDecimal received,
       BigDecimal balance,
       @NotBlank @Pattern(regexp = "active|paid|cancelled") String status,
-      String identification,
-      String afm,
-      @Email String email,
-      String tel,
-      String voucher,
-      String taxRefNumber,
-      String invoiceNumber,
-      String extraInfo,
-      String platformReservationId) {
+      @Size(max = 120) String identification,
+      @Size(max = 40) String afm,
+      @Email @Size(max = 254) String email,
+      @Size(max = 40) String tel,
+      @Size(max = 120) String voucher,
+      @Size(max = 120) String taxRefNumber,
+      @Size(max = 120) String invoiceNumber,
+      @Size(max = 2000) String extraInfo,
+      @Size(max = 120) String platformReservationId) {
 
     private static final DateTimeFormatter DATE_FORMAT =
           DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
