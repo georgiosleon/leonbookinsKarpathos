@@ -16,8 +16,7 @@ function buildNavItems(allowedResourceTypes) {
   return [
     ...typeItems,
     { key: 'reports', emoji: '📊', labelKey: 'Reports', href: (modeId) => `/?type=${modeId || allowedResourceTypes[0] || 'rooms'}&page=reports`, reportsAccess: true },
-    { key: 'resources', emoji: '🧰', labelKey: 'Manage resources', href: () => '/?page=resources', adminOnly: true },
-    { key: 'customer-types', emoji: '🏷️', labelKey: 'CustomerTypes', href: () => '/?page=customer-types', adminOnly: true },
+    { key: 'booking-options', emoji: '⚙️', labelKey: 'Options', href: () => '/?page=booking-options', adminOnly: true },
     { key: 'users', emoji: '👥', labelKey: 'Manage users', href: () => '/?page=users', adminOnly: true },
   ];
 }

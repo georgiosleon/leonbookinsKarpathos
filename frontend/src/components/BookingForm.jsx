@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { guestCounts } from '../bookingConfig.js';
+
 import countries from '../countries.json';
 import {
   estimateBalance,
@@ -106,9 +106,16 @@ export function BookingForm({
               <span>{t('Agency *')}</span>
               <select required value={form.agency} onChange={(event) => update('agency', event.target.value)}>
                 <option value="">{t('Select')}</option>
-                {mode.agencies.map(({ id, text }) => (
-                  <option value={id} key={id}>{t(text)}</option>
-                ))}
+                {(() => {
+                  const active = mode.agencies.filter((a) => a.active !== false);
+                  const selected = form.agency;
+                  const selectedMissing = selected && !active.some((a) => a.id === selected);
+                  const selectedItem = selectedMissing ? (mode.agencies.find((a) => a.id === selected) || { id: selected, text: selected }) : null;
+                  const options = selectedItem ? [selectedItem, ...active] : active;
+                  return options.map(({ id, text }) => (
+                    <option value={id} key={id}>{t(text)}</option>
+                  ));
+                })()}
               </select>
             </label>
 
@@ -187,9 +194,16 @@ export function BookingForm({
               <span>{t('Guests *')}</span>
               <select required value={form.numOfGuests} onChange={(event) => update('numOfGuests', event.target.value)}>
                 <option value="">{t('Select')}</option>
-                {guestCounts.map((count) => (
-                  <option value={count} key={count}>{count}</option>
-                ))}
+                {(() => {
+                  const opts = (mode.guestCounts || []).map((g) => (typeof g === 'number' ? { value: g, label: `${g}P`, active: true } : g));
+                  const active = opts.filter((g) => g.active !== false);
+                  const selected = form.numOfGuests === '' || form.numOfGuests == null ? null : Number(form.numOfGuests);
+                  const selectedMissing = selected != null && !active.some((g) => Number(g.value) === selected);
+                  const options = selectedMissing ? [{ value: selected, label: `${selected}P`, active: true }, ...active] : active;
+                  return options.map((g) => (
+                    <option value={g.value} key={g.value}>{g.label || `${g.value}P`}</option>
+                  ));
+                })()}
               </select>
             </label>
           </div>

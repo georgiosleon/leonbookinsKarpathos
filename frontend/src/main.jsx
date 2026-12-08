@@ -8,8 +8,7 @@ import { applyTheme, getStoredTheme } from './theme.js';
 applyTheme(getStoredTheme());
 
 const ReportsPage = lazy(() => import('./components/ReportsPage.jsx').then((m) => ({ default: m.ReportsPage })));
-const RoomsPage = lazy(() => import('./components/RoomsPage.jsx').then((m) => ({ default: m.RoomsPage })));
-const CustomerTypesPage = lazy(() => import('./components/CustomerTypesPage.jsx').then((m) => ({ default: m.CustomerTypesPage })));
+const BookingOptionsPage = lazy(() => import('./components/BookingOptionsPage.jsx').then((m) => ({ default: m.BookingOptionsPage })));
 const UserManagement = lazy(() => import('./components/admin/UserManagement.jsx').then((m) => ({ default: m.UserManagement })));
 
 const rootElement = document.getElementById('root');
@@ -34,8 +33,7 @@ function pageFromLocation() {
 
 function resolveApp(page) {
   if (page === 'reports') return ReportsPage;
-  if (page === 'resources') return RoomsPage;
-  if (page === 'customer-types') return CustomerTypesPage;
+  if (page === 'resources' || page === 'customer-types' || page === 'booking-options') return BookingOptionsPage;
   if (page === 'users') return UserManagement;
   return BookingPage;
 }

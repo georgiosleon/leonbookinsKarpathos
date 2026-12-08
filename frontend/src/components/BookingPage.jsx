@@ -14,8 +14,10 @@ import {
   deleteBooking as deleteBookingRequest,
   logout as logoutRequest,
   fetchAvailabilitySettings,
+  fetchBookingAgencies,
   fetchBookings,
   fetchCustomerTypes,
+  fetchGuestCountOptions,
   fetchResources,
   isAuthRedirectError,
   saveBooking,
@@ -86,6 +88,8 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [me, setMe] = useState(null);
   const [resources, setResources] = useState([]);
   const [customerTypes, setCustomerTypes] = useState([]);
+  const [agencies, setAgencies] = useState([]);
+  const [guestCountOptions, setGuestCountOptions] = useState([]);
   const [availabilitySettings, setAvailabilitySettings] = useState({});
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -111,13 +115,15 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchBookings(), fetchResources(), fetchAvailabilitySettings(), fetchCustomerTypes()])
-      .then(([loadedBookings, loadedResources, loadedAvailabilitySettings, loadedCustomerTypes]) => {
+    Promise.all([fetchBookings(), fetchResources(), fetchAvailabilitySettings(), fetchCustomerTypes(), fetchBookingAgencies(), fetchGuestCountOptions()])
+      .then(([loadedBookings, loadedResources, loadedAvailabilitySettings, loadedCustomerTypes, loadedAgencies, loadedGuestCounts]) => {
         if (active) {
           setBookings(loadedBookings);
           setResources(loadedResources);
           setAvailabilitySettings(loadedAvailabilitySettings);
           setCustomerTypes(loadedCustomerTypes);
+          setAgencies(loadedAgencies);
+          setGuestCountOptions(loadedGuestCounts);
         }
       })
       .catch((requestError) => {
@@ -285,7 +291,13 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const mode = useMemo(() => ({
     ...baseMode,
     resources: resourcesForMode(resources, baseMode),
-  }), [baseMode, resources]);
+    agencies: agencies.length
+      ? agencies.map((a) => ({ id: a.id, text: a.name, active: a.active !== false, displayOrder: a.displayOrder ?? null }))
+      : baseMode.agencies,
+    guestCounts: guestCountOptions.length
+      ? guestCountOptions.map((g) => ({ value: g.value, label: g.label || `${g.value}P`, active: g.active !== false, displayOrder: g.displayOrder ?? null }))
+      : (Array.isArray(baseMode.guestCounts) ? baseMode.guestCounts : [1, 2, 3, 4, 5, 6]).map((v) => (typeof v === 'number' ? { value: v, label: `${v}P`, active: true, displayOrder: v } : { ...v, label: v.label || `${v.value}P` })),
+  }), [baseMode, resources, agencies, guestCountOptions]);
 
   const timelineBookings = useMemo(() => {
     const q = timelineNameFilter.trim().toLowerCase();

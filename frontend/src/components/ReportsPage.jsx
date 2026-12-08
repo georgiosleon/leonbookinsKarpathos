@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getBookingMode, resourcesForMode } from '../bookingConfig.js';
 import {
+  fetchBookingAgencies,
   fetchBookings,
   fetchCustomerTypes,
   fetchResources,
@@ -43,6 +44,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [bookings, setBookings] = useState([]);
   const [resources, setResources] = useState([]);
   const [customerTypes, setCustomerTypes] = useState([]);
+  const [agencies, setAgencies] = useState([]);
   const [range, setRange] = useState(currentMonthRange);
   const [agencyFilter, setAgencyFilter] = useState('');
   const [customerTypeFilter, setCustomerTypeFilter] = useState('');
@@ -70,12 +72,13 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
       return undefined;
     }
     let active = true;
-    Promise.all([fetchBookings(), fetchResources(), fetchCustomerTypes()])
-      .then(([data, resourceData, customerTypeData]) => {
+    Promise.all([fetchBookings(), fetchResources(), fetchCustomerTypes(), fetchBookingAgencies()])
+      .then(([data, resourceData, customerTypeData, agencyData]) => {
         if (active) {
           setBookings(data);
           setResources(resourceData);
           setCustomerTypes(customerTypeData);
+          setAgencies(agencyData);
         }
       })
       .catch((requestError) => {
@@ -95,7 +98,10 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const mode = useMemo(() => ({
     ...baseMode,
     resources: resourcesForMode(resources, baseMode),
-  }), [baseMode, resources]);
+    agencies: agencies.length
+      ? agencies.map((a) => ({ id: a.id, text: a.name, active: a.active !== false, displayOrder: a.displayOrder ?? null }))
+      : baseMode.agencies,
+  }), [baseMode, resources, agencies]);
 
   const filteredBookings = useMemo(
     () => selectBookingsForReport(bookings, mode, range.startDate, range.endDate, customerTypeFilter, agencyFilter, nameFilter),
@@ -210,7 +216,13 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
             <select value={agencyFilter} onChange={(event) => setAgencyFilter(event.target.value)}>
               <option value="">{t('All')}</option>
               <option value="__none__">{t('Unspecified')}</option>
-              {mode.agencies.map(({ id, text }) => <option key={id} value={id}>{t(text)}</option>)}
+              {(() => {
+                const active = mode.agencies.filter((a) => a.active !== false);
+                const selectedMissing = agencyFilter && agencyFilter !== '__none__' && !active.some((a) => a.id === agencyFilter);
+                const selectedItem = selectedMissing ? (mode.agencies.find((a) => a.id === agencyFilter) || { id: agencyFilter, text: agencyFilter }) : null;
+                const options = selectedItem ? [selectedItem, ...active] : active;
+                return options.map(({ id, text }) => <option key={id} value={id}>{t(text)}</option>);
+              })()}
             </select>
           </label>
           <label className="field">

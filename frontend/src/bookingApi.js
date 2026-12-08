@@ -205,3 +205,69 @@ export function bookingPdfUrl(startDate, endDate, language = 'en', type = 'rooms
   if (filters.name) query.set('name', filters.name);
   return `/api/v1/booking/export/pdf?${query}`;
 }
+
+export async function fetchBookingAgencies() {
+  const response = await request('/api/v1/booking-agencies');
+  return response.json();
+}
+
+export async function createBookingAgency(payload) {
+  const csrf = await csrfHeaders();
+  const response = await request('/api/v1/booking-agencies', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...csrf },
+    body: JSON.stringify(payload),
+  });
+  return response.json();
+}
+
+export async function updateBookingAgency(id, payload) {
+  const csrf = await csrfHeaders();
+  const response = await request(`/api/v1/booking-agencies/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...csrf },
+    body: JSON.stringify(payload),
+  });
+  return response.json();
+}
+
+export async function deleteBookingAgency(id) {
+  const csrf = await csrfHeaders();
+  await request(`/api/v1/booking-agencies/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: csrf,
+  });
+}
+
+export async function fetchGuestCountOptions() {
+  const response = await request('/api/v1/guest-count-options');
+  return response.json();
+}
+
+export async function createGuestCountOption(payload) {
+  const csrf = await csrfHeaders();
+  const response = await request('/api/v1/guest-count-options', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...csrf },
+    body: JSON.stringify(payload),
+  });
+  return response.json();
+}
+
+export async function updateGuestCountOption(id, payload) {
+  const csrf = await csrfHeaders();
+  const response = await request(`/api/v1/guest-count-options/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...csrf },
+    body: JSON.stringify(payload),
+  });
+  return response.json();
+}
+
+export async function deleteGuestCountOption(id) {
+  const csrf = await csrfHeaders();
+  await request(`/api/v1/guest-count-options/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: csrf,
+  });
+}

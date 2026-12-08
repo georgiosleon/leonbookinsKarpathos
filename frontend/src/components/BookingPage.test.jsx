@@ -7,6 +7,8 @@ const fetchBookings = vi.fn();
 const fetchResources = vi.fn();
 const fetchAvailabilitySettings = vi.fn();
 const fetchCustomerTypes = vi.fn();
+const fetchBookingAgencies = vi.fn();
+const fetchGuestCountOptions = vi.fn();
 const fetchMe = vi.fn();
 
 let lastTimelineProps = [];
@@ -15,8 +17,10 @@ vi.mock('../bookingApi.js', () => ({
   deleteBooking: vi.fn(),
   logout: vi.fn(),
   fetchAvailabilitySettings: (...args) => fetchAvailabilitySettings(...args),
+  fetchBookingAgencies: (...args) => fetchBookingAgencies(...args),
   fetchBookings: (...args) => fetchBookings(...args),
   fetchCustomerTypes: (...args) => fetchCustomerTypes(...args),
+  fetchGuestCountOptions: (...args) => fetchGuestCountOptions(...args),
   fetchResources: (...args) => fetchResources(...args),
   isAuthRedirectError: (error) => error?.name === 'AuthRedirectError',
   saveBooking: vi.fn(),
@@ -63,6 +67,8 @@ describe('BookingPage', () => {
     fetchResources.mockResolvedValue([{ id: 'APT1', type: 'rooms', name: 'APT 1', active: true, rentalTaxPerNight: 0 }]);
     fetchAvailabilitySettings.mockResolvedValue({ rooms: true });
     fetchCustomerTypes.mockResolvedValue([]);
+    fetchBookingAgencies.mockResolvedValue([{ id: 'direct', name: 'Direct', active: true, displayOrder: 1 }]);
+    fetchGuestCountOptions.mockResolvedValue([{ id: 'g1', value: 1, active: true, displayOrder: 1 }, { id: 'g2', value: 2, active: true, displayOrder: 2 }]);
     fetchMe.mockResolvedValue({ username: 'admin', role: 'ADMIN' });
   });
 

@@ -11,6 +11,8 @@ vi.mock('../useCurrentUser.js', () => ({
 vi.mock('../bookingApi.js', () => ({
   fetchBookings: vi.fn().mockResolvedValue([]),
   fetchResources: vi.fn().mockResolvedValue([]),
+  fetchCustomerTypes: vi.fn().mockResolvedValue([]),
+  fetchBookingAgencies: vi.fn().mockResolvedValue([]),
   bookingPdfUrl: vi.fn(),
   logout: vi.fn(),
   isAuthRedirectError: (error) => error?.name === 'AuthRedirectError',

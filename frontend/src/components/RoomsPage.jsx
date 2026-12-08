@@ -41,7 +41,7 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
       .then((data) => { if (active) setResources(sortResources(data)); })
       .catch((requestError) => {
         if (active && !isAuthRedirectError(requestError)) {
-          showError(t('Could not load resources: {error}', { error: requestError.message }));
+          showError(t('Could not load rooms: {error}', { error: requestError.message }));
         }
       })
       .finally(() => { if (active) setLoading(false); });
@@ -68,7 +68,7 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   async function handleSubmit(event) {
     event.preventDefault();
     clearFeedback();
-    if (!form.name.trim()) { showError(t('Enter a resource name.')); return; }
+    if (!form.name.trim()) { showError(t('Enter a room name.')); return; }
     const parsedOrder = form.displayOrder === '' ? null : Number(form.displayOrder);
     if (parsedOrder !== null && (!Number.isInteger(parsedOrder) || parsedOrder < 1)) {
       showError(t('Display order must be a positive number.'));
@@ -85,7 +85,7 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
           displayOrder: parsedOrder,
         });
         setResources((current) => sortResources(current.map((item) => (item.id === form.id ? updated : item))));
-        setNotice(t('Resource updated.'));
+        setNotice(t('Room updated.'));
       } else {
         const created = await createResource({
           type: 'rooms',
@@ -94,11 +94,11 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
           notes: (form.notes ?? '').trim(),
         });
         setResources((current) => sortResources([...current, created]));
-        setNotice(t('Resource added.'));
+        setNotice(t('Room added.'));
       }
       setForm(emptyForm());
     } catch (requestError) {
-      showError(t(isEditing ? 'Could not update resource: {error}' : 'Could not add resource: {error}', { error: requestError.message }));
+      showError(t(isEditing ? 'Could not update room: {error}' : 'Could not add room: {error}', { error: requestError.message }));
     } finally { setBusy(false); }
   }
 
@@ -116,9 +116,9 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
       await deleteResource(resource.id);
       setResources((current) => current.filter((item) => item.id !== resource.id));
       if (form.id === resource.id) setForm(emptyForm());
-      setNotice(t('Resource deleted.'));
+      setNotice(t('Room deleted.'));
     } catch (requestError) {
-      showError(t('Could not delete resource: {error}', { error: requestError.message }));
+      showError(t('Could not delete room: {error}', { error: requestError.message }));
     } finally { setBusy(false); }
   }
 
@@ -127,11 +127,11 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
     try { await logout(); } catch (requestError) { showError(t('Could not sign out: {error}', { error: requestError.message })); }
   }
 
-  if (userLoading) return <main className="app-shell"><p className="feedback" role="status">{t('Loading resources…')}</p></main>;
+  if (userLoading) return <main className="app-shell"><p className="feedback" role="status">{t('Loading rooms…')}</p></main>;
   if (!isAdmin) {
     return (
       <main className="app-shell">
-        <AppHeader title={t('Manage resources')} currentPage="resources" isAdmin={false} canAccessReports={false} onLogout={handleLogout} allowedResourceTypes={allowedResourceTypes} />
+        <AppHeader title={t('Rooms')} currentPage="resources" isAdmin={false} canAccessReports={false} onLogout={handleLogout} allowedResourceTypes={allowedResourceTypes} />
         <p className="feedback feedback-error" role="alert">{t('You do not have permission to perform this action.')}</p>
       </main>
     );
@@ -139,18 +139,18 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
   return (
     <main className="app-shell">
-      <AppHeader title={t('Manage resources')} currentPage="resources" isAdmin={isAdmin} canAccessReports={isAdmin} onLogout={handleLogout} allowedResourceTypes={allowedResourceTypes} />
+      <AppHeader title={t('Rooms')} currentPage="resources" isAdmin={isAdmin} canAccessReports={isAdmin} onLogout={handleLogout} allowedResourceTypes={allowedResourceTypes} />
 
       {error && <p className="feedback feedback-error" role="alert">{error}</p>}
       {notice && <p className="feedback feedback-success" role="status">{notice}</p>}
 
-      <section className="panel" aria-label={isEditing ? t('Edit resource') : t('Add resource')}>
+      <section className="panel" aria-label={isEditing ? t('Edit room') : t('Add room')}>
         <div className="panel-heading">
-          <div><h2>{isEditing ? t('Edit resource') : t('Add resource')}</h2></div>
+          <div><h2>{isEditing ? t('Edit room') : t('Add room')}</h2></div>
         </div>
         <form className="form-grid" onSubmit={handleSubmit}>
           <label className="field">
-            <span>{t('Resource name *')}</span>
+            <span>{t('Room name *')}</span>
             <input required maxLength="80" value={form.name} onChange={(e) => setForm((c) => ({ ...c, name: e.target.value }))} />
           </label>
           <label className="field">
@@ -173,21 +173,21 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
           </label>
           <div className="form-actions">
             <button type="submit" className="button button-primary" disabled={busy}>
-              {busy ? t('Saving…') : isEditing ? t('Save resource') : t('Add resource')}
+              {busy ? t('Saving…') : isEditing ? t('Save room') : t('Add room')}
             </button>
             {isEditing && <button type="button" className="button button-muted" onClick={resetForm} disabled={busy}>{t('Cancel')}</button>}
           </div>
         </form>
       </section>
 
-      <section className="panel" aria-label={t('Resources')}>
-        {loading ? <p className="feedback" role="status">{t('Loading resources…')}</p> : (
-          <div className="report-table-wrap" role="region" aria-label={t('Resources')} tabIndex="0">
+      <section className="panel" aria-label={t('Rooms')}>
+        {loading ? <p className="feedback" role="status">{t('Loading rooms…')}</p> : (
+          <div className="report-table-wrap" role="region" aria-label={t('Rooms')} tabIndex="0">
             <table className="report-table">
               <thead>
                 <tr>
                   <th>{t('Order')}</th>
-                  <th>{t('Resource name')}</th>
+                  <th>{t('Room name')}</th>
                   <th>{t('Rental tax per night (€)')}</th>
                   <th>{t('Notes')}</th>
                   <th>{t('Active')}</th>
@@ -210,7 +210,7 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
                     </td>
                   </tr>
                 ))}
-                {resources.length === 0 && <tr><td colSpan="6" className="report-empty-row">{t('No resources have been added.')}</td></tr>}
+                {resources.length === 0 && <tr><td colSpan="6" className="report-empty-row">{t('No rooms have been added.')}</td></tr>}
               </tbody>
             </table>
           </div>

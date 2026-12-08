@@ -15,4 +15,8 @@ public interface BookingRepository extends CrudRepository<Booking, String> {
     boolean existsByRoomId(String roomId);
 
     boolean existsByCustomerTypeId(String customerTypeId);
+
+    boolean existsByAgency(String agency);
+
+    boolean existsByNumOfGuests(Integer numOfGuests);
 }
