@@ -79,7 +79,7 @@ class BookingsReportPdfServiceTest {
               bookingRepository, resourceService, customerTypeService, new CurrentUserProvider(userRepository),
               new DefaultBookingPdfReportRenderer());
 
-        service.exportReportToPDF(response, "01/06/2026", "30/06/2026", "rooms", "", "", "", Locale.UK);
+        service.exportReportToPDF(response, "01/06/2026", "30/06/2026", "rooms", "", "", "", "", Locale.UK);
 
         assertTrue(response.getContentType().startsWith("application/pdf"));
         assertTrue(response.getHeader("Content-Disposition").contains("booking-report-rooms-"));
@@ -106,6 +106,7 @@ class BookingsReportPdfServiceTest {
                     "01/06/2026",
                     "30/06/2026",
                     "unknown",
+                    "",
                     "",
                     "",
                     "",
@@ -138,7 +139,7 @@ class BookingsReportPdfServiceTest {
               new DefaultBookingPdfReportRenderer());
 
         MockHttpServletResponse byPhoneResp = new MockHttpServletResponse();
-        service.exportReportToPDF(byPhoneResp, "01/06/2026", "30/06/2026", "rooms", "", "", "6977", Locale.UK);
+        service.exportReportToPDF(byPhoneResp, "01/06/2026", "30/06/2026", "rooms", "", "", "6977", "", Locale.UK);
         PdfReader phoneReader = new PdfReader(byPhoneResp.getContentAsByteArray());
         try {
             String phoneText = new PdfTextExtractor(phoneReader).getTextFromPage(1);
@@ -150,7 +151,7 @@ class BookingsReportPdfServiceTest {
         }
 
         MockHttpServletResponse byEmailResp = new MockHttpServletResponse();
-        service.exportReportToPDF(byEmailResp, "01/06/2026", "30/06/2026", "rooms", "", "", "FINDME@", Locale.UK);
+        service.exportReportToPDF(byEmailResp, "01/06/2026", "30/06/2026", "rooms", "", "", "FINDME@", "", Locale.UK);
         PdfReader emailReader = new PdfReader(byEmailResp.getContentAsByteArray());
         try {
             String emailText = new PdfTextExtractor(emailReader).getTextFromPage(1);
@@ -159,6 +160,38 @@ class BookingsReportPdfServiceTest {
             assertTrue(!emailText.contains("Beta Guest"));
         } finally {
             emailReader.close();
+        }
+    }
+
+    @Test
+    void exportsFilteredByPaymentStatus() throws Exception {
+        Booking unpaid = booking("APT2", "Unpaid Guest");
+        unpaid.setId("unpaid");
+        unpaid.setReceived(new java.math.BigDecimal("0.00"));
+        unpaid.setBalance(new java.math.BigDecimal("300.00"));
+
+        Booking paid = booking("APT2", "Paid Guest");
+        paid.setId("paid");
+        paid.setReceived(new java.math.BigDecimal("300.00"));
+        paid.setBalance(new java.math.BigDecimal("0.00"));
+
+        when(resourceService.getAll()).thenReturn(List.of(new Room("APT2", "rooms", "APT 2")));
+        when(resourceService.namesById()).thenReturn(Map.of("APT2", "APT 2"));
+        when(bookingRepository.findAllByOrderByStartDateAsc()).thenReturn(List.of(unpaid, paid));
+
+        BookingReportService service = new BookingReportService(
+              bookingRepository, resourceService, customerTypeService, new CurrentUserProvider(userRepository),
+              new DefaultBookingPdfReportRenderer());
+
+        MockHttpServletResponse unpaidResp = new MockHttpServletResponse();
+        service.exportReportToPDF(unpaidResp, "01/06/2026", "30/06/2026", "rooms", "", "", "", "unpaid", Locale.UK);
+        PdfReader reader = new PdfReader(unpaidResp.getContentAsByteArray());
+        try {
+            String text = new PdfTextExtractor(reader).getTextFromPage(1);
+            assertTrue(text.contains("Unpaid Guest"));
+            assertTrue(!text.contains("Paid Guest"));
+        } finally {
+            reader.close();
         }
     }
 

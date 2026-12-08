@@ -1,7 +1,15 @@
 import { isBookableStatus } from './bookingConfig.js';
 import { europeanToIsoDate, isoToEuropeanDate } from './bookingLogic.js';
 
-export function selectBookingsForReport(bookings, mode, startDate, endDate, customerTypeId = '', agency = '', nameFilter = '') {
+export function paymentStatusOf(booking) {
+  const balance = Number(booking?.balance ?? 0);
+  const received = Number(booking?.received ?? 0);
+  if (balance <= 0) return 'paid';
+  if (received > 0) return 'partial';
+  return 'unpaid';
+}
+
+export function selectBookingsForReport(bookings, mode, startDate, endDate, customerTypeId = '', agency = '', nameFilter = '', paymentStatus = '') {
   const start = normalizeIsoDate(startDate);
   const end = normalizeIsoDate(endDate);
   if (!start || !end || start > end) return [];
@@ -24,6 +32,7 @@ export function selectBookingsForReport(bookings, mode, startDate, endDate, cust
         const haystack = [booking.name, booking.tel, booking.email].map((v) => String(v ?? '').toLowerCase());
         if (!haystack.some((v) => v.includes(q))) return false;
       }
+      if (paymentStatus && paymentStatusOf(booking) !== paymentStatus) return false;
       return true;
     })
     .sort((left, right) => (

@@ -49,6 +49,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [agencyFilter, setAgencyFilter] = useState('');
   const [customerTypeFilter, setCustomerTypeFilter] = useState('');
   const [nameFilter, setNameFilter] = useState('');
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -104,8 +105,8 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   }), [baseMode, resources, agencies]);
 
   const filteredBookings = useMemo(
-    () => selectBookingsForReport(bookings, mode, range.startDate, range.endDate, customerTypeFilter, agencyFilter, nameFilter),
-    [bookings, mode, range, customerTypeFilter, agencyFilter, nameFilter],
+    () => selectBookingsForReport(bookings, mode, range.startDate, range.endDate, customerTypeFilter, agencyFilter, nameFilter, paymentStatusFilter),
+    [bookings, mode, range, customerTypeFilter, agencyFilter, nameFilter, paymentStatusFilter],
   );
   const summary = useMemo(
     () => summarizeBookings(filteredBookings, mode),
@@ -122,6 +123,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
     setAgencyFilter('');
     setCustomerTypeFilter('');
     setNameFilter('');
+    setPaymentStatusFilter('');
   }
 
 
@@ -138,7 +140,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const reportQueryIsValid = range.startDate && range.endDate && range.startDate <= range.endDate;
   const reportRangeInvalid = Boolean(range.startDate && range.endDate && range.startDate > range.endDate);
   const pdfUrl = reportQueryIsValid
-    ? bookingPdfUrl(range.startDate, range.endDate, language, mode.id, { agency: agencyFilter, customerTypeId: customerTypeFilter, name: nameFilter })
+    ? bookingPdfUrl(range.startDate, range.endDate, language, mode.id, { agency: agencyFilter, customerTypeId: customerTypeFilter, name: nameFilter, paymentStatus: paymentStatusFilter })
     : undefined;
 
   if (userLoading) {
@@ -231,6 +233,15 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
               <option value="">{t('All')}</option>
               <option value="__none__">{t('Unspecified')}</option>
               {customerTypes.map((ct) => <option key={ct.id} value={ct.id}>{ct.name}</option>)}
+            </select>
+          </label>
+          <label className="field">
+            <span>{t('Payment status')}</span>
+            <select value={paymentStatusFilter} onChange={(event) => setPaymentStatusFilter(event.target.value)}>
+              <option value="">{t('All')}</option>
+              <option value="unpaid">{t('Unpaid')}</option>
+              <option value="partial">{t('Partially paid')}</option>
+              <option value="paid">{t('Paid in full')}</option>
             </select>
           </label>
           <label className="field">

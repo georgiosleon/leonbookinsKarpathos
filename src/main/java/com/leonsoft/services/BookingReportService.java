@@ -51,6 +51,7 @@ public class BookingReportService {
             String agencyFilter,
             String customerTypeFilter,
             String nameFilter,
+            String paymentStatusFilter,
             Locale locale) throws DocumentException, IOException {
 
         if (!com.leonsoft.models.RoomType.isSupported(resourceType)) {
@@ -74,6 +75,7 @@ public class BookingReportService {
         String agency = agencyFilter == null ? "" : agencyFilter.trim();
         String customerTypeId = customerTypeFilter == null ? "" : customerTypeFilter.trim();
         String name = nameFilter == null ? "" : nameFilter.trim();
+        String paymentStatus = paymentStatusFilter == null ? "" : paymentStatusFilter.trim().toLowerCase(Locale.ROOT);
 
         Map<String, String> namesById = resourceService.namesById();
         Map<String, String> customerTypeNames = customerTypeService.namesById();
@@ -83,6 +85,7 @@ public class BookingReportService {
                 .filter(booking -> matchesAgency(booking, agency))
                 .filter(booking -> matchesCustomerType(booking, customerTypeId))
                 .filter(booking -> matchesName(booking, name))
+                .filter(booking -> matchesPaymentStatus(booking, paymentStatus))
                 .sorted(Comparator
                         .comparing(Booking::getStartDate)
                         .thenComparing(
@@ -136,5 +139,20 @@ public class BookingReportService {
 
     private static boolean containsIgnoreCase(String value, String queryLower) {
         return value != null && value.toLowerCase(Locale.ROOT).contains(queryLower);
+    }
+
+    private static boolean matchesPaymentStatus(Booking booking, String paymentStatusFilter) {
+        if (paymentStatusFilter == null || paymentStatusFilter.isBlank()) return true;
+        java.math.BigDecimal balance = booking.getBalance() != null ? booking.getBalance() : java.math.BigDecimal.ZERO;
+        java.math.BigDecimal received = booking.getReceived() != null ? booking.getReceived() : java.math.BigDecimal.ZERO;
+        boolean paidInFull = balance.compareTo(java.math.BigDecimal.ZERO) <= 0;
+        boolean unpaid = balance.compareTo(java.math.BigDecimal.ZERO) > 0 && received.compareTo(java.math.BigDecimal.ZERO) <= 0;
+        boolean partial = balance.compareTo(java.math.BigDecimal.ZERO) > 0 && received.compareTo(java.math.BigDecimal.ZERO) > 0;
+        return switch (paymentStatusFilter) {
+            case "paid" -> paidInFull;
+            case "unpaid" -> unpaid;
+            case "partial" -> partial;
+            default -> true;
+        };
     }
 }

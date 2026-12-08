@@ -47,6 +47,7 @@ public class BookingsRestController {
             @RequestParam(name = "agency", required = false, defaultValue = "") String agency,
             @RequestParam(name = "customerTypeId", required = false, defaultValue = "") String customerTypeId,
             @RequestParam(name = "name", required = false, defaultValue = "") String name,
+            @RequestParam(name = "paymentStatus", required = false, defaultValue = "") String paymentStatus,
             @RequestParam(name = "lang", defaultValue = "en") String language)
             throws IOException {
         bookingReportService.exportReportToPDF(
@@ -57,6 +58,7 @@ public class BookingsRestController {
                 agency,
                 customerTypeId,
                 name,
+                paymentStatus,
                 ReportMessages.supportedLocale(language));
     }
 

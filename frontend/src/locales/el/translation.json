@@ -406,5 +406,8 @@
   "Loading rooms…": "Φόρτωση δωματίων…",
   "Unavailable for these dates": "Μη διαθέσιμο για αυτές τις ημερομηνίες",
   "Selected room is not available for these dates.": "Το επιλεγμένο δωμάτιο δεν είναι διαθέσιμο για αυτές τις ημερομηνίες.",
-  "Email *": "Email *"
+  "Email *": "Email *",
+  "Payment status": "Κατάσταση πληρωμής",
+  "Unpaid": "Απλήρωτο",
+  "Partially paid": "Μερικώς πληρωμένο"
 }
