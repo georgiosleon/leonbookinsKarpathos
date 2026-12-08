@@ -115,6 +115,53 @@ class BookingsReportPdfServiceTest {
         verify(bookingRepository, never()).findAllByOrderByStartDateAsc();
     }
 
+    @Test
+    void exportsFilteredByNamePhoneOrEmail() throws Exception {
+        Booking byName = booking("APT2", "Alpha Guest");
+        byName.setTel("210000");
+        byName.setEmail("alpha@example.com");
+        Booking byPhone = booking("APT2", "Beta Guest");
+        byPhone.setId("phone");
+        byPhone.setTel("+30 6977 111222");
+        byPhone.setEmail("beta@example.com");
+        Booking byEmail = booking("APT2", "Gamma Guest");
+        byEmail.setId("email");
+        byEmail.setTel("");
+        byEmail.setEmail("findme@test.com");
+
+        when(resourceService.getAll()).thenReturn(List.of(new Room("APT2", "rooms", "APT 2")));
+        when(resourceService.namesById()).thenReturn(Map.of("APT2", "APT 2"));
+        when(bookingRepository.findAllByOrderByStartDateAsc()).thenReturn(List.of(byName, byPhone, byEmail));
+
+        BookingReportService service = new BookingReportService(
+              bookingRepository, resourceService, customerTypeService, new CurrentUserProvider(userRepository),
+              new DefaultBookingPdfReportRenderer());
+
+        MockHttpServletResponse byPhoneResp = new MockHttpServletResponse();
+        service.exportReportToPDF(byPhoneResp, "01/06/2026", "30/06/2026", "rooms", "", "", "6977", Locale.UK);
+        PdfReader phoneReader = new PdfReader(byPhoneResp.getContentAsByteArray());
+        try {
+            String phoneText = new PdfTextExtractor(phoneReader).getTextFromPage(1);
+            assertTrue(phoneText.contains("Beta Guest"));
+            assertTrue(!phoneText.contains("Alpha Guest"));
+            assertTrue(!phoneText.contains("Gamma Guest"));
+        } finally {
+            phoneReader.close();
+        }
+
+        MockHttpServletResponse byEmailResp = new MockHttpServletResponse();
+        service.exportReportToPDF(byEmailResp, "01/06/2026", "30/06/2026", "rooms", "", "", "FINDME@", Locale.UK);
+        PdfReader emailReader = new PdfReader(byEmailResp.getContentAsByteArray());
+        try {
+            String emailText = new PdfTextExtractor(emailReader).getTextFromPage(1);
+            assertTrue(emailText.contains("Gamma Guest"));
+            assertTrue(!emailText.contains("Alpha Guest"));
+            assertTrue(!emailText.contains("Beta Guest"));
+        } finally {
+            emailReader.close();
+        }
+    }
+
     private static Booking booking(String roomId, String name) {
         Booking booking = new Booking();
         booking.setId(name);

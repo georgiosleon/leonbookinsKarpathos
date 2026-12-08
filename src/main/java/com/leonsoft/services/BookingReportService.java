@@ -128,7 +128,13 @@ public class BookingReportService {
 
     private static boolean matchesName(Booking booking, String nameFilter) {
         if (nameFilter == null || nameFilter.isBlank()) return true;
-        String name = booking.getName();
-        return name != null && name.toLowerCase(Locale.ROOT).contains(nameFilter.toLowerCase(Locale.ROOT));
+        String q = nameFilter.toLowerCase(Locale.ROOT);
+        return containsIgnoreCase(booking.getName(), q)
+                || containsIgnoreCase(booking.getTel(), q)
+                || containsIgnoreCase(booking.getEmail(), q);
+    }
+
+    private static boolean containsIgnoreCase(String value, String queryLower) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(queryLower);
     }
 }

@@ -322,6 +322,32 @@ test('filters report records by selected mode and inclusive arrival-date range',
   );
 });
 
+test('filters report records by name, phone, or email (case-insensitive contains)', () => {
+  const bookings = [
+    { id: 'by-name', roomId: 'APT2', startDate: '10/07/2026', status: 'active', name: 'Maria K', tel: '2100000000', email: 'maria@example.com' },
+    { id: 'by-phone', roomId: 'APT2', startDate: '11/07/2026', status: 'active', name: 'Other', tel: '+30 6977 123456', email: 'x@example.com' },
+    { id: 'by-email', roomId: 'APT2', startDate: '12/07/2026', status: 'active', name: 'Other', tel: '', email: 'guest@TEST.com' },
+    { id: 'no-match', roomId: 'APT2', startDate: '13/07/2026', status: 'active', name: 'Nobody', tel: '111', email: 'n@n.com' },
+  ];
+
+  assert.deepEqual(
+    selectBookingsForReport(bookings, roomMode, '2026-07-01', '2026-07-31', '', '', 'maria').map(({ id }) => id),
+    ['by-name'],
+  );
+  assert.deepEqual(
+    selectBookingsForReport(bookings, roomMode, '2026-07-01', '2026-07-31', '', '', '6977').map(({ id }) => id),
+    ['by-phone'],
+  );
+  assert.deepEqual(
+    selectBookingsForReport(bookings, roomMode, '2026-07-01', '2026-07-31', '', '', 'guest@test').map(({ id }) => id),
+    ['by-email'],
+  );
+  assert.deepEqual(
+    selectBookingsForReport(bookings, roomMode, '2026-07-01', '2026-07-31', '', '', '   ').map(({ id }) => id),
+    ['by-name', 'by-phone', 'by-email', 'no-match'],
+  );
+});
+
 test('summarizes active financials by resource and counts cancellations separately', () => {
   const summary = summarizeBookings([
     {

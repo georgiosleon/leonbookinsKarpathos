@@ -47,6 +47,7 @@ export const BookingTimeline = forwardRef(function BookingTimeline({
   onDelete,
   onError,
   canDelete = true,
+  emptyMessage,
 }, ref) {
   const { language, t } = useLanguage();
   const containerRef = useRef(null);
@@ -153,7 +154,7 @@ export const BookingTimeline = forwardRef(function BookingTimeline({
           <p>{description}</p>
         </div>
       </div>
-      {visibleCount === 0 && <p className="timeline-empty">{t(timelineType === 'cancelled' ? 'No cancelled bookings.' : 'No active or paid bookings.')}</p>}
+      {visibleCount === 0 && <p className="timeline-empty">{emptyMessage ?? t(timelineType === 'cancelled' ? 'No cancelled bookings.' : 'No active or paid bookings.')}</p>}
       <div
         className="timeline-container"
         ref={containerRef}

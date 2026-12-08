@@ -213,12 +213,12 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
             </select>
           </label>
           <label className="field">
-            <span>{t('Name')}</span>
+            <span>{t('Name / phone / email')}</span>
             <input
               type="search"
               value={nameFilter}
               onChange={(event) => setNameFilter(event.target.value)}
-              placeholder={t('Search name…')}
+              placeholder={t('Search name, phone or email…')}
             />
           </label>
         </div>

@@ -302,5 +302,10 @@
   "Search name…": "Αναζήτηση ονόματος…",
   "Search in list": "Αναζήτηση στη λίστα",
   "{count} found": "{count} βρέθηκαν",
-  "Next >": "Επόμενο >"
+  "Next >": "Επόμενο >",
+  "Search name, phone or email…": "Αναζήτηση ονόματος, τηλεφώνου ή email…",
+  "Clear search": "Καθαρισμός αναζήτησης",
+  "{index}/{count} found": "{index}/{count} βρέθηκαν",
+  "No matches for “{query}”.": "Δεν βρέθηκαν αποτελέσματα για «{query}».",
+  "Name / phone / email": "Όνομα / τηλέφωνο / email"
 }

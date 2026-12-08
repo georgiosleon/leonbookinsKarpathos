@@ -302,5 +302,10 @@
   "Search name…": "Search name…",
   "Search in list": "Search in list",
   "{count} found": "{count} found",
-  "Next >": "Next >"
+  "Next >": "Next >",
+  "Search name, phone or email…": "Search name, phone or email…",
+  "Clear search": "Clear search",
+  "{index}/{count} found": "{index}/{count} found",
+  "No matches for “{query}”.": "No matches for “{query}”.",
+  "Name / phone / email": "Name / phone / email"
 }

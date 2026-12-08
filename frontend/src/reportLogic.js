@@ -20,8 +20,9 @@ export function selectBookingsForReport(bookings, mode, startDate, endDate, cust
         else if (booking.customerTypeId !== customerTypeId) return false;
       }
       if (nameFilter) {
-        const name = String(booking.name ?? '').toLowerCase();
-        if (!name.includes(String(nameFilter).trim().toLowerCase())) return false;
+        const q = String(nameFilter).trim().toLowerCase();
+        const haystack = [booking.name, booking.tel, booking.email].map((v) => String(v ?? '').toLowerCase());
+        if (!haystack.some((v) => v.includes(q))) return false;
       }
       return true;
     })

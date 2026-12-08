@@ -24,7 +24,6 @@ import {
 import { fetchMe } from '../usersApi.js';
 import { BookingForm } from './BookingForm.jsx';
 import { BookingTimeline } from './BookingTimeline.jsx';
-import { FeedbackDialog } from './FeedbackDialog.jsx';
 import { AppHeader } from './AppHeader.jsx';
 import { useLanguage } from '../i18n.jsx';
 import { useCurrentUser } from '../useCurrentUser.js';
@@ -90,7 +89,6 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [errorPopupOpen, setErrorPopupOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [saveMode, setSaveMode] = useState(getInitialBookingSaveMode);
   const [formVisible, setFormVisible] = useState(true);
@@ -106,7 +104,6 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
   function showError(message) {
     setError(message);
-    setErrorPopupOpen(Boolean(message));
   }
 
   useEffect(() => {
@@ -227,6 +224,12 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     setForm(bookingToForm(booking));
     showError('');
     setNotice('');
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(booking.startDate ?? '');
+    if (m) {
+      const date = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), 12);
+      bookableTimelineRef.current?.moveToDate(date);
+      cancelledTimelineRef.current?.moveToDate(date);
+    }
   }
 
   function handleDateNavigation(action) {
@@ -269,7 +272,8 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const timelineBookings = useMemo(() => {
     const q = timelineNameFilter.trim().toLowerCase();
     if (!q) return bookings;
-    return bookings.filter((b) => String(b.name ?? '').toLowerCase().includes(q));
+    return bookings.filter((b) => [b.name, b.tel, b.email]
+      .some((v) => String(v ?? '').toLowerCase().includes(q)));
   }, [bookings, timelineNameFilter]);
 
   const timelineMatches = useMemo(() => {
@@ -304,6 +308,14 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     if (timelineMatches.length === 0) return;
     setTimelineMatchIndex((i) => (i + 1) % timelineMatches.length);
   }
+
+  const safeMatchIndex = timelineMatches.length === 0
+    ? 0
+    : ((timelineMatchIndex % timelineMatches.length) + timelineMatches.length) % timelineMatches.length;
+  const timelineSearchActive = timelineNameFilter.trim().length > 0;
+  const timelineEmptyMessage = timelineSearchActive
+    ? t('No matches for “{query}”.', { query: timelineNameFilter.trim() })
+    : undefined;
 
   return (
     <main className="app-shell">
@@ -376,7 +388,46 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
           />
         </div>
 
-        <div className="toolbar" aria-label={t('Timeline controls')}>
+        <div className="toolbar" aria-label={t('Timeline controls')} style={{ alignItems: 'end', flexWrap: 'wrap' }}>
+          <label className="field" style={{ minWidth: '220px' }}>
+            <span>{t('Search in list')}</span>
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+              <input
+                type="search"
+                value={timelineNameFilter}
+                onChange={(event) => handleTimelineNameFilterChange(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    event.preventDefault();
+                    handleTimelineNameFilterChange('');
+                  }
+                }}
+                placeholder={t('Search name, phone or email…')}
+              />
+              {timelineSearchActive && (
+                <button
+                  type="button"
+                  className="button button-muted"
+                  onClick={() => handleTimelineNameFilterChange('')}
+                  aria-label={t('Clear search')}
+                  title={t('Clear search')}
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          </label>
+          <div className="field" aria-live="polite" style={{ minWidth: '140px' }}>
+            <span>{timelineSearchActive ? t('{index}/{count} found', { index: timelineMatches.length === 0 ? 0 : safeMatchIndex + 1, count: timelineMatches.length }) : '\u00A0'}</span>
+            <button
+              type="button"
+              className="button button-muted"
+              onClick={handleNextTimelineMatch}
+              disabled={timelineMatches.length < 2}
+            >
+              {t('Next >')}
+            </button>
+          </div>
           <button type="button" className="button button-muted" onClick={() => handleDateNavigation('goto')}>{t('Go to start date')}</button>
           <button type="button" className="button button-muted" onClick={() => handleDateNavigation('today')}>{t('Today')}</button>
           <button type="button" className="button button-muted" onClick={() => handleDateNavigation(-90)}>{t('90 days back')}</button>
@@ -385,29 +436,6 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
           <button type="button" className="button button-muted" onClick={() => handleDateNavigation(90)}>{t('90 days forward')}</button>
         </div>
       </section>
-
-      <div className="report-filters" style={{ marginBottom: '0.75rem', alignItems: 'end' }}>
-        <label className="field">
-          <span>{t('Search in list')}</span>
-          <input
-            type="search"
-            value={timelineNameFilter}
-            onChange={(event) => handleTimelineNameFilterChange(event.target.value)}
-            placeholder={t('Search name…')}
-          />
-        </label>
-        <div className="field" aria-live="polite">
-          <span>{timelineNameFilter.trim() ? t('{count} found', { count: timelineMatches.length }) : '\u00A0'}</span>
-          <button
-            type="button"
-            className="button button-muted"
-            onClick={handleNextTimelineMatch}
-            disabled={timelineMatches.length < 2}
-          >
-            {t('Next >')}
-          </button>
-        </div>
-      </div>
 
       <BookingTimeline
         ref={bookableTimelineRef}
@@ -420,6 +448,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
         onDelete={handleDelete}
         onError={showError}
         canDelete={canManageBookings}
+        emptyMessage={timelineEmptyMessage}
       />
 
       <BookingTimeline
@@ -433,12 +462,9 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
         onDelete={handleDelete}
         onError={showError}
         canDelete={canManageBookings}
+        emptyMessage={timelineEmptyMessage}
       />
 
-      <FeedbackDialog
-        message={errorPopupOpen ? error : ''}
-        onClose={() => setErrorPopupOpen(false)}
-      />
     </main>
   );
 }
