@@ -422,7 +422,6 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
             onDeleteSelected={requestDeleteBooking}
             selectedBooking={selectedBooking}
             saveMode={saveMode}
-            onSaveModeChange={handleSaveModeChange}
             busy={busy}
             canManage={canManageBookings}
             customerTypes={customerTypes}

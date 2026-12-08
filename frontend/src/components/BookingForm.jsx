@@ -29,7 +29,6 @@ export function BookingForm({
   onDeleteSelected,
   selectedBooking,
   saveMode,
-  onSaveModeChange,
   busy,
   canManage = true,
   customerTypes = [],

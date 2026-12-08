@@ -44,6 +44,7 @@ public class BookingsPDFExporter {
     private final String agencyFilter;
     private final String customerTypeFilter;
     private final String nameFilter;
+    private final String paymentStatusFilter;
     private final Locale locale;
     private final DateTimeFormatter dateFormatter;
     private final NumberFormat moneyFormat;
@@ -58,6 +59,7 @@ public class BookingsPDFExporter {
           String agencyFilter,
           String customerTypeFilter,
           String nameFilter,
+          String paymentStatusFilter,
           Locale locale) {
         this.bookings = bookings;
         this.resources = resources;
@@ -67,6 +69,7 @@ public class BookingsPDFExporter {
         this.agencyFilter = agencyFilter == null ? "" : agencyFilter;
         this.customerTypeFilter = customerTypeFilter == null ? "" : customerTypeFilter;
         this.nameFilter = nameFilter == null ? "" : nameFilter;
+        this.paymentStatusFilter = paymentStatusFilter == null ? "" : paymentStatusFilter;
         this.locale = locale;
         this.dateFormatter = DateTimeFormatter.ofPattern(datePattern(locale), locale);
         this.moneyFormat = NumberFormat.getCurrencyInstance(locale);
@@ -99,6 +102,7 @@ public class BookingsPDFExporter {
         StringBuilder sb = new StringBuilder();
         sb.append(text("agency")).append(": ").append(agencyFilterLabel());
         sb.append("    ").append(text("customerType")).append(": ").append(customerTypeFilterLabel());
+        sb.append("    ").append(text("paymentStatus")).append(": ").append(paymentStatusFilterLabel());
         if (!nameFilter.isBlank()) {
             sb.append("    ").append(text("name")).append(": ").append(nameFilter);
         }
@@ -117,6 +121,16 @@ public class BookingsPDFExporter {
         if (customerTypeFilter.isBlank()) return text("all");
         if ("__none__".equals(customerTypeFilter)) return text("unspecified");
         return customerTypeFilter;
+    }
+
+    private String paymentStatusFilterLabel() {
+        if (paymentStatusFilter.isBlank()) return text("all");
+        return switch (paymentStatusFilter) {
+            case "unpaid" -> text("paymentStatus.unpaid");
+            case "partial" -> text("paymentStatus.partial");
+            case "paid" -> text("paymentStatus.paid");
+            default -> paymentStatusFilter;
+        };
     }
 
     private void addSummary(Document document) throws DocumentException {

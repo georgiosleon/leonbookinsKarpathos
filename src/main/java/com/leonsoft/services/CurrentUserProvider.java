@@ -24,8 +24,4 @@ public class CurrentUserProvider {
         }
         return userRepository.findByUsername(auth.getName());
     }
-
-    public User requireCurrentUser() {
-        return getCurrentUser().orElse(null);
-    }
 }

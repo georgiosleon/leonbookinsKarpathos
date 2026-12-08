@@ -99,7 +99,7 @@ public class BookingReportService {
                 .map(booking -> BookingReportView.from(booking, namesById.get(booking.getRoomId())))
                 .toList();
 
-        pdfReportRenderer.export(bookings, resources, resourceType, startDate, endDate, agency, customerTypeId, name, locale, response);
+        pdfReportRenderer.export(bookings, resources, resourceType, startDate, endDate, agency, customerTypeId, name, paymentStatus, locale, response);
     }
 
 
