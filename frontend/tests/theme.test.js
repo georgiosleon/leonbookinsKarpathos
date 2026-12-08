@@ -23,7 +23,7 @@ function withMockWindow(run) {
 }
 
 test('themes include the supported choices and default to light', () => {
-  assert.deepEqual(THEMES.map((t) => t.id), ['light', 'retro-light', 'girly', 'boyish']);
+  assert.deepEqual(THEMES.map((t) => t.id), ['light', 'girly', 'boyish', 'cyber-purple']);
   withMockWindow(({ attrs }) => {
     assert.equal(getStoredTheme(), 'light');
     assert.equal(applyTheme('unknown'), 'light');
