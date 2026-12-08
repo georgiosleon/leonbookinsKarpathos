@@ -73,6 +73,12 @@ public class Booking {
     @Transient
     private String roomName;
 
+    @Column(name = "customer_type_id")
+    private String customerTypeId;
+
+    @Transient
+    private String customerTypeName;
+
     @Column(name = "num_of_guests")
     private Integer numOfGuests;
 

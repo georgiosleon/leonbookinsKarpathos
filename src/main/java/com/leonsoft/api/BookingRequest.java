@@ -21,6 +21,7 @@ public record BookingRequest(
       @NotNull @Positive Integer numOfGuests,
       @NotBlank String agency,
       @NotBlank String roomId,
+      String customerTypeId,
       String country,
       @NotBlank String startDate,
       @NotBlank String endDate,
@@ -65,6 +66,7 @@ public record BookingRequest(
         booking.setNumOfGuests(numOfGuests);
         booking.setAgency(agency);
         booking.setRoomId(roomId);
+        booking.setCustomerTypeId(normalizeOptional(customerTypeId));
         booking.setCountry(country);
         booking.setStartDate(startDate == null ? null : com.leonsoft.services.BookingsUtils.parseEuroDate(startDate));
         booking.setEndDate(endDate == null ? null : com.leonsoft.services.BookingsUtils.parseEuroDate(endDate));
@@ -84,6 +86,12 @@ public record BookingRequest(
         booking.setExtraInfo(extraInfo);
         booking.setPlatformReservationId(platformReservationId);
         return booking;
+    }
+
+    private static String normalizeOptional(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
 }

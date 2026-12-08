@@ -363,6 +363,7 @@ test('summarizes active financials by resource and counts cancellations separate
   assert.equal(summary.nights, 4);
   assert.equal(summary.charge, 400);
   assert.equal(summary.received, 200);
+  assert.equal(summary.commission, 0);
   assert.equal(summary.rentalTax, 0);
   assert.equal(summary.balance, 150);
   assert.deepEqual(summary.resources[0], {
@@ -373,10 +374,26 @@ test('summarizes active financials by resource and counts cancellations separate
     nights: 4,
     charge: 400,
     received: 200,
+    commission: 0,
     rentalTax: 0,
     rentalSubTotal: 400,
     balance: 150,
   });
+  assert.deepEqual(summary.customerTypes, [
+    {
+      id: '__none__',
+      name: '',
+      bookings: 2,
+      guests: 3,
+      nights: 4,
+      charge: 400,
+      received: 200,
+      commission: 0,
+      rentalTax: 0,
+      rentalSubTotal: 400,
+      balance: 150,
+    },
+  ]);
 
 });
 

@@ -31,6 +31,7 @@ export function BookingForm({
   onSaveModeChange,
   busy,
   canManage = true,
+  customerTypes = [],
 }) {
   const [showDetails, setShowDetails] = useState(true);
   const nights = nightsBetween(form.startDate, form.endDate);
@@ -80,6 +81,23 @@ export function BookingForm({
                 {mode.agencies.map(({ id, text }) => (
                   <option value={id} key={id}>{t(text)}</option>
                 ))}
+              </select>
+            </label>
+
+            <label className="field">
+              <span>{t('Customer type')}</span>
+              <select value={form.customerTypeId ?? ''} onChange={(event) => update('customerTypeId', event.target.value)}>
+                <option value="">{t('Select')}</option>
+                {(() => {
+                  const active = customerTypes.filter((ct) => ct.active);
+                  const selected = form.customerTypeId;
+                  const selectedMissing = selected && !active.some((ct) => ct.id === selected);
+                  const selectedItem = selectedMissing ? customerTypes.find((ct) => ct.id === selected) : null;
+                  const options = selectedItem ? [selectedItem, ...active] : active;
+                  return options.map((ct) => (
+                    <option value={ct.id} key={ct.id}>{ct.name}</option>
+                  ));
+                })()}
               </select>
             </label>
 

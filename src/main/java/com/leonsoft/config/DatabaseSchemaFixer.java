@@ -42,6 +42,7 @@ public class DatabaseSchemaFixer {
                     "idx_rooms_type_name_nocase",
                     "CREATE UNIQUE INDEX IF NOT EXISTS idx_rooms_type_name_nocase ON rooms(resource_type, lower(name))");
             backfillMissingRoomDisplayOrder(connection);
+            ensureDefaultCustomerTypes(connection);
             log.info("Database schema fixes applied (idempotent).");
         } catch (SQLException e) {
             throw new IllegalStateException("Failed to apply safe database schema fixes", e);
@@ -133,6 +134,41 @@ public class DatabaseSchemaFixer {
 
     private static boolean columnExists(Connection connection, String table, String column) throws SQLException {
         try (ResultSet rs = connection.getMetaData().getColumns(null, null, table, column)) {
+            return rs.next();
+        }
+    }
+
+    private static void ensureDefaultCustomerTypes(Connection connection) throws SQLException {
+        if (!tableExists(connection, "customer_types")) {
+            return;
+        }
+        ensureCustomerType(connection, "GENIUS", 1);
+        ensureCustomerType(connection, "BUSINESS", 2);
+    }
+
+    private static String ensureCustomerType(Connection connection, String name, int displayOrder) throws SQLException {
+        try (var ps = connection.prepareStatement("SELECT id FROM customer_types WHERE lower(name) = lower(?)")) {
+            ps.setString(1, name);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getString(1);
+                }
+            }
+        }
+        String id = java.util.UUID.randomUUID().toString();
+        try (var ps = connection.prepareStatement(
+                "INSERT INTO customer_types (id, name, active, display_order) VALUES (?, ?, 1, ?)")) {
+            ps.setString(1, id);
+            ps.setString(2, name);
+            ps.setInt(3, displayOrder);
+            ps.executeUpdate();
+        }
+        log.info("Created default customer type '{}'.", name);
+        return id;
+    }
+
+    private static boolean tableExists(Connection connection, String table) throws SQLException {
+        try (ResultSet rs = connection.getMetaData().getTables(null, null, table, null)) {
             return rs.next();
         }
     }

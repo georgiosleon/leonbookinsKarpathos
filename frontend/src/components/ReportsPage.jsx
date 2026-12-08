@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { getBookingMode, resourcesForMode } from '../bookingConfig.js';
 import {
   fetchBookings,
+  fetchCustomerTypes,
   fetchResources,
   bookingPdfUrl,
   isAuthRedirectError,
@@ -41,7 +42,10 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   }, [allowedResourceTypes]);
   const [bookings, setBookings] = useState([]);
   const [resources, setResources] = useState([]);
+  const [customerTypes, setCustomerTypes] = useState([]);
   const [range, setRange] = useState(currentMonthRange);
+  const [agencyFilter, setAgencyFilter] = useState('');
+  const [customerTypeFilter, setCustomerTypeFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [errorPopupOpen, setErrorPopupOpen] = useState(false);
@@ -67,11 +71,12 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
       return undefined;
     }
     let active = true;
-    Promise.all([fetchBookings(), fetchResources()])
-      .then(([data, resourceData]) => {
+    Promise.all([fetchBookings(), fetchResources(), fetchCustomerTypes()])
+      .then(([data, resourceData, customerTypeData]) => {
         if (active) {
           setBookings(data);
           setResources(resourceData);
+          setCustomerTypes(customerTypeData);
         }
       })
       .catch((requestError) => {
@@ -94,8 +99,8 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   }), [baseMode, resources]);
 
   const filteredBookings = useMemo(
-    () => selectBookingsForReport(bookings, mode, range.startDate, range.endDate),
-    [bookings, mode, range],
+    () => selectBookingsForReport(bookings, mode, range.startDate, range.endDate, customerTypeFilter, agencyFilter),
+    [bookings, mode, range, customerTypeFilter, agencyFilter],
   );
   const summary = useMemo(
     () => summarizeBookings(filteredBookings, mode),
@@ -120,7 +125,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
   const reportQueryIsValid = range.startDate && range.endDate && range.startDate <= range.endDate;
   const pdfUrl = reportQueryIsValid
-    ? bookingPdfUrl(range.startDate, range.endDate, language, mode.id)
+    ? bookingPdfUrl(range.startDate, range.endDate, language, mode.id, { agency: agencyFilter, customerTypeId: customerTypeFilter })
     : undefined;
 
   if (userLoading) {
@@ -190,6 +195,22 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
               onChange={(event) => updateRange('endDate', event.target.value)}
             />
           </label>
+          <label className="field">
+            <span>{t('Agency')}</span>
+            <select value={agencyFilter} onChange={(event) => setAgencyFilter(event.target.value)}>
+              <option value="">{t('All')}</option>
+              <option value="__none__">{t('Unspecified')}</option>
+              {mode.agencies.map(({ id, text }) => <option key={id} value={id}>{t(text)}</option>)}
+            </select>
+          </label>
+          <label className="field">
+            <span>{t('Customer type')}</span>
+            <select value={customerTypeFilter} onChange={(event) => setCustomerTypeFilter(event.target.value)}>
+              <option value="">{t('All')}</option>
+              <option value="__none__">{t('Unspecified')}</option>
+              {customerTypes.map((ct) => <option key={ct.id} value={ct.id}>{ct.name}</option>)}
+            </select>
+          </label>
         </div>
 
         {loading && <p className="feedback" role="status">{t('Loading booking data…')}</p>}
@@ -209,46 +230,35 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
             <SummaryCard label={t('Balance')} value={formatMoney(summary.balance, locale)} detail={t('Total charged less received, commission, and rental tax')} />
           </section>
 
-          <section className="panel" aria-labelledby="resource-report-heading">
-            <div className="panel-heading">
-              <div>
-                <h2 id="resource-report-heading">{t('By {resource}', { resource: t(mode.resourceLabel).toLocaleLowerCase(locale) })}</h2>
-                <p>{t('Cancelled bookings are excluded from occupancy and financial totals.')}</p>
-              </div>
-            </div>
-            <div className="report-table-wrap" role="region" aria-label={t('{resource} summary table', { resource: t(mode.resourceLabel) })} tabIndex="0">
-              <table className="report-table">
-                <thead>
-                  <tr>
-                    <th>{t(mode.resourceLabel)}</th>
-                    <th>{t('Bookings')}</th>
-                    <th>{t('Guests')}</th>
-                    <th>{t('Nights')}</th>
-                    <th>{t('Total charged')}</th>
-                    <th>{t('Received')}</th>
-                    <th>{t('Rental tax (€)')}</th>
-                    <th>{t('Rental subtotal (€)')}</th>
-                    <th>{t('Balance')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {summary.resources.map((resource) => (
-                    <tr key={resource.id}>
-                      <th scope="row">{resource.name}</th>
-                      <td>{resource.bookings}</td>
-                      <td>{resource.guests}</td>
-                      <td>{resource.nights}</td>
-                      <td>{formatMoney(resource.charge, locale)}</td>
-                      <td>{formatMoney(resource.received, locale)}</td>
-                      <td>{formatMoney(resource.rentalTax, locale)}</td>
-                      <td>{formatMoney((Number(resource.charge)||0)-(Number(resource.rentalTax)||0), locale)}</td>
-                      <td>{formatMoney(resource.balance, locale)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+          <SummaryTable
+            title={t('By {resource}', { resource: t(mode.resourceLabel).toLocaleLowerCase(locale) })}
+            note={t('Cancelled bookings are excluded from occupancy and financial totals.')}
+            firstColumn={t(mode.resourceLabel)}
+            rows={summary.resources}
+            locale={locale}
+            t={t}
+          />
+
+          <SummaryTable
+            title={t('By agency')}
+            note={t('Cancelled bookings are excluded from occupancy and financial totals.')}
+            firstColumn={t('Agency')}
+            rows={summaryByAgency(filteredBookings, mode, t)}
+            locale={locale}
+            t={t}
+          />
+
+          <SummaryTable
+            title={t('By customer type')}
+            note={t('Cancelled bookings are excluded from occupancy and financial totals.')}
+            firstColumn={t('Customer type')}
+            rows={summary.customerTypes.map((row) => ({
+              ...row,
+              name: row.id === '__none__' ? t('Unspecified') : row.name,
+            }))}
+            locale={locale}
+            t={t}
+          />
 
           <section className="panel" aria-labelledby="booking-list-heading">
             <div className="panel-heading">
@@ -269,7 +279,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
                     <th>{t(mode.resourceLabel)}</th>
                     <th>{t('Name')}</th>
                     <th>{t('Agency')}</th>
-                    <th>{t('Platform reservation ID')}</th>
+                    <th>{t('Customer type')}</th>
                     <th>{t('Guests')}</th>
                     <th>{t('Nights')}</th>
                     <th>{t('Rental tax per night (€)')}</th>
@@ -289,7 +299,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
                       <td>{booking.roomName ?? booking.roomId}</td>
                       <td>{booking.name}</td>
                       <td>{t(mode.agencies.find((agency) => agency.id === booking.agency)?.text ?? booking.agency)}</td>
-                      <td>{booking.platformReservationId || '—'}</td>
+                      <td>{booking.customerTypeName || '—'}</td>
                       <td>{booking.numOfGuests ?? 0}</td>
                       <td>{booking.numOfNights ?? 0}</td>
                       <td>{formatMoney((Number(booking.numOfNights) || 0) > 0 ? (Number(booking.rentalTax) || 0) / (Number(booking.numOfNights) || 1) : 0, locale)}</td>
@@ -329,5 +339,110 @@ function SummaryCard({ label, value, detail }) {
       <strong>{value}</strong>
       <p>{detail}</p>
     </article>
+  );
+}
+
+function isBookable(status) {
+  return status === 'active' || status === 'paid';
+}
+
+function summaryByAgency(bookings, mode, t) {
+  const bookable = bookings.filter((b) => isBookable(b.status));
+  const groups = new Map();
+  for (const b of bookable) {
+    const id = b.agency || '__none__';
+    const label = id === '__none__' ? t('Unspecified') : t(mode.agencies.find((a) => a.id === id)?.text ?? id);
+    const existing = groups.get(id) || { id, name: label, bookings: 0, guests: 0, nights: 0, charge: 0, received: 0, commission: 0, rentalTax: 0, balance: 0 };
+    existing.bookings += 1;
+    existing.guests += Number(b.numOfGuests) || 0;
+    existing.nights += Number(b.numOfNights) || 0;
+    existing.charge += Number(b.charge) || 0;
+    existing.received += Number(b.received) || 0;
+    existing.commission += Number(b.commission) || 0;
+    existing.rentalTax += Number(b.rentalTax) || 0;
+    existing.balance += Number(b.balance) || 0;
+    groups.set(id, existing);
+  }
+  return Array.from(groups.values()).sort((l, r) => {
+    if (l.id === '__none__') return 1;
+    if (r.id === '__none__') return -1;
+    return String(l.name).localeCompare(String(r.name));
+  });
+}
+
+function SummaryTable({ title, note, firstColumn, rows, locale, t }) {
+  const totals = rows.reduce((acc, row) => ({
+    bookings: acc.bookings + (Number(row.bookings) || 0),
+    guests: acc.guests + (Number(row.guests) || 0),
+    nights: acc.nights + (Number(row.nights) || 0),
+    charge: acc.charge + (Number(row.charge) || 0),
+    received: acc.received + (Number(row.received) || 0),
+    commission: acc.commission + (Number(row.commission) || 0),
+    rentalTax: acc.rentalTax + (Number(row.rentalTax) || 0),
+    balance: acc.balance + (Number(row.balance) || 0),
+  }), { bookings: 0, guests: 0, nights: 0, charge: 0, received: 0, commission: 0, rentalTax: 0, balance: 0 });
+  const money = (v) => formatMoney(v, locale);
+  return (
+    <section className="panel" aria-labelledby={`${title}-heading`}>
+      <div className="panel-heading">
+        <div>
+          <h2 id={`${title}-heading`}>{title}</h2>
+          <p>{note}</p>
+        </div>
+      </div>
+      <div className="report-table-wrap" role="region" aria-label={title} tabIndex="0">
+        <table className="report-table">
+          <thead>
+            <tr>
+              <th>{firstColumn}</th>
+              <th>{t('Bookings')}</th>
+              <th>{t('Guests')}</th>
+              <th>{t('Nights')}</th>
+              <th>{t('Total charged')}</th>
+              <th>{t('Received')}</th>
+              <th>{t('Commission')}</th>
+              <th>{t('Rental tax (€)')}</th>
+              <th>{t('Rental subtotal (€)')}</th>
+              <th>{t('Balance')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id}>
+                <th scope="row">{row.name}</th>
+                <td>{row.bookings}</td>
+                <td>{row.guests}</td>
+                <td>{row.nights}</td>
+                <td>{money(row.charge)}</td>
+                <td>{money(row.received)}</td>
+                <td>{money(row.commission ?? 0)}</td>
+                <td>{money(row.rentalTax)}</td>
+                <td>{money((Number(row.charge)||0)-(Number(row.rentalTax)||0))}</td>
+                <td>{money(row.balance)}</td>
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr><td colSpan="10" className="report-empty-row">{t('No bookings start in this period.')}</td></tr>
+            )}
+          </tbody>
+          {rows.length > 0 && (
+            <tfoot>
+              <tr>
+                <th scope="row">{t('Total')}</th>
+                <td>{totals.bookings}</td>
+                <td>{totals.guests}</td>
+                <td>{totals.nights}</td>
+                <td>{money(totals.charge)}</td>
+                <td>{money(totals.received)}</td>
+                <td>{money(totals.commission)}</td>
+                <td>{money(totals.rentalTax)}</td>
+                <td>{money(totals.charge - totals.rentalTax)}</td>
+                <td>{money(totals.balance)}</td>
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+    </section>
   );
 }

@@ -3,6 +3,7 @@ package com.leonsoft.services;
 import com.leonsoft.models.Booking;
 import com.leonsoft.models.Room;
 import com.leonsoft.models.BookingStatus;
+import com.leonsoft.models.CustomerType;
 import com.leonsoft.models.User;
 import com.leonsoft.repositories.BookingRepository;
 import java.time.LocalDate;
@@ -25,6 +26,7 @@ public class BookingsService {
 
     private final BookingRepository bookingRepository;
     private final RoomService resourceService;
+    private final CustomerTypeService customerTypeService;
     private final BookingAvailabilityPolicy availabilityPolicy;
     private final BookingOverlapChecker overlapChecker;
     private final CurrentUserProvider currentUserProvider;
@@ -32,11 +34,13 @@ public class BookingsService {
     public BookingsService(
             BookingRepository bookingRepository,
             RoomService resourceService,
+            CustomerTypeService customerTypeService,
             BookingAvailabilityPolicy availabilityPolicy,
             BookingOverlapChecker overlapChecker,
             CurrentUserProvider currentUserProvider) {
         this.bookingRepository = bookingRepository;
         this.resourceService = resourceService;
+        this.customerTypeService = customerTypeService;
         this.availabilityPolicy = availabilityPolicy;
         this.overlapChecker = overlapChecker;
         this.currentUserProvider = currentUserProvider;
@@ -105,6 +109,25 @@ public class BookingsService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected room is not available.");
             }
         }
+
+        CustomerType customerType = null;
+        if (booking.getCustomerTypeId() != null && !booking.getCustomerTypeId().isBlank()) {
+            customerType = customerTypeService.requireExisting(booking.getCustomerTypeId());
+            if (!customerType.isActive()) {
+                boolean sameExistingCustomerType = booking.getId() != null
+                        && bookingRepository.findById(booking.getId())
+                            .map(Booking::getCustomerTypeId)
+                            .filter(booking.getCustomerTypeId()::equals)
+                            .isPresent();
+                if (!sameExistingCustomerType) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected customer type is not available.");
+                }
+            }
+            booking.setCustomerTypeId(customerType.getId());
+        } else {
+            booking.setCustomerTypeId(null);
+        }
+
         LocalDate stDate = booking.getStartDate();
         LocalDate edDate = booking.getEndDate();
         if (stDate == null || edDate == null) {
@@ -134,6 +157,7 @@ public class BookingsService {
 
         Booking saved = bookingRepository.save(booking);
         saved.setRoomName(resource.getName());
+        saved.setCustomerTypeName(customerType != null ? customerType.getName() : null);
         return saved;
     }
 
@@ -159,10 +183,14 @@ public class BookingsService {
         // All authenticated roles can view all bookings; mutation permissions differ.
         List<Booking> bookings = bookingRepository.findAllByOrderByStartDateAsc();
         Map<String, String> roomNames = resourceService.namesById();
+        Map<String, String> customerTypeNames = customerTypeService.namesById();
         for (Booking booking : bookings) {
             String name = roomNames.get(booking.getRoomId());
             if (name != null && !name.isBlank()) {
                 booking.setRoomName(name);
+            }
+            if (booking.getCustomerTypeId() != null) {
+                booking.setCustomerTypeName(customerTypeNames.get(booking.getCustomerTypeId()));
             }
         }
         return bookings;

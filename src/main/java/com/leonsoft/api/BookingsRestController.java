@@ -44,6 +44,8 @@ public class BookingsRestController {
             @RequestParam(name = "fromDate") String fromDateEuroFmt,
             @RequestParam(name = "toDate") String toDateEuroFmt,
             @RequestParam(name = "type") String resourceType,
+            @RequestParam(name = "agency", required = false, defaultValue = "") String agency,
+            @RequestParam(name = "customerTypeId", required = false, defaultValue = "") String customerTypeId,
             @RequestParam(name = "lang", defaultValue = "en") String language)
             throws IOException {
         bookingReportService.exportReportToPDF(
@@ -51,6 +53,8 @@ public class BookingsRestController {
                 fromDateEuroFmt,
                 toDateEuroFmt,
                 resourceType,
+                agency,
+                customerTypeId,
                 ReportMessages.supportedLocale(language));
     }
 

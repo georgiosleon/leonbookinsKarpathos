@@ -20,9 +20,13 @@ import java.io.InputStream;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Currency;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -37,6 +41,8 @@ public class BookingsPDFExporter {
     private final String resourceType;
     private final LocalDate startDate;
     private final LocalDate endDate;
+    private final String agencyFilter;
+    private final String customerTypeFilter;
     private final Locale locale;
     private final DateTimeFormatter dateFormatter;
     private final NumberFormat moneyFormat;
@@ -48,12 +54,16 @@ public class BookingsPDFExporter {
           String resourceType,
           LocalDate startDate,
           LocalDate endDate,
+          String agencyFilter,
+          String customerTypeFilter,
           Locale locale) {
         this.bookings = bookings;
         this.resources = resources;
         this.resourceType = resourceType;
         this.startDate = startDate;
         this.endDate = endDate;
+        this.agencyFilter = agencyFilter == null ? "" : agencyFilter;
+        this.customerTypeFilter = customerTypeFilter == null ? "" : customerTypeFilter;
         this.locale = locale;
         this.dateFormatter = DateTimeFormatter.ofPattern(datePattern(locale), locale);
         this.moneyFormat = NumberFormat.getCurrencyInstance(locale);
@@ -70,13 +80,37 @@ public class BookingsPDFExporter {
                   text("title") + " — " + text(resourceType) + " — "
                         + dateFormatter.format(startDate) + " – " + dateFormatter.format(endDate),
                   titleFont);
-            title.setSpacingAfter(10);
+            title.setSpacingAfter(4);
             document.add(title);
+            addFilterLine(document);
 
             addSummary(document);
             addResourceSummary(document);
+            addAgencySummary(document);
+            addCustomerTypeSummary(document);
             addBookings(document);
         }
+    }
+
+    private void addFilterLine(Document document) throws DocumentException {
+        StringBuilder sb = new StringBuilder();
+        sb.append(text("agency")).append(": ").append(agencyFilterLabel());
+        sb.append("    ").append(text("customerType")).append(": ").append(customerTypeFilterLabel());
+        Paragraph p = new Paragraph(sb.toString(), reportFont(8));
+        p.setSpacingAfter(8);
+        document.add(p);
+    }
+
+    private String agencyFilterLabel() {
+        if (agencyFilter.isBlank()) return text("all");
+        if ("__none__".equals(agencyFilter)) return text("unspecified");
+        return agency(agencyFilter);
+    }
+
+    private String customerTypeFilterLabel() {
+        if (customerTypeFilter.isBlank()) return text("all");
+        if ("__none__".equals(customerTypeFilter)) return text("unspecified");
+        return customerTypeFilter;
     }
 
     private void addSummary(Document document) throws DocumentException {
@@ -85,15 +119,16 @@ public class BookingsPDFExporter {
         int guests = sumInt(bookable, BookingReportView::numOfGuests);
         int nights = sumInt(bookable, BookingReportView::numOfNights);
 
-        PdfPTable summary = new PdfPTable(9);
+        PdfPTable summary = new PdfPTable(10);
         summary.setWidthPercentage(100);
-        summary.setWidths(new float[] {11, 11, 9, 9, 12, 12, 12, 12, 12});
+        summary.setWidths(new float[] {10, 10, 8, 8, 11, 11, 10, 10, 11, 11});
         addSummaryCell(summary, text("bookings"), String.valueOf(bookings.size()));
         addSummaryCell(summary, text("cancelledBookings"), String.valueOf(cancelled));
         addSummaryCell(summary, text("guests"), String.valueOf(guests));
         addSummaryCell(summary, text("nights"), String.valueOf(nights));
         addSummaryCell(summary, text("charge"), formatMoney(sum(bookable, BookingReportView::charge)));
         addSummaryCell(summary, text("received"), formatMoney(sum(bookable, BookingReportView::received)));
+        addSummaryCell(summary, text("commission"), formatMoney(sum(bookable, BookingReportView::commission)));
         addSummaryCell(summary, text("rentalTax"), formatMoney(sum(bookable, BookingReportView::rentalTax)));
         addSummaryCell(summary, text("rentalSubTotal"), formatMoney(sum(bookable, BookingReportView::rentalSubTotal)));
         addSummaryCell(summary, text("balance"), formatMoney(sum(bookable, BookingReportView::balance)));
@@ -107,37 +142,94 @@ public class BookingsPDFExporter {
     }
 
     private void addResourceSummary(Document document) throws DocumentException {
-        Paragraph heading = new Paragraph(text("byResource"), reportFont(10));
+        addGroupSummary(document, text("byResource"), text(resourceType), resources.stream()
+                .map(r -> new GroupRow(r.getId(), r.getName()))
+                .toList(), BookingReportView::roomId);
+    }
+
+    private void addAgencySummary(Document document) throws DocumentException {
+        Map<String, String> groups = new LinkedHashMap<>();
+        for (BookingReportView b : bookings) {
+            String key = (b.agency() == null || b.agency().isBlank()) ? "__none__" : b.agency();
+            groups.putIfAbsent(key, "__none__".equals(key) ? text("unspecified") : agency(b.agency()));
+        }
+        List<GroupRow> rows = groups.entrySet().stream()
+                .map(e -> new GroupRow(e.getKey(), e.getValue()))
+                .sorted(Comparator.comparing((GroupRow r) -> "__none__".equals(r.key()) ? 1 : 0)
+                        .thenComparing(GroupRow::label, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+        addGroupSummary(document, text("byAgency"), text("agency"), rows,
+                b -> (b.agency() == null || b.agency().isBlank()) ? "__none__" : b.agency());
+    }
+
+    private void addCustomerTypeSummary(Document document) throws DocumentException {
+        Map<String, String> groups = new LinkedHashMap<>();
+        for (BookingReportView b : bookings) {
+            String key = (b.customerTypeName() == null || b.customerTypeName().isBlank()) ? "__none__" : b.customerTypeName();
+            groups.putIfAbsent(key, "__none__".equals(key) ? text("unspecified") : b.customerTypeName());
+        }
+        List<GroupRow> rows = groups.entrySet().stream()
+                .map(e -> new GroupRow(e.getKey(), e.getValue()))
+                .sorted(Comparator.comparing((GroupRow r) -> "__none__".equals(r.key()) ? 1 : 0)
+                        .thenComparing(GroupRow::label, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+        addGroupSummary(document, text("byCustomerType"), text("customerType"), rows,
+                b -> (b.customerTypeName() == null || b.customerTypeName().isBlank()) ? "__none__" : b.customerTypeName());
+    }
+
+    private void addGroupSummary(Document document, String headingText, String firstColumn, List<GroupRow> groups,
+                                 Function<BookingReportView, String> keyFn) throws DocumentException {
+        Paragraph heading = new Paragraph(headingText, reportFont(10));
         heading.setSpacingAfter(4);
         document.add(heading);
 
-        PdfPTable table = new PdfPTable(9);
+        PdfPTable table = new PdfPTable(10);
         table.setWidthPercentage(100);
-        table.setWidths(new float[] {20, 9, 8, 8, 11, 11, 11, 11, 11});
+        table.setWidths(new float[] {20, 8, 8, 8, 11, 11, 10, 10, 11, 11});
         addHeader(table, List.of(
-              text(resourceType), text("bookings"), text("guests"), text("nights"),
-              text("charge"), text("received"), text("rentalTax"), text("rentalSubTotal"), text("balance")));
+              firstColumn, text("bookings"), text("guests"), text("nights"),
+              text("charge"), text("received"), text("commission"), text("rentalTax"), text("rentalSubTotal"), text("balance")));
 
-        for (Room resource : resources) {
-            List<BookingReportView> rows = bookings.stream()
-                  .filter(this::isBookable)
-                  .filter(booking -> resource.getId().equals(booking.roomId()))
+        List<BookingReportView> bookable = bookings.stream().filter(this::isBookable).toList();
+        for (GroupRow group : groups) {
+            List<BookingReportView> rows = bookable.stream()
+                  .filter(b -> group.key().equals(keyFn.apply(b)))
                   .toList();
-            addCell(table, resource.getName(), reportFont(8), Element.ALIGN_LEFT);
-            addCell(table, String.valueOf(rows.size()), reportFont(8), Element.ALIGN_RIGHT);
-            addCell(table, String.valueOf(sumInt(rows, BookingReportView::numOfGuests)),
-                  reportFont(8), Element.ALIGN_RIGHT);
-            addCell(table, String.valueOf(sumInt(rows, BookingReportView::numOfNights)),
-                  reportFont(8), Element.ALIGN_RIGHT);
-            addCell(table, formatMoney(sum(rows, BookingReportView::charge)), reportFont(8), Element.ALIGN_RIGHT);
-            addCell(table, formatMoney(sum(rows, BookingReportView::received)), reportFont(8), Element.ALIGN_RIGHT);
-            addCell(table, formatMoney(sum(rows, BookingReportView::rentalTax)), reportFont(8), Element.ALIGN_RIGHT);
-            addCell(table, formatMoney(sum(rows, BookingReportView::rentalSubTotal)), reportFont(8), Element.ALIGN_RIGHT);
-            addCell(table, formatMoney(sum(rows, BookingReportView::balance)), reportFont(8), Element.ALIGN_RIGHT);
+            addDataRow(table, group.label(), rows);
         }
+        // total row
+        addTotalRow(table, text("total"), bookable);
+
         table.setHeaderRows(1);
         document.add(table);
         document.add(new Paragraph(" "));
+    }
+
+    private void addDataRow(PdfPTable table, String label, List<BookingReportView> rows) {
+        addCell(table, label, reportFont(8), Element.ALIGN_LEFT);
+        addCell(table, String.valueOf(rows.size()), reportFont(8), Element.ALIGN_RIGHT);
+        addCell(table, String.valueOf(sumInt(rows, BookingReportView::numOfGuests)), reportFont(8), Element.ALIGN_RIGHT);
+        addCell(table, String.valueOf(sumInt(rows, BookingReportView::numOfNights)), reportFont(8), Element.ALIGN_RIGHT);
+        addCell(table, formatMoney(sum(rows, BookingReportView::charge)), reportFont(8), Element.ALIGN_RIGHT);
+        addCell(table, formatMoney(sum(rows, BookingReportView::received)), reportFont(8), Element.ALIGN_RIGHT);
+        addCell(table, formatMoney(sum(rows, BookingReportView::commission)), reportFont(8), Element.ALIGN_RIGHT);
+        addCell(table, formatMoney(sum(rows, BookingReportView::rentalTax)), reportFont(8), Element.ALIGN_RIGHT);
+        addCell(table, formatMoney(sum(rows, BookingReportView::rentalSubTotal)), reportFont(8), Element.ALIGN_RIGHT);
+        addCell(table, formatMoney(sum(rows, BookingReportView::balance)), reportFont(8), Element.ALIGN_RIGHT);
+    }
+
+    private void addTotalRow(PdfPTable table, String label, List<BookingReportView> rows) {
+        Font font = reportFont(8, true);
+        addCell(table, label, font, Element.ALIGN_LEFT);
+        addCell(table, String.valueOf(rows.size()), font, Element.ALIGN_RIGHT);
+        addCell(table, String.valueOf(sumInt(rows, BookingReportView::numOfGuests)), font, Element.ALIGN_RIGHT);
+        addCell(table, String.valueOf(sumInt(rows, BookingReportView::numOfNights)), font, Element.ALIGN_RIGHT);
+        addCell(table, formatMoney(sum(rows, BookingReportView::charge)), font, Element.ALIGN_RIGHT);
+        addCell(table, formatMoney(sum(rows, BookingReportView::received)), font, Element.ALIGN_RIGHT);
+        addCell(table, formatMoney(sum(rows, BookingReportView::commission)), font, Element.ALIGN_RIGHT);
+        addCell(table, formatMoney(sum(rows, BookingReportView::rentalTax)), font, Element.ALIGN_RIGHT);
+        addCell(table, formatMoney(sum(rows, BookingReportView::rentalSubTotal)), font, Element.ALIGN_RIGHT);
+        addCell(table, formatMoney(sum(rows, BookingReportView::balance)), font, Element.ALIGN_RIGHT);
     }
 
     private void addBookings(Document document) throws DocumentException {
@@ -167,10 +259,8 @@ public class BookingsPDFExporter {
                 addCell(table, booking.roomName(), font, Element.ALIGN_LEFT);
                 addCell(table, booking.name(), font, Element.ALIGN_LEFT);
                 addCell(table, agency(booking.agency()), font, Element.ALIGN_LEFT);
-                addCell(table, String.valueOf(Objects.requireNonNullElse(booking.numOfGuests(), 0)),
-                      font, Element.ALIGN_RIGHT);
-                addCell(table, String.valueOf(Objects.requireNonNullElse(booking.numOfNights(), 0)),
-                      font, Element.ALIGN_RIGHT);
+                addCell(table, String.valueOf(Objects.requireNonNullElse(booking.numOfGuests(), 0)), font, Element.ALIGN_RIGHT);
+                addCell(table, String.valueOf(Objects.requireNonNullElse(booking.numOfNights(), 0)), font, Element.ALIGN_RIGHT);
                 double nights = Objects.requireNonNullElse(booking.numOfNights(), 0);
                 double nightlyRate = nights > 0 ? number(booking.rentalTax()) / nights : 0.0;
                 addCell(table, formatMoney(nightlyRate), font, Element.ALIGN_RIGHT);
@@ -185,7 +275,7 @@ public class BookingsPDFExporter {
     }
 
     private void addHeader(PdfPTable table, List<String> labels) {
-        Font font = reportFont(8);
+        Font font = reportFont(8, true);
         for (String label : labels) {
             PdfPCell cell = new PdfPCell(new Phrase(label, font));
             cell.setBackgroundColor(new Color(235, 239, 245));
@@ -254,7 +344,11 @@ public class BookingsPDFExporter {
     }
 
     private Font reportFont(float size) {
-        return new Font(reportBaseFont, size, Font.NORMAL, Color.BLACK);
+        return reportFont(size, false);
+    }
+
+    private Font reportFont(float size, boolean bold) {
+        return new Font(reportBaseFont, size, bold ? Font.BOLD : Font.NORMAL, Color.BLACK);
     }
 
     private static BaseFont createReportBaseFont() throws DocumentException, IOException {
@@ -271,4 +365,6 @@ public class BookingsPDFExporter {
                   null);
         }
     }
+
+    private record GroupRow(String key, String label) {}
 }

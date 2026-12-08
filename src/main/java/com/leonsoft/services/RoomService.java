@@ -3,6 +3,7 @@ package com.leonsoft.services;
 import com.leonsoft.api.RoomRequest;
 import com.leonsoft.api.RoomUpdateRequest;
 import com.leonsoft.models.Room;
+import com.leonsoft.repositories.BookingRepository;
 import com.leonsoft.repositories.RoomRepository;
 import java.math.BigDecimal;
 import java.util.List;
@@ -17,8 +18,11 @@ import org.springframework.web.server.ResponseStatusException;
 public class RoomService {
 
     private final RoomRepository resourceRepository;
-    public RoomService(RoomRepository resourceRepository) {
+    private final BookingRepository bookingRepository;
+
+    public RoomService(RoomRepository resourceRepository, BookingRepository bookingRepository) {
         this.resourceRepository = resourceRepository;
+        this.bookingRepository = bookingRepository;
     }
 
     public List<Room> getAll() {
@@ -64,6 +68,16 @@ public class RoomService {
         resource.setDisplayOrder(displayOrder);
         Room saved = resourceRepository.save(resource);
         return saved;
+    }
+
+    public void delete(String id) {
+        Room resource = resourceRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Resource not found."));
+        if (bookingRepository.existsByRoomId(resource.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Cannot delete room because it is used by bookings. Deactivate it instead.");
+        }
+        resourceRepository.deleteById(resource.getId());
     }
 
     public Room requireExisting(String id) {

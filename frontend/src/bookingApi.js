@@ -14,6 +14,21 @@ function authRedirectError() {
   return error;
 }
 
+function extractErrorMessage(text, fallback) {
+  const trimmed = (text ?? '').trim();
+  if (!trimmed) return fallback;
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (parsed && typeof parsed === 'object') {
+      if (typeof parsed.message === 'string' && parsed.message.trim()) return parsed.message.trim();
+      if (typeof parsed.error === 'string' && parsed.error.trim()) return parsed.error.trim();
+    }
+  } catch {
+    // not JSON
+  }
+  return trimmed;
+}
+
 export async function request(url, options) {
   const response = await fetch(url, {
     ...options,
@@ -30,12 +45,12 @@ export async function request(url, options) {
     throw authRedirectError();
   }
   if (response.status === 403) {
-    const message = (await response.text()).trim();
-    throw new Error(message || 'You do not have permission to perform this action.');
+    const message = extractErrorMessage(await response.text(), 'You do not have permission to perform this action.');
+    throw new Error(message);
   }
   if (!response.ok) {
-    const message = (await response.text()).trim();
-    throw new Error(message || `Request failed (${response.status}).`);
+    const message = extractErrorMessage(await response.text(), `Request failed (${response.status}).`);
+    throw new Error(message);
   }
   return response;
 }
@@ -63,6 +78,11 @@ export async function fetchBookings() {
 
 export async function fetchResources() {
   const response = await request('/api/v1/rooms');
+  return response.json();
+}
+
+export async function fetchCustomerTypes() {
+  const response = await request('/api/v1/customer-types');
   return response.json();
 }
 
@@ -101,6 +121,42 @@ export async function updateResource(id, resource) {
   return response.json();
 }
 
+export async function createCustomerType(payload) {
+  const csrf = await csrfHeaders();
+  const response = await request('/api/v1/customer-types', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...csrf },
+    body: JSON.stringify(payload),
+  });
+  return response.json();
+}
+
+export async function updateCustomerType(id, payload) {
+  const csrf = await csrfHeaders();
+  const response = await request(`/api/v1/customer-types/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...csrf },
+    body: JSON.stringify(payload),
+  });
+  return response.json();
+}
+
+export async function deleteResource(id) {
+  const csrf = await csrfHeaders();
+  await request(`/api/v1/rooms/${id}`, {
+    method: 'DELETE',
+    headers: { ...csrf },
+  });
+}
+
+export async function deleteCustomerType(id) {
+  const csrf = await csrfHeaders();
+  await request(`/api/v1/customer-types/${id}`, {
+    method: 'DELETE',
+    headers: { ...csrf },
+  });
+}
+
 export async function saveBooking(booking) {
   const csrf = await csrfHeaders();
   const response = await request('/api/v1/booking/save', {
@@ -137,12 +193,14 @@ export async function logout() {
   window.location.assign('/login?logout');
 }
 
-export function bookingPdfUrl(startDate, endDate, language = 'en', type = 'rooms') {
+export function bookingPdfUrl(startDate, endDate, language = 'en', type = 'rooms', filters = {}) {
   const query = new URLSearchParams({
     fromDate: formatDateForApi(startDate),
     toDate: formatDateForApi(endDate),
     lang: language,
     type,
   });
+  if (filters.agency) query.set('agency', filters.agency);
+  if (filters.customerTypeId) query.set('customerTypeId', filters.customerTypeId);
   return `/api/v1/booking/export/pdf?${query}`;
 }

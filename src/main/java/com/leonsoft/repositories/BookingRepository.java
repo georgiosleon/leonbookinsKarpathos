@@ -12,4 +12,7 @@ public interface BookingRepository extends CrudRepository<Booking, String> {
 
     List<Booking> findByRoomIdAndStatusIn(String room, Collection<BookingStatus> statuses);
 
+    boolean existsByRoomId(String roomId);
+
+    boolean existsByCustomerTypeId(String customerTypeId);
 }

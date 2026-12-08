@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { createResource, fetchResources, isAuthRedirectError, logout, updateResource } from '../bookingApi.js';
+import { createResource, deleteResource, fetchResources, isAuthRedirectError, logout, updateResource } from '../bookingApi.js';
 import { useLanguage } from '../i18n.jsx';
 import { FeedbackDialog } from './FeedbackDialog.jsx';
 import { AppHeader } from './AppHeader.jsx';
@@ -143,6 +143,25 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
     }
   }
 
+  async function handleDelete(resource) {
+    showError('');
+    setNotice('');
+    if (!window.confirm(t('Delete room {name}? This is only possible when it is not used by bookings.', { name: resource.name }))) {
+      return;
+    }
+    setBusy(true);
+    try {
+      await deleteResource(resource.id);
+      setResources((current) => current.filter((item) => item.id !== resource.id));
+      if (editingId === resource.id) setEditingId(null);
+      setNotice(t('Resource deleted.'));
+    } catch (requestError) {
+      showError(t('Could not delete resource: {error}', { error: requestError.message }));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleLogout() {
     showError('');
     try {
@@ -265,7 +284,10 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
                               <button type="button" className="button button-muted" disabled={busy} onClick={cancelEdit}>{t('Cancel')}</button>
                             </div>
                           ) : (
-                            <button type="button" className="button button-muted" onClick={() => startEdit(resource)}>{t('Edit')}</button>
+                            <div className="form-actions" style={{ gap: '0.5rem' }}>
+                              <button type="button" className="button button-muted" onClick={() => startEdit(resource)}>{t('Edit')}</button>
+                              <button type="button" className="button button-muted" disabled={busy} onClick={() => handleDelete(resource)}>{t('Delete')}</button>
+                            </div>
                           )}
                         </td>
                       </tr>

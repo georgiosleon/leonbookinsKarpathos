@@ -15,6 +15,7 @@ import {
   logout as logoutRequest,
   fetchAvailabilitySettings,
   fetchBookings,
+  fetchCustomerTypes,
   fetchResources,
   isAuthRedirectError,
   saveBooking,
@@ -53,6 +54,7 @@ function emptyForm() {
     numOfGuests: '',
     agency: '',
     roomId: '',
+    customerTypeId: '',
     country: '',
     startDate: today,
     endDate: today,
@@ -83,6 +85,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [bookings, setBookings] = useState([]);
   const [me, setMe] = useState(null);
   const [resources, setResources] = useState([]);
+  const [customerTypes, setCustomerTypes] = useState([]);
   const [availabilitySettings, setAvailabilitySettings] = useState({});
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -106,12 +109,13 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchBookings(), fetchResources(), fetchAvailabilitySettings()])
-      .then(([loadedBookings, loadedResources, loadedAvailabilitySettings]) => {
+    Promise.all([fetchBookings(), fetchResources(), fetchAvailabilitySettings(), fetchCustomerTypes()])
+      .then(([loadedBookings, loadedResources, loadedAvailabilitySettings, loadedCustomerTypes]) => {
         if (active) {
           setBookings(loadedBookings);
           setResources(loadedResources);
           setAvailabilitySettings(loadedAvailabilitySettings);
+          setCustomerTypes(loadedCustomerTypes);
         }
       })
       .catch((requestError) => {
@@ -327,6 +331,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
             onSaveModeChange={handleSaveModeChange}
             busy={busy}
             canManage={canManageBookings}
+            customerTypes={customerTypes}
           />
         </div>
 

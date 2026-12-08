@@ -25,16 +25,19 @@ public class BookingReportService {
 
     private final BookingRepository bookingRepository;
     private final RoomService resourceService;
+    private final CustomerTypeService customerTypeService;
     private final CurrentUserProvider currentUserProvider;
     private final BookingPdfReportRenderer pdfReportRenderer;
 
     public BookingReportService(
             BookingRepository bookingRepository,
             RoomService resourceService,
+            CustomerTypeService customerTypeService,
             CurrentUserProvider currentUserProvider,
             BookingPdfReportRenderer pdfReportRenderer) {
         this.bookingRepository = bookingRepository;
         this.resourceService = resourceService;
+        this.customerTypeService = customerTypeService;
         this.currentUserProvider = currentUserProvider;
         this.pdfReportRenderer = pdfReportRenderer;
     }
@@ -45,6 +48,8 @@ public class BookingReportService {
             String fromDateEuroFmt,
             String toDateEuroFmt,
             String resourceType,
+            String agencyFilter,
+            String customerTypeFilter,
             Locale locale) throws DocumentException, IOException {
 
         if (!com.leonsoft.models.RoomType.isSupported(resourceType)) {
@@ -65,19 +70,30 @@ public class BookingReportService {
         Map<String, Room> resourcesById = resources.stream()
                 .collect(Collectors.toMap(Room::getId, resource -> resource));
 
+        String agency = agencyFilter == null ? "" : agencyFilter.trim();
+        String customerTypeId = customerTypeFilter == null ? "" : customerTypeFilter.trim();
+
         Map<String, String> namesById = resourceService.namesById();
+        Map<String, String> customerTypeNames = customerTypeService.namesById();
         List<BookingReportView> bookings = allBookings.stream()
                 .filter(booking -> resourcesById.containsKey(booking.getRoomId()))
                 .filter(booking -> isArrivalWithinRange(booking, startDate, endDate))
+                .filter(booking -> matchesAgency(booking, agency))
+                .filter(booking -> matchesCustomerType(booking, customerTypeId))
                 .sorted(Comparator
                         .comparing(Booking::getStartDate)
                         .thenComparing(
                                 booking -> Objects.toString(booking.getName(), ""),
                                 Collator.getInstance(locale)))
+                .peek(booking -> {
+                    if (booking.getCustomerTypeId() != null) {
+                        booking.setCustomerTypeName(customerTypeNames.get(booking.getCustomerTypeId()));
+                    }
+                })
                 .map(booking -> BookingReportView.from(booking, namesById.get(booking.getRoomId())))
                 .toList();
 
-        pdfReportRenderer.export(bookings, resources, resourceType, startDate, endDate, locale, response);
+        pdfReportRenderer.export(bookings, resources, resourceType, startDate, endDate, agency, customerTypeId, locale, response);
     }
 
 
@@ -91,5 +107,19 @@ public class BookingReportService {
     private static boolean isArrivalWithinRange(Booking booking, LocalDate startDate, LocalDate endDate) {
         LocalDate arrival = booking.getStartDate();
         return arrival != null && !arrival.isBefore(startDate) && !arrival.isAfter(endDate);
+    }
+
+    private static boolean matchesAgency(Booking booking, String agencyFilter) {
+        if (agencyFilter == null || agencyFilter.isBlank()) return true;
+        String agency = booking.getAgency();
+        if ("__none__".equals(agencyFilter)) return agency == null || agency.isBlank();
+        return agencyFilter.equals(agency);
+    }
+
+    private static boolean matchesCustomerType(Booking booking, String customerTypeFilter) {
+        if (customerTypeFilter == null || customerTypeFilter.isBlank()) return true;
+        String id = booking.getCustomerTypeId();
+        if ("__none__".equals(customerTypeFilter)) return id == null || id.isBlank();
+        return customerTypeFilter.equals(id);
     }
 }

@@ -42,6 +42,9 @@ class BookingsReportPdfServiceTest {
     private RoomService resourceService;
 
     @Mock
+    private CustomerTypeService customerTypeService;
+
+    @Mock
     private UserRepository userRepository;
 
     @BeforeEach
@@ -52,6 +55,7 @@ class BookingsReportPdfServiceTest {
         admin.setRole("ADMIN");
         admin.setActive(true);
         lenient().when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
+        lenient().when(customerTypeService.namesById()).thenReturn(Map.of());
         SecurityContextHolder.getContext().setAuthentication(
               new UsernamePasswordAuthenticationToken("admin", "n/a",
                     AuthorityUtils.createAuthorityList("ROLE_ADMIN")));
@@ -72,10 +76,10 @@ class BookingsReportPdfServiceTest {
 
         MockHttpServletResponse response = new MockHttpServletResponse();
         BookingReportService service = new BookingReportService(
-              bookingRepository, resourceService, new CurrentUserProvider(userRepository),
+              bookingRepository, resourceService, customerTypeService, new CurrentUserProvider(userRepository),
               new DefaultBookingPdfReportRenderer());
 
-        service.exportReportToPDF(response, "01/06/2026", "30/06/2026", "rooms", Locale.UK);
+        service.exportReportToPDF(response, "01/06/2026", "30/06/2026", "rooms", "", "", Locale.UK);
 
         assertTrue(response.getContentType().startsWith("application/pdf"));
         assertTrue(response.getHeader("Content-Disposition").contains("booking-report-rooms-"));
@@ -92,7 +96,7 @@ class BookingsReportPdfServiceTest {
     @Test
     void pdfExportRejectsUnsupportedResourceType() {
         BookingReportService service = new BookingReportService(
-              bookingRepository, resourceService, new CurrentUserProvider(userRepository),
+              bookingRepository, resourceService, customerTypeService, new CurrentUserProvider(userRepository),
               new DefaultBookingPdfReportRenderer());
 
         ResponseStatusException exception = assertThrows(
@@ -102,6 +106,8 @@ class BookingsReportPdfServiceTest {
                     "01/06/2026",
                     "30/06/2026",
                     "unknown",
+                    "",
+                    "",
                     Locale.UK));
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());

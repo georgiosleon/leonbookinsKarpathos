@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.leonsoft.api.RoomRequest;
 import com.leonsoft.api.RoomUpdateRequest;
 import com.leonsoft.models.Room;
+import com.leonsoft.repositories.BookingRepository;
 import com.leonsoft.repositories.RoomRepository;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,9 @@ class RoomServiceTest {
 
     @Mock
     private RoomRepository resourceRepository;
+
+    @Mock
+    private BookingRepository bookingRepository;
 
     @InjectMocks
     private RoomService resourceService;

@@ -58,6 +58,8 @@ public class SecurityConfig {
                         .hasAnyRole("ADMIN", "OPERATOR", "GUEST")
                     .requestMatchers(HttpMethod.GET, "/api/v1/rooms")
                         .hasAnyRole("ADMIN", "OPERATOR", "GUEST")
+                    .requestMatchers(HttpMethod.GET, "/api/v1/customer-types")
+                        .hasAnyRole("ADMIN", "OPERATOR", "GUEST")
                     .requestMatchers(HttpMethod.GET, "/api/v1/settings/availability")
                         .hasAnyRole("ADMIN", "OPERATOR", "GUEST")
                     // Reports/export are available to admins only; operators and guests cannot access reports.
@@ -78,6 +80,13 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.PUT, "/api/v1/rooms", "/api/v1/rooms/**")
                         .hasRole("ADMIN")
                     .requestMatchers(HttpMethod.DELETE, "/api/v1/rooms", "/api/v1/rooms/**")
+                        .hasRole("ADMIN")
+                    // Customer type management is admin-only.
+                    .requestMatchers(HttpMethod.POST, "/api/v1/customer-types", "/api/v1/customer-types/**")
+                        .hasRole("ADMIN")
+                    .requestMatchers(HttpMethod.PUT, "/api/v1/customer-types", "/api/v1/customer-types/**")
+                        .hasRole("ADMIN")
+                    .requestMatchers(HttpMethod.DELETE, "/api/v1/customer-types", "/api/v1/customer-types/**")
                         .hasRole("ADMIN")
                     // Operational endpoints: visible to authenticated users.
                     .requestMatchers("/api/v1/app-info", "/api/v1/diagnostics", "/api/v1/support-bundle").authenticated()

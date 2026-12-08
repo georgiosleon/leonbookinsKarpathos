@@ -46,7 +46,7 @@ class BookingsRestControllerTest {
               .andExpect(status().isOk());
 
         verify(bookingReportService).exportReportToPDF(
-              any(), eq("01/06/2026"), eq("30/06/2026"), eq("rooms"), eq(Locale.forLanguageTag("el-GR")));
+              any(), eq("01/06/2026"), eq("30/06/2026"), eq("rooms"), eq(""), eq(""), eq(Locale.forLanguageTag("el-GR")));
     }
 
     @Test
