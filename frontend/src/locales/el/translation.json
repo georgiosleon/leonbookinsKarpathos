@@ -299,5 +299,8 @@
   "By customer type": "Ανά τύπο πελάτη",
   "Commission": "Προμήθεια",
   "Total": "Σύνολο",
-  "Search name…": "Αναζήτηση ονόματος…"
+  "Search name…": "Αναζήτηση ονόματος…",
+  "Search in list": "Αναζήτηση στη λίστα",
+  "{count} found": "{count} βρέθηκαν",
+  "Next >": "Επόμενο >"
 }

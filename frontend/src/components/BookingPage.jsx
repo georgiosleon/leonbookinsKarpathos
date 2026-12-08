@@ -94,6 +94,8 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [notice, setNotice] = useState('');
   const [saveMode, setSaveMode] = useState(getInitialBookingSaveMode);
   const [formVisible, setFormVisible] = useState(true);
+  const [timelineNameFilter, setTimelineNameFilter] = useState('');
+  const [timelineMatchIndex, setTimelineMatchIndex] = useState(0);
   const { language, locale, t } = useLanguage();
   const { currentUser } = useCurrentUser();
   const isAdmin = currentUser?.role === 'ADMIN';
@@ -264,6 +266,45 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     resources: resourcesForMode(resources, baseMode),
   }), [baseMode, resources]);
 
+  const timelineBookings = useMemo(() => {
+    const q = timelineNameFilter.trim().toLowerCase();
+    if (!q) return bookings;
+    return bookings.filter((b) => String(b.name ?? '').toLowerCase().includes(q));
+  }, [bookings, timelineNameFilter]);
+
+  const timelineMatches = useMemo(() => {
+    const q = timelineNameFilter.trim();
+    if (!q) return [];
+    return timelineBookings
+      .map((b) => {
+        const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(b.startDate ?? '');
+        if (!m) return null;
+        return { id: b.id, date: new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), 12), name: String(b.name ?? '') };
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.date.getTime() - b.date.getTime() || a.name.localeCompare(b.name));
+  }, [timelineBookings, timelineNameFilter]);
+
+  useEffect(() => {
+    const q = timelineNameFilter.trim();
+    if (!q || timelineMatches.length === 0) return;
+    const safeIndex = ((timelineMatchIndex % timelineMatches.length) + timelineMatches.length) % timelineMatches.length;
+    const target = timelineMatches[safeIndex];
+    if (!target) return;
+    bookableTimelineRef.current?.moveToDate(target.date);
+    cancelledTimelineRef.current?.moveToDate(target.date);
+  }, [timelineNameFilter, timelineMatches, timelineMatchIndex]);
+
+  function handleTimelineNameFilterChange(value) {
+    setTimelineNameFilter(value);
+    setTimelineMatchIndex(0);
+  }
+
+  function handleNextTimelineMatch() {
+    if (timelineMatches.length === 0) return;
+    setTimelineMatchIndex((i) => (i + 1) % timelineMatches.length);
+  }
+
   return (
     <main className="app-shell">
       <AppHeader
@@ -345,10 +386,33 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
         </div>
       </section>
 
+      <div className="report-filters" style={{ marginBottom: '0.75rem', alignItems: 'end' }}>
+        <label className="field">
+          <span>{t('Search in list')}</span>
+          <input
+            type="search"
+            value={timelineNameFilter}
+            onChange={(event) => handleTimelineNameFilterChange(event.target.value)}
+            placeholder={t('Search name…')}
+          />
+        </label>
+        <div className="field" aria-live="polite">
+          <span>{timelineNameFilter.trim() ? t('{count} found', { count: timelineMatches.length }) : '\u00A0'}</span>
+          <button
+            type="button"
+            className="button button-muted"
+            onClick={handleNextTimelineMatch}
+            disabled={timelineMatches.length < 2}
+          >
+            {t('Next >')}
+          </button>
+        </div>
+      </div>
+
       <BookingTimeline
         ref={bookableTimelineRef}
         mode={mode}
-        bookings={bookings}
+        bookings={timelineBookings}
         timelineType="bookable"
         title={t('Rooms availability')}
         description={t('Select a booking to load its details. Drag the timeline to move through dates.')}
@@ -361,7 +425,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
       <BookingTimeline
         ref={cancelledTimelineRef}
         mode={mode}
-        bookings={bookings}
+        bookings={timelineBookings}
         timelineType="cancelled"
         title={t('Cancelled bookings')}
         description={t('Cancelled reservations are listed separately and do not block availability.')}
