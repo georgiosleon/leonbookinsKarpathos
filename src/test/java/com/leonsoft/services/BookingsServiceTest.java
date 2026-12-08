@@ -43,6 +43,12 @@ class BookingsServiceTest {
     private CustomerTypeService customerTypeService;
 
     @Mock
+    private BookingAgencyService bookingAgencyService;
+
+    @Mock
+    private GuestCountOptionService guestCountOptionService;
+
+    @Mock
     private UserRepository userRepository;
 
 
@@ -54,7 +60,8 @@ class BookingsServiceTest {
         env.setProperty("booking.availability.rooms.prevent-overlap", "true");
 
         bookingsService = new BookingsService(
-              bookingRepository, resourceService, customerTypeService, new BookingAvailabilityPolicy(env), new BookingOverlapChecker(bookingRepository), new CurrentUserProvider(userRepository));
+              bookingRepository, resourceService, customerTypeService, bookingAgencyService, guestCountOptionService,
+              new BookingAvailabilityPolicy(env), new BookingOverlapChecker(bookingRepository), new CurrentUserProvider(userRepository));
         User admin = new User();
         admin.setId(1);
         admin.setUsername("admin");
@@ -63,6 +70,18 @@ class BookingsServiceTest {
         lenient().when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
         lenient().when(resourceService.namesById()).thenReturn(java.util.Map.of());
         lenient().when(customerTypeService.namesById()).thenReturn(java.util.Map.of());
+        lenient().when(bookingAgencyService.requireExisting(any())).thenAnswer(inv -> {
+            String id = inv.getArgument(0);
+            com.leonsoft.models.BookingAgency a = new com.leonsoft.models.BookingAgency(id, id);
+            a.setActive(true);
+            return a;
+        });
+        lenient().when(guestCountOptionService.requireExistingByValue(any())).thenAnswer(inv -> {
+            Integer v = inv.getArgument(0);
+            com.leonsoft.models.GuestCountOption o = new com.leonsoft.models.GuestCountOption("g" + v, v, v + "P");
+            o.setActive(true);
+            return o;
+        });
         SecurityContextHolder.getContext().setAuthentication(
               new UsernamePasswordAuthenticationToken("admin", "n/a",
                     AuthorityUtils.createAuthorityList("ROLE_ADMIN")));
@@ -101,17 +120,7 @@ class BookingsServiceTest {
     }
 
     @Test
-    void updateKeepsOriginalRequestTimestamp() {
-        User user = new User();
-        user.setId(2);
-        user.setUsername("user");
-        user.setRole("OPERATOR");
-        user.setActive(true);
-        when(userRepository.findByUsername("user")).thenReturn(Optional.of(user));
-        SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken("user", "n/a",
-                        AuthorityUtils.createAuthorityList("ROLE_OPERATOR")));
-
+    void updateKeepsOriginalRequestTimestampAndOwner() {
         User regular = new User();
         regular.setId(2);
         regular.setUsername("user");
@@ -123,8 +132,12 @@ class BookingsServiceTest {
                     AuthorityUtils.createAuthorityList("ROLE_OPERATOR")));
 
         LocalDateTime createdAt = LocalDateTime.of(2026, 1, 2, 3, 4);
+        User originalOwner = new User();
+        originalOwner.setId(99);
+        originalOwner.setUsername("creator");
         Booking existing = new Booking();
         existing.setRequestDateTime(createdAt);
+        existing.setUser(originalOwner);
         when(bookingRepository.findById("booking-1")).thenReturn(Optional.of(existing));
         when(bookingRepository.save(any(Booking.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -136,6 +149,7 @@ class BookingsServiceTest {
         Booking result = bookingsService.update(update);
 
         assertEquals(createdAt, result.getRequestDateTime());
+        assertEquals(originalOwner, result.getUser());
         assertEquals("APT 2", result.getRoomName());
         verify(bookingRepository).save(update);
     }
@@ -337,6 +351,40 @@ class BookingsServiceTest {
               ResponseStatusException.class, () -> bookingsService.update(update));
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        verify(bookingRepository, never()).save(any(Booking.class));
+    }
+
+    @Test
+    void rejectsUnknownAgency() {
+        Booking booking = booking("20/06/2026", "23/06/2026", "active");
+        booking.setAgency("nope");
+        when(resourceService.requireExisting("APT2")).thenReturn(new Room("APT2", "rooms", "APT 2"));
+        when(bookingAgencyService.requireExisting("nope"))
+                .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected agency does not exist."));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> bookingsService.create(booking));
+
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        verify(bookingRepository, never()).save(any(Booking.class));
+    }
+
+    @Test
+    void rejectsUnknownGuestCount() {
+        Booking booking = booking("20/06/2026", "23/06/2026", "active");
+        booking.setAgency("bookingcom");
+        booking.setNumOfGuests(99);
+        when(resourceService.requireExisting("APT2")).thenReturn(new Room("APT2", "rooms", "APT 2"));
+        when(bookingAgencyService.requireExisting("bookingcom")).thenAnswer(inv -> {
+            com.leonsoft.models.BookingAgency a = new com.leonsoft.models.BookingAgency("bookingcom", "Booking.com");
+            a.setActive(true);
+            return a;
+        });
+        when(guestCountOptionService.requireExistingByValue(99))
+                .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected guest count is not available."));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> bookingsService.create(booking));
+
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
         verify(bookingRepository, never()).save(any(Booking.class));
     }
 

@@ -65,6 +65,13 @@ public class GuestCountOptionService {
         repository.deleteById(option.getId());
     }
 
+    public GuestCountOption requireExistingByValue(Integer value) {
+        return repository.findAllOrderedForDisplay().stream()
+                .filter(option -> option.getValue() != null && option.getValue().equals(value))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected guest count is not available."));
+    }
+
     private int nextDisplayOrder() {
         int max = repository.findAllOrderedForDisplay().stream()
                 .map(GuestCountOption::getDisplayOrder)

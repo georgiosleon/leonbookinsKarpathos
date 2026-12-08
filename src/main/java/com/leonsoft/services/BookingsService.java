@@ -27,6 +27,8 @@ public class BookingsService {
     private final BookingRepository bookingRepository;
     private final RoomService resourceService;
     private final CustomerTypeService customerTypeService;
+    private final BookingAgencyService bookingAgencyService;
+    private final GuestCountOptionService guestCountOptionService;
     private final BookingAvailabilityPolicy availabilityPolicy;
     private final BookingOverlapChecker overlapChecker;
     private final CurrentUserProvider currentUserProvider;
@@ -35,12 +37,16 @@ public class BookingsService {
             BookingRepository bookingRepository,
             RoomService resourceService,
             CustomerTypeService customerTypeService,
+            BookingAgencyService bookingAgencyService,
+            GuestCountOptionService guestCountOptionService,
             BookingAvailabilityPolicy availabilityPolicy,
             BookingOverlapChecker overlapChecker,
             CurrentUserProvider currentUserProvider) {
         this.bookingRepository = bookingRepository;
         this.resourceService = resourceService;
         this.customerTypeService = customerTypeService;
+        this.bookingAgencyService = bookingAgencyService;
+        this.guestCountOptionService = guestCountOptionService;
         this.availabilityPolicy = availabilityPolicy;
         this.overlapChecker = overlapChecker;
         this.currentUserProvider = currentUserProvider;
@@ -93,32 +99,50 @@ public class BookingsService {
             log.debug("Updating booking");
         }
         booking.setRequestDateTime(existing.getRequestDateTime());
-        return saveWithNormalizedValues(booking);
+        booking.setUser(existing.getUser());
+        return saveWithNormalizedValues(booking, existing);
     }
 
-    @Transactional
     private Booking saveWithNormalizedValues(Booking booking) {
+        return saveWithNormalizedValues(booking, null);
+    }
+
+    private Booking saveWithNormalizedValues(Booking booking, Booking existing) {
         Room resource = resourceService.requireExisting(booking.getRoomId());
         if (!resource.isActive()) {
-            boolean sameExistingResource = booking.getId() != null
-                    && bookingRepository.findById(booking.getId())
-                        .map(Booking::getRoomId)
-                        .filter(booking.getRoomId()::equals)
-                        .isPresent();
+            boolean sameExistingResource = existing != null && booking.getRoomId().equals(existing.getRoomId());
             if (!sameExistingResource) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected room is not available.");
             }
+        }
+
+        if (booking.getAgency() != null && !booking.getAgency().isBlank()) {
+            var agency = bookingAgencyService.requireExisting(booking.getAgency());
+            if (!agency.isActive()) {
+                boolean sameExistingAgency = existing != null && booking.getAgency().equals(existing.getAgency());
+                if (!sameExistingAgency) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected agency is not available.");
+                }
+            }
+            booking.setAgency(agency.getId());
+        }
+
+        if (booking.getNumOfGuests() != null) {
+            var guestCount = guestCountOptionService.requireExistingByValue(booking.getNumOfGuests());
+            if (!guestCount.isActive()) {
+                boolean sameExistingGuestCount = existing != null && booking.getNumOfGuests().equals(existing.getNumOfGuests());
+                if (!sameExistingGuestCount) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected guest count is not available.");
+                }
+            }
+            booking.setNumOfGuests(guestCount.getValue());
         }
 
         CustomerType customerType = null;
         if (booking.getCustomerTypeId() != null && !booking.getCustomerTypeId().isBlank()) {
             customerType = customerTypeService.requireExisting(booking.getCustomerTypeId());
             if (!customerType.isActive()) {
-                boolean sameExistingCustomerType = booking.getId() != null
-                        && bookingRepository.findById(booking.getId())
-                            .map(Booking::getCustomerTypeId)
-                            .filter(booking.getCustomerTypeId()::equals)
-                            .isPresent();
+                boolean sameExistingCustomerType = existing != null && booking.getCustomerTypeId().equals(existing.getCustomerTypeId());
                 if (!sameExistingCustomerType) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected customer type is not available.");
                 }

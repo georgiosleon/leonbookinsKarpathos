@@ -67,6 +67,11 @@ public class BookingAgencyService {
         repository.deleteById(agency.getId());
     }
 
+    public BookingAgency requireExisting(String id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected agency does not exist."));
+    }
+
     public Map<String, String> namesById() {
         return repository.findAllOrderedForDisplay().stream()
                 .collect(Collectors.toMap(BookingAgency::getId, BookingAgency::getName));

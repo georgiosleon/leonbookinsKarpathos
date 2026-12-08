@@ -44,6 +44,23 @@ public record BookingRequest(
     private static final DateTimeFormatter DATE_FORMAT =
           DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
 
+    public BookingRequest {
+        email = normalizeOptional(email);
+        tel = normalizeOptional(tel);
+        country = normalizeOptional(country);
+        identification = normalizeOptional(identification);
+        afm = normalizeOptional(afm);
+        voucher = normalizeOptional(voucher);
+        taxRefNumber = normalizeOptional(taxRefNumber);
+        invoiceNumber = normalizeOptional(invoiceNumber);
+        extraInfo = normalizeOptional(extraInfo);
+        platformReservationId = normalizeOptional(platformReservationId);
+        customerTypeId = normalizeOptional(customerTypeId);
+        agency = agency == null ? null : agency.trim();
+        name = name == null ? null : name.trim();
+        roomId = roomId == null ? null : roomId.trim();
+    }
+
     @AssertTrue(message = "Dates must be valid and departure must be after arrival.")
     public boolean isDateRangeValid() {
         if (startDate == null || endDate == null) {
