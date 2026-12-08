@@ -1,7 +1,7 @@
 import { isBookableStatus } from './bookingConfig.js';
 import { europeanToIsoDate, isoToEuropeanDate } from './bookingLogic.js';
 
-export function selectBookingsForReport(bookings, mode, startDate, endDate, customerTypeId = '', agency = '') {
+export function selectBookingsForReport(bookings, mode, startDate, endDate, customerTypeId = '', agency = '', nameFilter = '') {
   const start = normalizeIsoDate(startDate);
   const end = normalizeIsoDate(endDate);
   if (!start || !end || start > end) return [];
@@ -18,6 +18,10 @@ export function selectBookingsForReport(bookings, mode, startDate, endDate, cust
       if (customerTypeId) {
         if (customerTypeId === '__none__') { if (booking.customerTypeId) return false; }
         else if (booking.customerTypeId !== customerTypeId) return false;
+      }
+      if (nameFilter) {
+        const name = String(booking.name ?? '').toLowerCase();
+        if (!name.includes(String(nameFilter).trim().toLowerCase())) return false;
       }
       return true;
     })

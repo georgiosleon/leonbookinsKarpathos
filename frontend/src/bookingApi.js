@@ -202,5 +202,6 @@ export function bookingPdfUrl(startDate, endDate, language = 'en', type = 'rooms
   });
   if (filters.agency) query.set('agency', filters.agency);
   if (filters.customerTypeId) query.set('customerTypeId', filters.customerTypeId);
+  if (filters.name) query.set('name', filters.name);
   return `/api/v1/booking/export/pdf?${query}`;
 }

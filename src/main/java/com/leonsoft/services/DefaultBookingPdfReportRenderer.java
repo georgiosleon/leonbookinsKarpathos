@@ -21,13 +21,14 @@ public class DefaultBookingPdfReportRenderer implements BookingPdfReportRenderer
             LocalDate endDate,
             String agencyFilter,
             String customerTypeFilter,
+            String nameFilter,
             Locale locale,
             HttpServletResponse response) throws DocumentException, IOException {
         response.setContentType("application/pdf");
         response.setHeader(
                 "Content-Disposition",
                 "attachment; filename=booking-report-" + resourceType + "-" + LocalDate.now() + ".pdf");
-        new BookingsPDFExporter(bookings, resources, resourceType, startDate, endDate, agencyFilter, customerTypeFilter, locale)
+        new BookingsPDFExporter(bookings, resources, resourceType, startDate, endDate, agencyFilter, customerTypeFilter, nameFilter, locale)
                 .export(response);
     }
 }

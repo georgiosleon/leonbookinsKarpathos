@@ -50,6 +50,7 @@ public class BookingReportService {
             String resourceType,
             String agencyFilter,
             String customerTypeFilter,
+            String nameFilter,
             Locale locale) throws DocumentException, IOException {
 
         if (!com.leonsoft.models.RoomType.isSupported(resourceType)) {
@@ -72,6 +73,7 @@ public class BookingReportService {
 
         String agency = agencyFilter == null ? "" : agencyFilter.trim();
         String customerTypeId = customerTypeFilter == null ? "" : customerTypeFilter.trim();
+        String name = nameFilter == null ? "" : nameFilter.trim();
 
         Map<String, String> namesById = resourceService.namesById();
         Map<String, String> customerTypeNames = customerTypeService.namesById();
@@ -80,6 +82,7 @@ public class BookingReportService {
                 .filter(booking -> isArrivalWithinRange(booking, startDate, endDate))
                 .filter(booking -> matchesAgency(booking, agency))
                 .filter(booking -> matchesCustomerType(booking, customerTypeId))
+                .filter(booking -> matchesName(booking, name))
                 .sorted(Comparator
                         .comparing(Booking::getStartDate)
                         .thenComparing(
@@ -93,7 +96,7 @@ public class BookingReportService {
                 .map(booking -> BookingReportView.from(booking, namesById.get(booking.getRoomId())))
                 .toList();
 
-        pdfReportRenderer.export(bookings, resources, resourceType, startDate, endDate, agency, customerTypeId, locale, response);
+        pdfReportRenderer.export(bookings, resources, resourceType, startDate, endDate, agency, customerTypeId, name, locale, response);
     }
 
 
@@ -121,5 +124,11 @@ public class BookingReportService {
         String id = booking.getCustomerTypeId();
         if ("__none__".equals(customerTypeFilter)) return id == null || id.isBlank();
         return customerTypeFilter.equals(id);
+    }
+
+    private static boolean matchesName(Booking booking, String nameFilter) {
+        if (nameFilter == null || nameFilter.isBlank()) return true;
+        String name = booking.getName();
+        return name != null && name.toLowerCase(Locale.ROOT).contains(nameFilter.toLowerCase(Locale.ROOT));
     }
 }

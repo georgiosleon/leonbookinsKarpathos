@@ -79,7 +79,7 @@ class BookingsReportPdfServiceTest {
               bookingRepository, resourceService, customerTypeService, new CurrentUserProvider(userRepository),
               new DefaultBookingPdfReportRenderer());
 
-        service.exportReportToPDF(response, "01/06/2026", "30/06/2026", "rooms", "", "", Locale.UK);
+        service.exportReportToPDF(response, "01/06/2026", "30/06/2026", "rooms", "", "", "", Locale.UK);
 
         assertTrue(response.getContentType().startsWith("application/pdf"));
         assertTrue(response.getHeader("Content-Disposition").contains("booking-report-rooms-"));
@@ -106,6 +106,7 @@ class BookingsReportPdfServiceTest {
                     "01/06/2026",
                     "30/06/2026",
                     "unknown",
+                    "",
                     "",
                     "",
                     Locale.UK));

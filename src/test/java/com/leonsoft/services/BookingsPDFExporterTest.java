@@ -39,6 +39,7 @@ class BookingsPDFExporterTest {
               LocalDate.of(2026, 11, 30),
               "",
               "",
+              "",
               Locale.forLanguageTag("el-GR"))
               .export(response);
 
@@ -84,6 +85,7 @@ class BookingsPDFExporterTest {
               "rooms",
               LocalDate.of(2026, 6, 1),
               LocalDate.of(2026, 6, 30),
+              "",
               "",
               "",
               Locale.UK);

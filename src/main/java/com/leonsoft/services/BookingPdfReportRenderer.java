@@ -18,6 +18,7 @@ public interface BookingPdfReportRenderer {
             LocalDate endDate,
             String agencyFilter,
             String customerTypeFilter,
+            String nameFilter,
             Locale locale,
             HttpServletResponse response) throws DocumentException, IOException;
 }

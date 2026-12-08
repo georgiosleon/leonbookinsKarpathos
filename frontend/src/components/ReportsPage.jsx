@@ -46,6 +46,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [range, setRange] = useState(currentMonthRange);
   const [agencyFilter, setAgencyFilter] = useState('');
   const [customerTypeFilter, setCustomerTypeFilter] = useState('');
+  const [nameFilter, setNameFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [errorPopupOpen, setErrorPopupOpen] = useState(false);
@@ -99,8 +100,8 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   }), [baseMode, resources]);
 
   const filteredBookings = useMemo(
-    () => selectBookingsForReport(bookings, mode, range.startDate, range.endDate, customerTypeFilter, agencyFilter),
-    [bookings, mode, range, customerTypeFilter, agencyFilter],
+    () => selectBookingsForReport(bookings, mode, range.startDate, range.endDate, customerTypeFilter, agencyFilter, nameFilter),
+    [bookings, mode, range, customerTypeFilter, agencyFilter, nameFilter],
   );
   const summary = useMemo(
     () => summarizeBookings(filteredBookings, mode),
@@ -125,7 +126,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
   const reportQueryIsValid = range.startDate && range.endDate && range.startDate <= range.endDate;
   const pdfUrl = reportQueryIsValid
-    ? bookingPdfUrl(range.startDate, range.endDate, language, mode.id, { agency: agencyFilter, customerTypeId: customerTypeFilter })
+    ? bookingPdfUrl(range.startDate, range.endDate, language, mode.id, { agency: agencyFilter, customerTypeId: customerTypeFilter, name: nameFilter })
     : undefined;
 
   if (userLoading) {
@@ -210,6 +211,15 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
               <option value="__none__">{t('Unspecified')}</option>
               {customerTypes.map((ct) => <option key={ct.id} value={ct.id}>{ct.name}</option>)}
             </select>
+          </label>
+          <label className="field">
+            <span>{t('Name')}</span>
+            <input
+              type="search"
+              value={nameFilter}
+              onChange={(event) => setNameFilter(event.target.value)}
+              placeholder={t('Search name…')}
+            />
           </label>
         </div>
 

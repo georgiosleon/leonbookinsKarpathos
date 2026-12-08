@@ -43,6 +43,7 @@ public class BookingsPDFExporter {
     private final LocalDate endDate;
     private final String agencyFilter;
     private final String customerTypeFilter;
+    private final String nameFilter;
     private final Locale locale;
     private final DateTimeFormatter dateFormatter;
     private final NumberFormat moneyFormat;
@@ -56,6 +57,7 @@ public class BookingsPDFExporter {
           LocalDate endDate,
           String agencyFilter,
           String customerTypeFilter,
+          String nameFilter,
           Locale locale) {
         this.bookings = bookings;
         this.resources = resources;
@@ -64,6 +66,7 @@ public class BookingsPDFExporter {
         this.endDate = endDate;
         this.agencyFilter = agencyFilter == null ? "" : agencyFilter;
         this.customerTypeFilter = customerTypeFilter == null ? "" : customerTypeFilter;
+        this.nameFilter = nameFilter == null ? "" : nameFilter;
         this.locale = locale;
         this.dateFormatter = DateTimeFormatter.ofPattern(datePattern(locale), locale);
         this.moneyFormat = NumberFormat.getCurrencyInstance(locale);
@@ -96,6 +99,9 @@ public class BookingsPDFExporter {
         StringBuilder sb = new StringBuilder();
         sb.append(text("agency")).append(": ").append(agencyFilterLabel());
         sb.append("    ").append(text("customerType")).append(": ").append(customerTypeFilterLabel());
+        if (!nameFilter.isBlank()) {
+            sb.append("    ").append(text("name")).append(": ").append(nameFilter);
+        }
         Paragraph p = new Paragraph(sb.toString(), reportFont(8));
         p.setSpacingAfter(8);
         document.add(p);
