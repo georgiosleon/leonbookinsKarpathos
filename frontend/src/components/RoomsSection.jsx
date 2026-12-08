@@ -83,12 +83,12 @@ export function RoomsSection({ enabled = true }) {
           {isEditing && <label className="field"><span>{t('Active')}</span><input type="checkbox" checked={Boolean(form.active)} onChange={(e) => setForm((c) => ({ ...c, active: e.target.checked }))} /></label>}
           <label className="field field-full"><span>{t('Notes')}</span><textarea rows="4" maxLength="2000" value={form.notes} onChange={(e) => setForm((c) => ({ ...c, notes: e.target.value }))} placeholder={t('Notes')} /></label>
           <div className="form-actions">
-            <button type="submit" className="button button-primary" disabled={busy}>{busy ? t('Saving…') : isEditing ? t('Save room') : t('Add room')}</button>
+            <button type="submit" className="button button-primary" disabled={busy}>{busy ? t('Saving…') : isEditing ? t('Save room') : t('Add')}</button>
             {isEditing && <button type="button" className="button button-muted" onClick={resetForm} disabled={busy}>{t('Cancel')}</button>}
           </div>
         </form>
-        {loading ? <p className="feedback" role="status">{t('Loading rooms…')}</p> : (
-          <div className="report-table-wrap" role="region" aria-label={t('Rooms')} tabIndex="0">
+        {loading ? <p className="feedback" role="status" style={{ marginTop: '1rem' }}>{t('Loading rooms…')}</p> : (
+          <div className="report-table-wrap" role="region" style={{ marginTop: '1rem' }} aria-label={t('Rooms')} tabIndex="0">
             <table className="report-table">
               <thead><tr><th>{t('Order')}</th><th>{t('Room name')}</th><th>{t('Rental tax per night (€)')}</th><th>{t('Notes')}</th><th>{t('Active')}</th><th>{t('Actions')}</th></tr></thead>
               <tbody>

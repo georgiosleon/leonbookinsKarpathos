@@ -11,7 +11,6 @@ export const THEMES = [
 ];
 
 function normalizeTheme(themeId) {
-  if (themeId === 'cyber' || themeId === 'cyber-purple') return 'hacker-blue';
   return THEMES.some((t) => t.id === themeId) ? themeId : 'light';
 }
 

@@ -30,12 +30,11 @@ function formatClock(date, locale) {
 }
 
 export function AppHeader({
-  title,
   currentPage,
   modeId = 'rooms',
   isAdmin = false,
   canAccessReports = isAdmin,
-  signedInLabel = '',
+  currentUser = null,
   onLogout,
   extraControls = null,
   currentDate = null,
@@ -63,15 +62,13 @@ export function AppHeader({
             <time className="header-date"><span aria-hidden="true">📅 </span>{resolvedCurrentDate}</time>
             <time className="header-clock"><span aria-hidden="true">🕒 </span>{resolvedClock}</time>
           </div>
-          <h1>{title}</h1>
-          {signedInLabel ? <p className="signed-in-label">{signedInLabel}</p> : null}
         </div>
         <div className="app-header-top-meta">
           {extraControls}
           <ThemeSelector />
           <LanguageSelector />
-          <button type="button" className="button button-muted" onClick={onLogout}>
-            <span aria-hidden="true">🚪 </span>{t('Sign out')}
+          <button type="button" className="button button-muted" onClick={onLogout} title={currentUser ? `${currentUser.username} (${t(currentUser.role)})` : t('Sign out')}>
+            <span aria-hidden="true">🚪 </span>{currentUser ? `${t('Sign out')} (${currentUser.username} · ${t(currentUser.role)})` : t('Sign out')}
           </button>
         </div>
       </div>

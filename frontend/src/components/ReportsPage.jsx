@@ -153,11 +153,11 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
     return (
       <main className="app-shell">
         <AppHeader
-          title={t('Booking reports')}
           currentPage="reports"
           modeId={mode.id}
           isAdmin={isAdmin}
           canAccessReports={false}
+          currentUser={currentUser}
           onLogout={handleLogout}
           allowedResourceTypes={allowedResourceTypes}
         />
@@ -169,11 +169,11 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   return (
     <main className="app-shell">
       <AppHeader
-        title={t('Booking reports')}
         currentPage="reports"
         modeId={mode.id}
         isAdmin={isAdmin}
         canAccessReports={canAccessReports}
+        currentUser={currentUser}
         onLogout={handleLogout}
         allowedResourceTypes={allowedResourceTypes}
       />

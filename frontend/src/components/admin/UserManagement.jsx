@@ -153,10 +153,10 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
     return (
       <main className="app-shell">
         <AppHeader
-          title={t('Manage users')}
           currentPage="users"
           isAdmin={false}
           canAccessReports={false}
+          currentUser={currentUser}
           onLogout={handleLogout}
           allowedResourceTypes={allowedResourceTypes}
         />
@@ -168,10 +168,10 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
   return (
     <main className="app-shell">
       <AppHeader
-        title={t('Manage users')}
         currentPage="users"
         isAdmin={true}
         canAccessReports={true}
+        currentUser={currentUser}
         onLogout={handleLogout}
         allowedResourceTypes={allowedResourceTypes}
       />
@@ -215,7 +215,7 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
               autoComplete="new-password"
             />
           </label>
-          <div className="form-actions">
+          <div className="form-actions field-full">
             <button type="submit" className="button button-primary" disabled={busy}>
               {busy ? t('Saving…') : isEditing ? t('Save user') : t('Add user')}
             </button>

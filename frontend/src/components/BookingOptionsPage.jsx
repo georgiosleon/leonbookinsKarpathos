@@ -145,7 +145,7 @@ export function BookingOptionsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   if (!isAdmin) {
     return (
       <main className="app-shell">
-        <AppHeader title={t('Booking options')} currentPage="booking-options" isAdmin={false} canAccessReports={false} onLogout={handleLogout} allowedResourceTypes={allowedResourceTypes} />
+        <AppHeader currentPage="booking-options" isAdmin={false} canAccessReports={false} currentUser={currentUser} onLogout={handleLogout} allowedResourceTypes={allowedResourceTypes} />
         <p className="feedback feedback-error" role="alert">{t('You do not have permission to perform this action.')}</p>
       </main>
     );
@@ -153,11 +153,11 @@ export function BookingOptionsPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
   return (
     <main className="app-shell">
-      <AppHeader title={t('Booking options')} currentPage="booking-options" isAdmin={isAdmin} canAccessReports={isAdmin} onLogout={handleLogout} allowedResourceTypes={allowedResourceTypes} />
+      <AppHeader currentPage="booking-options" isAdmin={isAdmin} canAccessReports={isAdmin} currentUser={currentUser} onLogout={handleLogout} allowedResourceTypes={allowedResourceTypes} />
       {error && <p className="feedback feedback-error" role="alert">{error}</p>}
       {notice && <p className="feedback feedback-success" role="status">{notice}</p>}
 
-      <div className="toolbar" aria-label={t('Options sections')}>
+      <div className="toolbar" aria-label={t('Options sections')} style={{ marginBottom: '1rem' }}>
         {[{id:'agencies',label:t('Agencies')},{id:'guest-counts',label:t('Guest counts')}, {id:'rooms',label:t('Rooms')},{id:'customer-types',label:t('Customer types')}].map((item) => (
           <button key={item.id} type="button" className={`button ${section === item.id ? 'button-primary' : 'button-muted'}`} onClick={() => setSection(item.id)} aria-pressed={section === item.id}>
             {item.label}
@@ -171,13 +171,13 @@ export function BookingOptionsPage({ allowedResourceTypes = ['rooms'] } = {}) {
           <label className="field"><span>{t('Agency name *')}</span><input required maxLength="80" value={agencyForm.name} onChange={(e) => setAgencyForm((c) => ({ ...c, name: e.target.value }))} /></label>
           <label className="field"><span>{t('Display order')}</span><input type="number" min="1" step="1" value={agencyForm.displayOrder} onChange={(e) => setAgencyForm((c) => ({ ...c, displayOrder: e.target.value }))} /></label>
           {editingAgency && <label className="field"><span>{t('Active')}</span><input type="checkbox" checked={Boolean(agencyForm.active)} onChange={(e) => setAgencyForm((c) => ({ ...c, active: e.target.checked }))} /></label>}
-          <div className="form-actions">
-            <button type="submit" className="button button-primary" disabled={busy}>{busy ? t('Saving…') : editingAgency ? t('Save agency') : t('Add agency')}</button>
+          <div className="form-actions field-full">
+            <button type="submit" className="button button-primary" disabled={busy}>{busy ? t('Saving…') : editingAgency ? t('Save agency') : t('Add')}</button>
             {editingAgency && <button type="button" className="button button-muted" onClick={() => { setAgencyForm(emptyAgency()); clearFeedback(); }} disabled={busy}>{t('Cancel')}</button>}
           </div>
         </form>
-        {loading ? <p className="feedback" role="status">{t('Loading booking options…')}</p> : (
-          <div className="report-table-wrap" role="region" aria-label={t('Agencies')} tabIndex="0">
+        {loading ? <p className="feedback" role="status" style={{ marginTop: '1rem' }}>{t('Loading booking options…')}</p> : (
+          <div className="report-table-wrap" role="region" aria-label={t('Agencies')} tabIndex="0" style={{ marginTop: '1rem' }}>
             <table className="report-table">
               <thead><tr><th>{t('Order')}</th><th>{t('Name')}</th><th>{t('Active')}</th><th>{t('Actions')}</th></tr></thead>
               <tbody>
@@ -204,13 +204,13 @@ export function BookingOptionsPage({ allowedResourceTypes = ['rooms'] } = {}) {
           <label className="field"><span>{t('Label *')}</span><input required maxLength="40" value={guestForm.label} onChange={(e) => setGuestForm((c) => ({ ...c, label: e.target.value }))} placeholder={t('e.g. 2P')} /></label>
           <label className="field"><span>{t('Display order')}</span><input type="number" min="1" step="1" value={guestForm.displayOrder} onChange={(e) => setGuestForm((c) => ({ ...c, displayOrder: e.target.value }))} /></label>
           {editingGuest && <label className="field"><span>{t('Active')}</span><input type="checkbox" checked={Boolean(guestForm.active)} onChange={(e) => setGuestForm((c) => ({ ...c, active: e.target.checked }))} /></label>}
-          <div className="form-actions">
-            <button type="submit" className="button button-primary" disabled={busy}>{busy ? t('Saving…') : editingGuest ? t('Save guest count') : t('Add guest count')}</button>
+          <div className="form-actions field-full">
+            <button type="submit" className="button button-primary" disabled={busy}>{busy ? t('Saving…') : editingGuest ? t('Save guest count') : t('Add')}</button>
             {editingGuest && <button type="button" className="button button-muted" onClick={() => { setGuestForm(emptyGuestCount()); clearFeedback(); }} disabled={busy}>{t('Cancel')}</button>}
           </div>
         </form>
         {!loading && (
-          <div className="report-table-wrap" role="region" aria-label={t('Guest counts')} tabIndex="0">
+          <div className="report-table-wrap" role="region" aria-label={t('Guest counts')} tabIndex="0" style={{ marginTop: '1rem' }}>
             <table className="report-table">
               <thead><tr><th>{t('Order')}</th><th>{t('Guests')}</th><th>{t('Label')}</th><th>{t('Active')}</th><th>{t('Actions')}</th></tr></thead>
               <tbody>

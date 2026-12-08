@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size;
 public record UpdateUserRequest(
         @NotBlank @Size(max = 100) String username,
         @Size(min = 8, max = 72) String password,
-        @Email @Size(max = 254) String email,
+        @NotBlank @Email @Size(max = 254) String email,
         @NotBlank @Pattern(regexp = "ADMIN|OPERATOR|GUEST") String role,
         Boolean active) {
 }

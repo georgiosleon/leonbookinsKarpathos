@@ -80,13 +80,13 @@ export function CustomerTypesSection({ enabled = true }) {
           <label className="field"><span>{t('Customer type name *')}</span><input required maxLength="80" value={form.name} onChange={(e) => setForm((c) => ({ ...c, name: e.target.value }))} /></label>
           <label className="field"><span>{t('Display order')}</span><input type="number" min="1" step="1" value={form.displayOrder} onChange={(e) => setForm((c) => ({ ...c, displayOrder: e.target.value }))} /></label>
           {isEditing && <label className="field"><span>{t('Active')}</span><input type="checkbox" checked={Boolean(form.active)} onChange={(e) => setForm((c) => ({ ...c, active: e.target.checked }))} /></label>}
-          <div className="form-actions">
-            <button type="submit" className="button button-primary" disabled={busy}>{busy ? t('Saving…') : isEditing ? t('Save customer type') : t('Add customer type')}</button>
+          <div className="form-actions field-full">
+            <button type="submit" className="button button-primary" disabled={busy}>{busy ? t('Saving…') : isEditing ? t('Save customer type') : t('Add')}</button>
             {isEditing && <button type="button" className="button button-muted" onClick={resetForm} disabled={busy}>{t('Cancel')}</button>}
           </div>
         </form>
-        {loading ? <p className="feedback" role="status">{t('Loading customer types…')}</p> : (
-          <div className="report-table-wrap" role="region" aria-label={t('Customer types')} tabIndex="0">
+        {loading ? <p className="feedback" role="status" style={{ marginTop: '1rem' }}>{t('Loading customer types…')}</p> : (
+          <div className="report-table-wrap" role="region" style={{ marginTop: '1rem' }} aria-label={t('Customer types')} tabIndex="0">
             <table className="report-table">
               <thead><tr><th>{t('Order')}</th><th>{t('Name')}</th><th>{t('Active')}</th><th>{t('Actions')}</th></tr></thead>
               <tbody>

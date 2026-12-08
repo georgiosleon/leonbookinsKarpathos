@@ -360,12 +360,11 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
   return (
     <main className="app-shell">
       <AppHeader
-        title={t(mode.title)}
         currentPage={mode.id}
         modeId={mode.id}
         isAdmin={isAdmin}
         canAccessReports={canSeeReports}
-        signedInLabel={me ? t('Signed in as {username}', { username: `${me.username} (${t(me.role)})` }) : ''}
+        currentUser={me}
         onLogout={handleLogout}
         allowedResourceTypes={allowedResourceTypes}
       />
