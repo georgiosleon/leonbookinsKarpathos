@@ -26,6 +26,7 @@ export function BookingForm({
   onChange,
   onSubmit,
   onReset,
+  onDeleteSelected,
   selectedBooking,
   saveMode,
   onSaveModeChange,
@@ -58,6 +59,32 @@ export function BookingForm({
 
   const balanceValue = estimateBalance(form.charge, form.received, form.commission, rentalTaxEstimate);
   const rentalSubTotalValue = estimateRentalSubTotal(form.charge, rentalTaxEstimate);
+  const balanceStatus = balanceValue === 0 ? 'paid' : balanceValue > 0 ? 'due' : 'overpaid';
+  const balanceStatusText = balanceStatus === 'paid'
+    ? t('Paid in full')
+    : balanceStatus === 'due'
+      ? t('Amount due')
+      : t('Overpaid / credit');
+  const chargeNum = form.charge === '' ? null : Number(form.charge);
+  const receivedNum = form.received === '' ? null : Number(form.received);
+  const commissionNum = form.commission === '' ? null : Number(form.commission);
+  const financeWarnings = [];
+  if (chargeNum !== null && receivedNum !== null && receivedNum > chargeNum) {
+    financeWarnings.push(t('Received amount is greater than total charged.'));
+  }
+  if (chargeNum !== null && commissionNum !== null && commissionNum > chargeNum) {
+    financeWarnings.push(t('Commission is greater than total charged.'));
+  }
+  if (chargeNum === null && ((receivedNum ?? 0) > 0 || (commissionNum ?? 0) > 0)) {
+    financeWarnings.push(t('Total charged is empty, but received or commission was entered.'));
+  }
+  const financeSummary = t('Summary: {charge} − {received} − {commission} − {tax} = {balance}', {
+    charge: formatMoney(chargeNum ?? 0, locale),
+    received: formatMoney(receivedNum ?? 0, locale),
+    commission: formatMoney(commissionNum ?? 0, locale),
+    tax: formatMoney(rentalTaxEstimate, locale),
+    balance: formatMoney(balanceValue, locale),
+  });
 
   return (
     <form className="booking-form" onSubmit={onSubmit}>
@@ -173,48 +200,81 @@ export function BookingForm({
         <div className="panel-heading">
           <div>
             <h3 id="financial-section-heading">{t('Financials')}</h3>
-            <p>{t('Balance = Total charged − Received − Commission − Rental tax')}</p>
-            <p>{t('Rental subtotal = Total charged − Rental tax')}</p>
             <p className="form-note">{t('Estimates only; the saved values are calculated by the server.')}</p>
           </div>
         </div>
         <fieldset disabled={readOnly} className="reset-fieldset">
-          <div className="form-grid">
-            <label className="field">
-              <span>{t('Total charged (€)')}</span>
-              <input type="number" min="0" step="0.01" value={form.charge} onChange={(event) => updateMoney('charge', event.target.value)} />
-            </label>
+          <div className="finance-layout">
+            <div>
+              <p className="finance-group-title">{t('Enter amounts')}</p>
+              <div className="form-grid finance-grid">
+                <label className="field">
+                  <span>{t('Total charged (€)')}</span>
+                  <input type="number" min="0" step="0.01" value={form.charge} onChange={(event) => updateMoney('charge', event.target.value)} />
+                  <span className="field-hint">{t('Agreed total price.')}</span>
+                </label>
 
-            <label className="field">
-              <span>{t('Commission (€)')}</span>
-              <input type="number" min="0" step="0.01" value={form.commission} onChange={(event) => updateMoney('commission', event.target.value)} />
-            </label>
+                <label className="field">
+                  <span>{t('Received (€)')}</span>
+                  <input type="number" min="0" step="0.01" value={form.received} onChange={(event) => updateMoney('received', event.target.value)} />
+                  <span className="field-hint">{t('Amount already received.')}</span>
+                </label>
 
-            <label className="field">
-              <span>{t('Received (€)')}</span>
-              <input type="number" min="0" step="0.01" value={form.received} onChange={(event) => updateMoney('received', event.target.value)} />
-            </label>
+                <label className="field">
+                  <span>{t('Commission (€)')}</span>
+                  <input type="number" min="0" step="0.01" value={form.commission} onChange={(event) => updateMoney('commission', event.target.value)} />
+                  <span className="field-hint">{t('If any.')}</span>
+                </label>
+              </div>
+            </div>
 
-            <label className="field">
-              <span>{t('Rental tax per night (€)')}</span>
-              <input readOnly tabIndex={-1} value={formatMoney(Number(selectedResource?.rentalTaxPerNight) || 0, locale)} />
-            </label>
+            <div>
+              <p className="finance-group-title">{t('Calculated automatically')}</p>
+              <div className="form-grid finance-grid">
+                <label className="field">
+                  <span>{t('Rental tax per night (€)')}</span>
+                  <input readOnly tabIndex={-1} value={formatMoney(Number(selectedResource?.rentalTaxPerNight) || 0, locale)} />
+                </label>
 
-            <label className="field">
-              <span>{t('Rental tax (€)')}</span>
-              <input readOnly tabIndex={-1} value={formatMoney(rentalTaxEstimate, locale)} />
-            </label>
+                <label className="field">
+                  <span>{t('Rental tax (€)')}</span>
+                  <input readOnly tabIndex={-1} value={formatMoney(rentalTaxEstimate, locale)} />
+                </label>
 
-            <label className="field">
-              <span>{t('Rental subtotal (€)')}</span>
-              <input readOnly tabIndex={-1} value={formatMoney(rentalSubTotalValue, locale)} />
-            </label>
-
-            <label className="field">
-              <span>{t('Balance (€)')}</span>
-              <input readOnly tabIndex={-1} value={formatMoney(balanceValue, locale)} />
-            </label>
+                <label className="field">
+                  <span>{t('Rental subtotal (€)')}</span>
+                  <input readOnly tabIndex={-1} value={formatMoney(rentalSubTotalValue, locale)} />
+                </label>
+              </div>
+            </div>
           </div>
+
+          <div className={`finance-balance-card finance-balance-${balanceStatus}`} aria-live="polite">
+            <div>
+              <p className="finance-balance-label">{t('Balance (€)')}</p>
+              <p className="finance-balance-value">{formatMoney(balanceValue, locale)}</p>
+            </div>
+            <div className="finance-balance-meta">
+              <p className="finance-balance-status">{balanceStatusText}</p>
+              <p className="field-hint">
+                {balanceStatus === 'due'
+                  ? t('Customer owes this amount.')
+                  : balanceStatus === 'overpaid'
+                    ? t('Overpaid / credit balance.')
+                    : t('No amount due.')}
+              </p>
+              <p className="field-hint">{financeSummary}</p>
+              <p className="field-hint">{t('Balance = Total charged − Received − Commission − Rental tax')}</p>
+            </div>
+          </div>
+
+          {financeWarnings.length > 0 && (
+            <div className="finance-warnings" role="status" aria-live="polite">
+              {financeWarnings.map((warning) => (
+                <p key={warning} className="finance-warning">{warning}</p>
+              ))}
+            </div>
+          )}
         </fieldset>
       </section>
 
@@ -257,14 +317,21 @@ export function BookingForm({
 
       {canManage && (
         <div className="form-actions form-actions-split">
-          <button className="button button-primary" type="submit" disabled={busy || nights <= 0}>
-            {busy
-              ? (saveMode === 'edit' && selectedBooking ? t('Updating…') : t('Saving…'))
-              : (saveMode === 'edit' && selectedBooking ? t('Update booking') : t('Save as new booking'))}
-          </button>
-          <button className="button button-caution" type="button" onClick={onReset} disabled={busy}>
-            {t('New / reset')}
-          </button>
+          <div className="form-actions" style={{ marginTop: 0 }}>
+            <button className="button button-primary" type="submit" disabled={busy || nights <= 0}>
+              {busy
+                ? (saveMode === 'edit' && selectedBooking ? t('Updating…') : t('Saving…'))
+                : (saveMode === 'edit' && selectedBooking ? t('Update booking') : t('Save as new booking'))}
+            </button>
+            <button className="button button-muted" type="button" onClick={onReset} disabled={busy}>
+              {t('New / reset')}
+            </button>
+          </div>
+          {selectedBooking && onDeleteSelected && (
+            <button className="button button-caution" type="button" onClick={() => onDeleteSelected(selectedBooking)} disabled={busy}>
+              {t('Delete selected booking')}
+            </button>
+          )}
         </div>
       )}
     </form>

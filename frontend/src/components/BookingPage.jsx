@@ -24,6 +24,7 @@ import {
 import { fetchMe } from '../usersApi.js';
 import { BookingForm } from './BookingForm.jsx';
 import { BookingTimeline } from './BookingTimeline.jsx';
+import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { AppHeader } from './AppHeader.jsx';
 import { useLanguage } from '../i18n.jsx';
 import { useCurrentUser } from '../useCurrentUser.js';
@@ -90,6 +91,8 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [confirmDeleteBooking, setConfirmDeleteBooking] = useState(null);
+  const feedbackRef = useRef(null);
   const [saveMode, setSaveMode] = useState(getInitialBookingSaveMode);
   const [formVisible, setFormVisible] = useState(true);
   const [timelineNameFilter, setTimelineNameFilter] = useState('');
@@ -146,6 +149,12 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
+
+  useEffect(() => {
+    if ((error || notice) && feedbackRef.current) {
+      feedbackRef.current.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [error, notice]);
 
   function resetForm() {
     setForm(emptyForm());
@@ -207,15 +216,24 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     }
   }
 
-  async function handleDelete(id) {
+  function requestDeleteBooking(booking) {
+    if (!booking) return;
+    showError('');
+    setNotice('');
+    setConfirmDeleteBooking(booking);
+  }
+
+  async function confirmDeleteBookingAction() {
+    const booking = confirmDeleteBooking;
+    if (!booking) return;
+    setConfirmDeleteBooking(null);
     try {
-      await deleteBookingRequest(id);
-      setBookings((current) => current.filter((booking) => booking.id !== id));
-      setSelectedBooking((current) => current?.id === id ? null : current);
+      await deleteBookingRequest(booking.id);
+      setBookings((current) => current.filter((item) => item.id !== booking.id));
+      setSelectedBooking((current) => current?.id === booking.id ? null : current);
       setNotice(t('Booking deleted.'));
     } catch (requestError) {
       showError(t('Could not delete booking: {error}', { error: requestError.message }));
-      throw requestError;
     }
   }
 
@@ -369,8 +387,10 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
           </div>
         </div>
 
-        {error && <p className="feedback feedback-error" role="alert">{error}</p>}
-        {notice && <p className="feedback feedback-success" role="status">{notice}</p>}
+        <div ref={feedbackRef} aria-live="polite">
+          {error && <p className="feedback feedback-error" role="alert">{error}</p>}
+          {notice && <p className="feedback feedback-success" role="status">{notice}</p>}
+        </div>
 
         <div id="booking-form" hidden={!formVisible}>
           <BookingForm
@@ -379,6 +399,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
             onChange={setForm}
             onSubmit={handleSubmit}
             onReset={resetForm}
+            onDeleteSelected={requestDeleteBooking}
             selectedBooking={selectedBooking}
             saveMode={saveMode}
             onSaveModeChange={handleSaveModeChange}
@@ -450,7 +471,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
         title={t('Rooms availability')}
         description={t('Select a booking to load its details. Drag the timeline to move through dates.')}
         onSelect={handleSelect}
-        onDelete={handleDelete}
+        onRequestDelete={requestDeleteBooking}
         onError={showError}
         canDelete={canManageBookings}
         emptyMessage={timelineEmptyMessage}
@@ -464,12 +485,20 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
         title={t('Cancelled bookings')}
         description={t('Cancelled reservations are listed separately and do not block availability.')}
         onSelect={handleSelect}
-        onDelete={handleDelete}
+        onRequestDelete={requestDeleteBooking}
         onError={showError}
         canDelete={canManageBookings}
         emptyMessage={timelineEmptyMessage}
       />
 
+      <ConfirmDialog
+        title={t('Delete booking')}
+        message={confirmDeleteBooking ? t('Delete booking for {name}?', { name: confirmDeleteBooking.name || '' }) + ' ' + t('This action cannot be undone.') : ''}
+        confirmLabel={t('Delete')}
+        cancelLabel={t('Cancel')}
+        onConfirm={confirmDeleteBookingAction}
+        onCancel={() => setConfirmDeleteBooking(null)}
+      />
     </main>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createCustomerType, deleteCustomerType, fetchCustomerTypes, isAuthRedirectError, logout, updateCustomerType } from '../bookingApi.js';
 import { useLanguage } from '../i18n.jsx';
-import { FeedbackDialog } from './FeedbackDialog.jsx';
+import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { AppHeader } from './AppHeader.jsx';
 import { useCurrentUser } from '../useCurrentUser.js';
 
@@ -22,15 +22,14 @@ export function CustomerTypesPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState({ name: '', active: true, displayOrder: '' });
   const [error, setError] = useState('');
-  const [errorPopupOpen, setErrorPopupOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(null);
   const { language, t } = useLanguage();
   const { currentUser, loading: userLoading } = useCurrentUser();
   const isAdmin = currentUser?.role === 'ADMIN';
 
   function showError(message) {
     setError(message);
-    setErrorPopupOpen(Boolean(message));
   }
 
   useEffect(() => { document.documentElement.lang = language; }, [language]);
@@ -93,12 +92,16 @@ export function CustomerTypesPage({ allowedResourceTypes = ['rooms'] } = {}) {
     } finally { setBusy(false); }
   }
 
-  async function handleDelete(item) {
+  function handleDelete(item) {
     showError('');
     setNotice('');
-    if (!window.confirm(t('Delete customer type {name}? This is only possible when it is not used by bookings.', { name: item.name }))) {
-      return;
-    }
+    setConfirmDelete(item);
+  }
+
+  async function confirmDeleteItem() {
+    const item = confirmDelete;
+    if (!item) return;
+    setConfirmDelete(null);
     setBusy(true);
     try {
       await deleteCustomerType(item.id);
@@ -187,7 +190,14 @@ export function CustomerTypesPage({ allowedResourceTypes = ['rooms'] } = {}) {
           </div>
         )}
       </section>
-      <FeedbackDialog message={errorPopupOpen ? error : ''} onClose={() => setErrorPopupOpen(false)} />
+      <ConfirmDialog
+        title={t('Delete customer type')}
+        message={confirmDelete ? t('Delete customer type {name}? This is only possible when it is not used by bookings.', { name: confirmDelete.name }) : ''}
+        confirmLabel={t('Delete')}
+        cancelLabel={t('Cancel')}
+        onConfirm={confirmDeleteItem}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </main>
   );
 }

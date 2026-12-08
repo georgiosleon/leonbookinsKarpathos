@@ -121,7 +121,7 @@ export function bookingToForm(booking) {
   };
 }
 
-export function toTimelineItem(booking, mode) {
+export function toTimelineItem(booking, mode, { t = (v) => v, locale = 'en-GB', formatMoney } = {}) {
   const safeName = escapeHtml(booking.name ?? '');
   const guestCount = booking.numOfGuests ?? '';
   const nights = booking.numOfNights ?? '';
@@ -129,6 +129,38 @@ export function toTimelineItem(booking, mode) {
     booking.agency,
     booking.status === 'cancelled' ? 'booking-cancelled' : '',
   ].filter(Boolean).join(' ');
+
+  const money = (value) => {
+    if (typeof formatMoney === 'function') return formatMoney(value, locale);
+    const amount = Number(value) || 0;
+    return amount.toFixed(2);
+  };
+
+  const statusText = t(booking.status ?? '');
+  const roomName = booking.roomName ?? booking.roomId ?? '';
+  const lines = [
+    `<div class="timeline-tooltip"><div class="timeline-tooltip-title">${safeName || '—'}</div>`,
+    `<div><strong>${escapeHtml(t('Status'))}:</strong> ${escapeHtml(statusText)}</div>`,
+    `<div><strong>${escapeHtml(t('Room'))}:</strong> ${escapeHtml(roomName)}</div>`,
+    `<div><strong>${escapeHtml(t('From'))}:</strong> ${escapeHtml(booking.startDate ?? '')} &nbsp; <strong>${escapeHtml(t('To'))}:</strong> ${escapeHtml(booking.endDate ?? '')} &nbsp; <strong>${escapeHtml(t('Nights'))}:</strong> ${escapeHtml(String(nights))}</div>`,
+    `<div><strong>${escapeHtml(t('Guests'))}:</strong> ${escapeHtml(String(guestCount))} &nbsp; <strong>${escapeHtml(t('Agency'))}:</strong> ${escapeHtml(booking.agency ?? '')}</div>`,
+  ];
+
+  const contact = [];
+  if (booking.tel) contact.push(`<strong>${escapeHtml(t('Telephone'))}:</strong> ${escapeHtml(booking.tel)}`);
+  if (booking.email) contact.push(`<strong>${escapeHtml(t('Email'))}:</strong> ${escapeHtml(booking.email)}`);
+  if (contact.length) lines.push(`<div>${contact.join(' &nbsp; ')}</div>`);
+
+  lines.push(`<div><strong>${escapeHtml(t('Total charged (€)'))}:</strong> ${escapeHtml(money(booking.charge))} &nbsp; <strong>${escapeHtml(t('Received (€)'))}:</strong> ${escapeHtml(money(booking.received))} &nbsp; <strong>${escapeHtml(t('Balance (€)'))}:</strong> ${escapeHtml(money(booking.balance))}</div>`);
+
+  const notes = String(booking.extraInfo ?? '').trim();
+  if (notes) {
+    const short = notes.length > 120 ? `${notes.slice(0, 117)}...` : notes;
+    lines.push(`<div><strong>${escapeHtml(t('Notes'))}:</strong> ${escapeHtml(short)}</div>`);
+  }
+
+  lines.push('</div>');
+
   return {
     id: booking.id,
     type: 'range',
@@ -136,6 +168,7 @@ export function toTimelineItem(booking, mode) {
     start: localMidday(europeanToIsoDate(booking.startDate)),
     end: localMidday(europeanToIsoDate(booking.endDate)),
     content: `${mode.timelinePrefix}${nights} ${mode.timelineGuestLabel}${guestCount} ${safeName}`,
+    title: lines.join(''),
     className,
     recordData: booking,
   };

@@ -11,7 +11,7 @@ import {
 import { selectBookingsForReport, summarizeBookings } from '../reportLogic.js';
 
 import { formatMoney, useLanguage } from '../i18n.jsx';
-import { FeedbackDialog } from './FeedbackDialog.jsx';
+
 import { AppHeader } from './AppHeader.jsx';
 import { useCurrentUser } from '../useCurrentUser.js';
 
@@ -49,7 +49,6 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [nameFilter, setNameFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [errorPopupOpen, setErrorPopupOpen] = useState(false);
 
   const { language, locale, t } = useLanguage();
   const { currentUser, loading: userLoading } = useCurrentUser();
@@ -58,7 +57,6 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
   function showError(message) {
     setError(message);
-    setErrorPopupOpen(Boolean(message));
   }
 
   useEffect(() => {
@@ -113,6 +111,13 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
     setRange((current) => ({ ...current, [field]: value }));
   }
 
+  function clearFilters() {
+    setRange(currentMonthRange());
+    setAgencyFilter('');
+    setCustomerTypeFilter('');
+    setNameFilter('');
+  }
+
 
 
   async function handleLogout() {
@@ -125,6 +130,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   }
 
   const reportQueryIsValid = range.startDate && range.endDate && range.startDate <= range.endDate;
+  const reportRangeInvalid = Boolean(range.startDate && range.endDate && range.startDate > range.endDate);
   const pdfUrl = reportQueryIsValid
     ? bookingPdfUrl(range.startDate, range.endDate, language, mode.id, { agency: agencyFilter, customerTypeId: customerTypeFilter, name: nameFilter })
     : undefined;
@@ -170,6 +176,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
         <div className="panel-heading">
           <div />
           <div className="report-actions">
+            <button type="button" className="button button-muted" onClick={clearFilters}>{t('Clear filters')}</button>
             {pdfUrl && (
               <a className="button button-primary" href={pdfUrl}>
                 {t('Export PDF')}
@@ -178,6 +185,8 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
           </div>
         </div>
 
+        {error && <p className="feedback feedback-error" role="alert">{error}</p>}
+        {reportRangeInvalid && <p className="feedback feedback-error" role="alert">{t('From date must be before or equal to To date.')}</p>}
         <div className="report-filters">
           <label className="field">
             <span>{t('From')}</span>
@@ -271,14 +280,15 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
           />
 
           <section className="panel" aria-labelledby="booking-list-heading">
-            <div className="panel-heading">
-              <div>
-                <h2 id="booking-list-heading">{t('Bookings in period')}</h2>
-                <p>{filteredBookings.length === 1
-                  ? t('1 record by arrival date, including cancelled bookings.')
-                  : t('{count} records by arrival date, including cancelled bookings.', { count: filteredBookings.length })}</p>
-              </div>
-            </div>
+            <details open>
+              <summary className="panel-heading" style={{ cursor: 'pointer', listStyle: 'revert' }}>
+                <div>
+                  <h2 id="booking-list-heading" style={{ display: 'inline' }}>{t('Bookings in period')}</h2>
+                  <p>{filteredBookings.length === 1
+                    ? t('1 record by arrival date, including cancelled bookings.')
+                    : t('{count} records by arrival date, including cancelled bookings.', { count: filteredBookings.length })}</p>
+                </div>
+              </summary>
             <div className="report-table-wrap" role="region" aria-label={t('Bookings report table')} tabIndex="0">
               <table className="report-table">
                 <thead>
@@ -328,16 +338,13 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
                 </tbody>
               </table>
             </div>
+            </details>
           </section>
         </>
       )}
 
 
       {error && <p className="feedback feedback-error" role="alert">{error}</p>}
-      <FeedbackDialog
-        message={errorPopupOpen ? error : ''}
-        onClose={() => setErrorPopupOpen(false)}
-      />
     </main>
   );
 }
@@ -394,65 +401,67 @@ function SummaryTable({ title, note, firstColumn, rows, locale, t }) {
   const money = (v) => formatMoney(v, locale);
   return (
     <section className="panel" aria-labelledby={`${title}-heading`}>
-      <div className="panel-heading">
-        <div>
-          <h2 id={`${title}-heading`}>{title}</h2>
-          <p>{note}</p>
-        </div>
-      </div>
-      <div className="report-table-wrap" role="region" aria-label={title} tabIndex="0">
-        <table className="report-table">
-          <thead>
-            <tr>
-              <th>{firstColumn}</th>
-              <th>{t('Bookings')}</th>
-              <th>{t('Guests')}</th>
-              <th>{t('Nights')}</th>
-              <th>{t('Total charged')}</th>
-              <th>{t('Received')}</th>
-              <th>{t('Commission')}</th>
-              <th>{t('Rental tax (€)')}</th>
-              <th>{t('Rental subtotal (€)')}</th>
-              <th>{t('Balance')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id}>
-                <th scope="row">{row.name}</th>
-                <td>{row.bookings}</td>
-                <td>{row.guests}</td>
-                <td>{row.nights}</td>
-                <td>{money(row.charge)}</td>
-                <td>{money(row.received)}</td>
-                <td>{money(row.commission ?? 0)}</td>
-                <td>{money(row.rentalTax)}</td>
-                <td>{money((Number(row.charge)||0)-(Number(row.rentalTax)||0))}</td>
-                <td>{money(row.balance)}</td>
-              </tr>
-            ))}
-            {rows.length === 0 && (
-              <tr><td colSpan="10" className="report-empty-row">{t('No bookings start in this period.')}</td></tr>
-            )}
-          </tbody>
-          {rows.length > 0 && (
-            <tfoot>
+      <details open>
+        <summary className="panel-heading" style={{ cursor: 'pointer', listStyle: 'revert' }}>
+          <div>
+            <h2 id={`${title}-heading`} style={{ display: 'inline' }}>{title}</h2>
+            <p>{note}</p>
+          </div>
+        </summary>
+        <div className="report-table-wrap" role="region" aria-label={title} tabIndex="0">
+          <table className="report-table">
+            <thead>
               <tr>
-                <th scope="row">{t('Total')}</th>
-                <td>{totals.bookings}</td>
-                <td>{totals.guests}</td>
-                <td>{totals.nights}</td>
-                <td>{money(totals.charge)}</td>
-                <td>{money(totals.received)}</td>
-                <td>{money(totals.commission)}</td>
-                <td>{money(totals.rentalTax)}</td>
-                <td>{money(totals.charge - totals.rentalTax)}</td>
-                <td>{money(totals.balance)}</td>
+                <th>{firstColumn}</th>
+                <th>{t('Bookings')}</th>
+                <th>{t('Guests')}</th>
+                <th>{t('Nights')}</th>
+                <th>{t('Total charged')}</th>
+                <th>{t('Received')}</th>
+                <th>{t('Commission')}</th>
+                <th>{t('Rental tax (€)')}</th>
+                <th>{t('Rental subtotal (€)')}</th>
+                <th>{t('Balance')}</th>
               </tr>
-            </tfoot>
-          )}
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id}>
+                  <th scope="row">{row.name}</th>
+                  <td>{row.bookings}</td>
+                  <td>{row.guests}</td>
+                  <td>{row.nights}</td>
+                  <td>{money(row.charge)}</td>
+                  <td>{money(row.received)}</td>
+                  <td>{money(row.commission ?? 0)}</td>
+                  <td>{money(row.rentalTax)}</td>
+                  <td>{money((Number(row.charge)||0)-(Number(row.rentalTax)||0))}</td>
+                  <td>{money(row.balance)}</td>
+                </tr>
+              ))}
+              {rows.length === 0 && (
+                <tr><td colSpan="10" className="report-empty-row">{t('No bookings start in this period.')}</td></tr>
+              )}
+            </tbody>
+            {rows.length > 0 && (
+              <tfoot>
+                <tr>
+                  <th scope="row">{t('Total')}</th>
+                  <td>{totals.bookings}</td>
+                  <td>{totals.guests}</td>
+                  <td>{totals.nights}</td>
+                  <td>{money(totals.charge)}</td>
+                  <td>{money(totals.received)}</td>
+                  <td>{money(totals.commission)}</td>
+                  <td>{money(totals.rentalTax)}</td>
+                  <td>{money(totals.charge - totals.rentalTax)}</td>
+                  <td>{money(totals.balance)}</td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+      </details>
     </section>
   );
 }

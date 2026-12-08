@@ -6,7 +6,7 @@ import {
 } from 'react';
 import { bookingsForTimeline, shouldStackTimeline } from '../bookingConfig.js';
 import { toTimelineItem } from '../bookingLogic.js';
-import { useLanguage } from '../i18n.jsx';
+import { formatMoney, useLanguage } from '../i18n.jsx';
 
 const timelineOptions = {
   maxHeight: 2000,
@@ -45,18 +45,19 @@ export const BookingTimeline = forwardRef(function BookingTimeline({
   description,
   onSelect,
   onDelete,
+  onRequestDelete,
   onError,
   canDelete = true,
   emptyMessage,
 }, ref) {
-  const { language, t } = useLanguage();
+  const { language, locale, t } = useLanguage();
   const containerRef = useRef(null);
   const timelineRef = useRef(null);
   const itemsRef = useRef(null);
-  const callbacksRef = useRef({ onSelect, onDelete, onError });
+  const callbacksRef = useRef({ onSelect, onDelete, onRequestDelete, onError });
   const currentDateRef = useRef(new Date());
 
-  callbacksRef.current = { onSelect, onDelete, onError };
+  callbacksRef.current = { onSelect, onDelete, onRequestDelete, onError };
 
   useImperativeHandle(ref, () => ({
     moveToDate(date) {
@@ -109,12 +110,20 @@ export const BookingTimeline = forwardRef(function BookingTimeline({
     const handleRemove = (item, callback) => {
       const timelineItem = items.get(item.id);
       const booking = timelineItem?.recordData;
-      if (!booking || !window.confirm(t('Delete booking for {name}?', { name: booking.name }))) {
+      if (!booking) {
         callback(null);
         return;
       }
-
-      callbacksRef.current.onDelete(booking.id)
+      if (callbacksRef.current.onRequestDelete) {
+        callbacksRef.current.onRequestDelete(booking);
+        callback(null);
+        return;
+      }
+      if (!window.confirm(t('Delete booking for {name}?', { name: booking.name }))) {
+        callback(null);
+        return;
+      }
+      callbacksRef.current.onDelete?.(booking.id)
         .then(() => callback(item))
         .catch((error) => {
           callbacksRef.current.onError(error.message);
@@ -140,9 +149,9 @@ export const BookingTimeline = forwardRef(function BookingTimeline({
     const visibleBookings = bookingsForTimeline(bookings, timelineType);
     itemsRef.current.clear();
     if (visibleBookings.length) {
-      itemsRef.current.add(visibleBookings.map((booking) => toTimelineItem(booking, mode)));
+      itemsRef.current.add(visibleBookings.map((booking) => toTimelineItem(booking, mode, { t, locale, formatMoney })));
     }
-  }, [bookings, mode, timelineType]);
+  }, [bookings, mode, timelineType, t, locale]);
 
   const visibleCount = bookingsForTimeline(bookings, timelineType).length;
 

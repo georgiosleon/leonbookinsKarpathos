@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LanguageSelector } from './LanguageSelector.jsx';
+import { ThemeSelector } from './ThemeSelector.jsx';
 import { AppSupportActions } from './AppSupportActions.jsx';
 import { useLanguage } from '../i18n.jsx';
 
@@ -68,6 +69,7 @@ export function AppHeader({
         </div>
         <div className="app-header-top-meta">
           {extraControls}
+          <ThemeSelector />
           <LanguageSelector />
           <button type="button" className="button button-muted" onClick={onLogout}>
             <span aria-hidden="true">🚪 </span>{t('Sign out')}

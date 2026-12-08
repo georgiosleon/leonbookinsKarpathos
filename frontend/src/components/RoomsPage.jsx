@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createResource, deleteResource, fetchResources, isAuthRedirectError, logout, updateResource } from '../bookingApi.js';
 import { useLanguage } from '../i18n.jsx';
-import { FeedbackDialog } from './FeedbackDialog.jsx';
+import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { AppHeader } from './AppHeader.jsx';
 import { useCurrentUser } from '../useCurrentUser.js';
 
@@ -24,15 +24,14 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState({ name: '', rentalTaxPerNight: '0', active: true, notes: '', displayOrder: '' });
   const [error, setError] = useState('');
-  const [errorPopupOpen, setErrorPopupOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(null);
   const { language, t } = useLanguage();
   const { currentUser, loading: userLoading } = useCurrentUser();
   const isAdmin = currentUser?.role === 'ADMIN';
 
   function showError(message) {
     setError(message);
-    setErrorPopupOpen(Boolean(message));
   }
 
   useEffect(() => {
@@ -143,12 +142,16 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
     }
   }
 
-  async function handleDelete(resource) {
+  function handleDelete(resource) {
     showError('');
     setNotice('');
-    if (!window.confirm(t('Delete room {name}? This is only possible when it is not used by bookings.', { name: resource.name }))) {
-      return;
-    }
+    setConfirmDelete(resource);
+  }
+
+  async function confirmDeleteResource() {
+    const resource = confirmDelete;
+    if (!resource) return;
+    setConfirmDelete(null);
     setBusy(true);
     try {
       await deleteResource(resource.id);
@@ -301,9 +304,13 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
             </div>
           )}
       </section>
-      <FeedbackDialog
-        message={errorPopupOpen ? error : ''}
-        onClose={() => setErrorPopupOpen(false)}
+      <ConfirmDialog
+        title={t('Delete room')}
+        message={confirmDelete ? t('Delete room {name}? This is only possible when it is not used by bookings.', { name: confirmDelete.name }) : ''}
+        confirmLabel={t('Delete')}
+        cancelLabel={t('Cancel')}
+        onConfirm={confirmDeleteResource}
+        onCancel={() => setConfirmDelete(null)}
       />
     </main>
   );

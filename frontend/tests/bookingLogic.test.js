@@ -160,6 +160,40 @@ test('creates safe timeline labels and maps managed resources to a mode', () => 
   assert.deepEqual(roomMode.resources, [{ id: 'APT2', text: 'APT 2', color: '#A7A9AC', active: true, rentalTaxPerNight: 0, displayOrder: null }]);
 });
 
+test('builds a hover tooltip with key booking details and escaped values', () => {
+  const item = toTimelineItem({
+    id: 'booking-2',
+    roomId: 'APT2',
+    roomName: 'APT 2',
+    name: '<b>Maria</b>',
+    startDate: '08/03/2026',
+    endDate: '11/03/2026',
+    numOfNights: 3,
+    numOfGuests: 2,
+    status: 'cancelled',
+    agency: 'abnb',
+    tel: '+30 123',
+    email: 'maria@example.com',
+    charge: 300,
+    received: 100,
+    balance: 200,
+    extraInfo: 'Late check-in <script>',
+  }, roomMode, { t: (v) => v, locale: 'en-GB', formatMoney: (v) => `€${Number(v || 0).toFixed(2)}` });
+
+  assert.match(item.title, /Maria/);
+  assert.match(item.title, /&lt;b&gt;Maria&lt;\/b&gt;/);
+  assert.match(item.title, /cancelled/);
+  assert.match(item.title, /APT 2/);
+  assert.match(item.title, /08\/03\/2026/);
+  assert.match(item.title, /11\/03\/2026/);
+  assert.match(item.title, /abnb/);
+  assert.match(item.title, /\+30 123/);
+  assert.match(item.title, /maria@example.com/);
+  assert.match(item.title, /€300.00/);
+  assert.match(item.title, /Late check-in &lt;script&gt;/);
+  assert.doesNotMatch(item.title, /<script>/);
+});
+
 test('separates cancelled records from active and paid timeline bookings', () => {
   const bookings = [
     { id: 'active', status: 'active' },

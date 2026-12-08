@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { BookingPage } from './components/BookingPage.jsx';
 import { LanguageProvider, useLanguage } from './i18n.jsx';
 import { useCurrentUser } from './useCurrentUser.js';
+import { applyTheme, getStoredTheme } from './theme.js';
+
+applyTheme(getStoredTheme());
 
 const ReportsPage = lazy(() => import('./components/ReportsPage.jsx').then((m) => ({ default: m.ReportsPage })));
 const RoomsPage = lazy(() => import('./components/RoomsPage.jsx').then((m) => ({ default: m.RoomsPage })));
