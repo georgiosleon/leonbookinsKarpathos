@@ -61,6 +61,7 @@ export function BookingForm({
 
   return (
     <form className="booking-form" onSubmit={onSubmit}>
+      <p className="form-note">{t('Fields marked * are required.')}</p>
       <fieldset disabled={readOnly} className="reset-fieldset">
         <section className="form-section" aria-labelledby="guest-section-heading">
           <div className="panel-heading">
@@ -222,8 +223,9 @@ export function BookingForm({
           <div>
             <h3 id="details-section-heading">{t('Details')}</h3>
           </div>
-          <button type="button" className="button button-muted icon-toggle" onClick={() => setShowDetails((value) => !value)} aria-expanded={showDetails} aria-label={showDetails ? 'Hide details' : 'Show details'} title={showDetails ? 'Hide' : 'Show'}>
-            <span aria-hidden="true">{showDetails ? '🙈' : '👁️'}</span>
+          <button type="button" className="button button-muted icon-toggle" onClick={() => setShowDetails((value) => !value)} aria-expanded={showDetails}>
+            <span aria-hidden="true">{showDetails ? '▾' : '▸'}</span>
+            <span>{showDetails ? t('Hide details') : t('Show details')}</span>
           </button>
         </div>
         {showDetails && (

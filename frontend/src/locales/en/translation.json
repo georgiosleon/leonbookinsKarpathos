@@ -307,5 +307,18 @@
   "Clear search": "Clear search",
   "{index}/{count} found": "{index}/{count} found",
   "No matches for “{query}”.": "No matches for “{query}”.",
-  "Name / phone / email": "Name / phone / email"
+  "Name / phone / email": "Name / phone / email",
+  "Hide form": "Hide form",
+  "Show form": "Show form",
+  "Update selected booking": "Update selected booking",
+  "Go to form start date": "Go to form start date",
+  "Selected booking is hidden by current filter.": "Selected booking is hidden by current filter.",
+  "Clear": "Clear",
+  "Hide details": "Hide details",
+  "Show details": "Show details",
+  "Mode: update selected": "Mode: update selected",
+  "Mode: create new": "Mode: create new",
+  "Switch to create new booking": "Switch to create new booking",
+  "Switch to update selected booking": "Switch to update selected booking",
+  "Fields marked * are required.": "Fields marked * are required."
 }

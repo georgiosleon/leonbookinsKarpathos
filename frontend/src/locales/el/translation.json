@@ -307,5 +307,18 @@
   "Clear search": "Καθαρισμός αναζήτησης",
   "{index}/{count} found": "{index}/{count} βρέθηκαν",
   "No matches for “{query}”.": "Δεν βρέθηκαν αποτελέσματα για «{query}».",
-  "Name / phone / email": "Όνομα / τηλέφωνο / email"
+  "Name / phone / email": "Όνομα / τηλέφωνο / email",
+  "Hide form": "Απόκρυψη φόρμας",
+  "Show form": "Εμφάνιση φόρμας",
+  "Update selected booking": "Ενημέρωση επιλεγμένης κράτησης",
+  "Go to form start date": "Μετάβαση στην ημερομηνία έναρξης φόρμας",
+  "Selected booking is hidden by current filter.": "Η επιλεγμένη κράτηση είναι κρυμμένη από το τρέχον φίλτρο.",
+  "Clear": "Καθαρισμός",
+  "Hide details": "Απόκρυψη λεπτομερειών",
+  "Show details": "Εμφάνιση λεπτομερειών",
+  "Mode: update selected": "Λειτουργία: ενημέρωση επιλεγμένης",
+  "Mode: create new": "Λειτουργία: νέα κράτηση",
+  "Switch to create new booking": "Αλλαγή σε δημιουργία νέας κράτησης",
+  "Switch to update selected booking": "Αλλαγή σε ενημέρωση επιλεγμένης κράτησης",
+  "Fields marked * are required.": "Τα πεδία με * είναι υποχρεωτικά."
 }

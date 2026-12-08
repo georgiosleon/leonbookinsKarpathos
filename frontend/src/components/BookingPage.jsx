@@ -316,6 +316,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const timelineEmptyMessage = timelineSearchActive
     ? t('No matches for “{query}”.', { query: timelineNameFilter.trim() })
     : undefined;
+  const selectedHiddenByFilter = timelineSearchActive && selectedBooking && !timelineBookings.some((b) => b.id === selectedBooking.id);
 
   return (
     <main className="app-shell">
@@ -348,10 +349,9 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
                 aria-expanded={formVisible}
                 aria-controls="booking-form"
                 onClick={() => setFormVisible((visible) => !visible)}
-                aria-label={formVisible ? 'Hide form' : 'Show form'}
-                title={formVisible ? 'Hide' : 'Show'}
               >
-                <span aria-hidden="true">{formVisible ? '🙈' : '👁️'}</span>
+                <span aria-hidden="true">{formVisible ? '▾' : '▸'}</span>
+                <span>{formVisible ? t('Hide form') : t('Show form')}</span>
               </button>
               {canManageBookings ? (
                 <button
@@ -359,10 +359,10 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
                   className="button button-muted save-mode-toggle icon-toggle"
                   aria-pressed={saveMode === 'edit'}
                   onClick={handleSaveModeChange}
-                  aria-label={saveMode === 'edit' ? 'Update mode' : 'Remove and add mode'}
-                  title={saveMode === 'edit' ? 'Update mode' : 'Remove & add mode'}
+                  title={saveMode === 'edit' ? t('Switch to create new booking') : t('Switch to update selected booking')}
                 >
-                  <span aria-hidden="true">{saveMode === 'edit' ? '✏️' : '📝'}</span>
+                  <span aria-hidden="true">{saveMode === 'edit' ? '✏️' : '➕'}</span>
+                  <span>{saveMode === 'edit' ? t('Mode: update selected') : t('Mode: create new')}</span>
                 </button>
               ) : null}
             </div>
@@ -412,7 +412,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
                   aria-label={t('Clear search')}
                   title={t('Clear search')}
                 >
-                  ×
+                  {t('Clear')}
                 </button>
               )}
             </div>
@@ -428,13 +428,18 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
               {t('Next >')}
             </button>
           </div>
-          <button type="button" className="button button-muted" onClick={() => handleDateNavigation('goto')}>{t('Go to start date')}</button>
+          <button type="button" className="button button-muted" onClick={() => handleDateNavigation('goto')}>{t('Go to form start date')}</button>
           <button type="button" className="button button-muted" onClick={() => handleDateNavigation('today')}>{t('Today')}</button>
           <button type="button" className="button button-muted" onClick={() => handleDateNavigation(-90)}>{t('90 days back')}</button>
           <button type="button" className="button button-muted" onClick={() => handleDateNavigation(-30)}>{t('30 days back')}</button>
           <button type="button" className="button button-muted" onClick={() => handleDateNavigation(30)}>{t('30 days forward')}</button>
           <button type="button" className="button button-muted" onClick={() => handleDateNavigation(90)}>{t('90 days forward')}</button>
         </div>
+        {selectedHiddenByFilter && (
+          <p className="form-note" role="status" style={{ marginTop: '12px' }}>
+            {t('Selected booking is hidden by current filter.')}
+          </p>
+        )}
       </section>
 
       <BookingTimeline
