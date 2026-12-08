@@ -69,6 +69,22 @@ export function hasAvailabilityConflict(candidate, bookings, ignoredBookingId = 
   });
 }
 
+export function getUnavailableRoomIds({ startDate, endDate, bookings, roomIds, ignoredBookingId = null }) {
+  if (!startDate || !endDate || startDate >= endDate) return new Set();
+  const unavailable = new Set();
+  for (const roomId of roomIds) {
+    const conflict = bookings.some((booking) => {
+      if (booking.id === ignoredBookingId) return false;
+      if (booking.roomId !== roomId || !['active', 'paid'].includes(booking.status)) return false;
+      const bookingStart = europeanToIsoDate(booking.startDate);
+      const bookingEnd = europeanToIsoDate(booking.endDate);
+      return bookingStart && bookingEnd && startDate < bookingEnd && bookingStart < endDate;
+    });
+    if (conflict) unavailable.add(roomId);
+  }
+  return unavailable;
+}
+
 export function toBookingPayload(form) {
   return {
     name: form.name.trim(),

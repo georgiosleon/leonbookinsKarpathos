@@ -23,6 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class BookingsService {
 
     private static final Logger log = LoggerFactory.getLogger(BookingsService.class);
+    private static final java.util.concurrent.ConcurrentHashMap<String, Object> ROOM_LOCKS = new java.util.concurrent.ConcurrentHashMap<>();
 
     private final BookingRepository bookingRepository;
     private final RoomService resourceService;
@@ -158,31 +159,34 @@ public class BookingsService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid request.");
         }
 
-        if (edDate.isAfter(stDate)
-                && overlapChecker.isBookable(booking.getStatus())
-                && availabilityPolicy.preventsOverlap(resource.getType())
-                && overlapChecker.hasOverlap(booking, stDate, edDate)) {
-            String unavailableMessage = "Resource is not available for those dates.";
-            throw new ResponseStatusException(HttpStatus.CONFLICT, unavailableMessage);
+        Object roomLock = ROOM_LOCKS.computeIfAbsent(resource.getId(), key -> new Object());
+        synchronized (roomLock) {
+            if (edDate.isAfter(stDate)
+                    && overlapChecker.isBookable(booking.getStatus())
+                    && availabilityPolicy.preventsOverlap(resource.getType())
+                    && overlapChecker.hasOverlap(booking, stDate, edDate)) {
+                String unavailableMessage = "Resource is not available for those dates.";
+                throw new ResponseStatusException(HttpStatus.CONFLICT, unavailableMessage);
+            }
+
+            booking.setStartDate(stDate);
+            booking.setEndDate(edDate);
+
+            booking.setNumOfNights(Math.toIntExact(ChronoUnit.DAYS.between(stDate, edDate)));
+            booking.setCharge(BookingsUtils.normalizeMoney(booking.getCharge()));
+            booking.setCommission(BookingsUtils.normalizeMoney(booking.getCommission()));
+            booking.setReceived(BookingsUtils.normalizeMoney(booking.getReceived()));
+            java.math.BigDecimal rentalTax = BookingsUtils.normalizeMoney(resource.getRentalTaxPerNight())
+                    .multiply(java.math.BigDecimal.valueOf(booking.getNumOfNights()));
+            booking.setRentalTax(BookingsUtils.normalizeMoney(rentalTax));
+            booking.setBalance(BookingsUtils.calculateBalance(
+                    booking.getCharge(), booking.getReceived(), booking.getCommission(), booking.getRentalTax()));
+
+            Booking saved = bookingRepository.save(booking);
+            saved.setRoomName(resource.getName());
+            saved.setCustomerTypeName(customerType != null ? customerType.getName() : null);
+            return saved;
         }
-
-        booking.setStartDate(stDate);
-        booking.setEndDate(edDate);
-
-        booking.setNumOfNights(Math.toIntExact(ChronoUnit.DAYS.between(stDate, edDate)));
-        booking.setCharge(BookingsUtils.normalizeMoney(booking.getCharge()));
-        booking.setCommission(BookingsUtils.normalizeMoney(booking.getCommission()));
-        booking.setReceived(BookingsUtils.normalizeMoney(booking.getReceived()));
-        java.math.BigDecimal rentalTax = BookingsUtils.normalizeMoney(resource.getRentalTaxPerNight())
-                .multiply(java.math.BigDecimal.valueOf(booking.getNumOfNights()));
-        booking.setRentalTax(BookingsUtils.normalizeMoney(rentalTax));
-        booking.setBalance(BookingsUtils.calculateBalance(
-                booking.getCharge(), booking.getReceived(), booking.getCommission(), booking.getRentalTax()));
-
-        Booking saved = bookingRepository.save(booking);
-        saved.setRoomName(resource.getName());
-        saved.setCustomerTypeName(customerType != null ? customerType.getName() : null);
-        return saved;
     }
 
     public Boolean deleteObject(String bookingId) {

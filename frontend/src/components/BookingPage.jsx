@@ -6,6 +6,7 @@ import {
 } from '../appConfig.js';
 import {
   bookingToForm,
+  getUnavailableRoomIds,
   hasAvailabilityConflict,
   nightsBetween,
   toBookingPayload,
@@ -299,6 +300,14 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
       : (Array.isArray(baseMode.guestCounts) ? baseMode.guestCounts : [1, 2, 3, 4, 5, 6]).map((v) => (typeof v === 'number' ? { value: v, label: `${v}P`, active: true, displayOrder: v } : { ...v, label: v.label || `${v.value}P` })),
   }), [baseMode, resources, agencies, guestCountOptions]);
 
+  const unavailableRoomIds = useMemo(() => getUnavailableRoomIds({
+    startDate: form.startDate,
+    endDate: form.endDate,
+    bookings,
+    roomIds: mode.resources.map((r) => r.id),
+    ignoredBookingId: selectedBooking?.id ?? null,
+  }), [form.startDate, form.endDate, bookings, mode.resources, selectedBooking?.id]);
+
   const timelineBookings = useMemo(() => {
     const q = timelineNameFilter.trim().toLowerCase();
     if (!q) return bookings;
@@ -418,6 +427,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
             busy={busy}
             canManage={canManageBookings}
             customerTypes={customerTypes}
+            unavailableRoomIds={unavailableRoomIds}
           />
         </div>
 

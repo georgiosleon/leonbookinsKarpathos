@@ -17,6 +17,7 @@ import {
   estimateBalance,
   estimateRentalTax,
   europeanToIsoDate,
+  getUnavailableRoomIds,
   hasAvailabilityConflict,
   isoToEuropeanDate,
   nightsBetween,
@@ -465,6 +466,31 @@ test('builds a PDF export URL with the selected resource type, date range, and l
   assert.equal(url.searchParams.get('toDate'), '31/07/2026');
   assert.equal(url.searchParams.get('lang'), 'fr');
   assert.equal(url.searchParams.get('type'), 'rooms');
+});
+
+test('returns unavailable room ids for the selected date range (excluding selected booking)', () => {
+  const bookings = [
+    { id: 'a', roomId: 'APT2', status: 'active', startDate: '20/06/2026', endDate: '23/06/2026' },
+    { id: 'b', roomId: 'APT6', status: 'paid', startDate: '21/06/2026', endDate: '22/06/2026' },
+    { id: 'c', roomId: 'APT2', status: 'cancelled', startDate: '20/06/2026', endDate: '23/06/2026' },
+  ];
+  const unavailable = getUnavailableRoomIds({
+    startDate: '2026-06-22',
+    endDate: '2026-06-24',
+    bookings,
+    roomIds: ['APT2', 'APT6', 'APT9'],
+    ignoredBookingId: null,
+  });
+  assert.deepEqual([...unavailable].sort(), ['APT2']);
+
+  const unavailableWhenEditing = getUnavailableRoomIds({
+    startDate: '2026-06-22',
+    endDate: '2026-06-24',
+    bookings,
+    roomIds: ['APT2', 'APT6', 'APT9'],
+    ignoredBookingId: 'a',
+  });
+  assert.deepEqual([...unavailableWhenEditing].sort(), []);
 });
 
 test('keeps a reported zero rental subtotal instead of recomputing it', () => {

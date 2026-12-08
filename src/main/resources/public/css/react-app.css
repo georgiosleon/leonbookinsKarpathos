@@ -1100,3 +1100,31 @@ input::placeholder, textarea::placeholder { color: var(--app-muted); opacity: 0.
   font-size: 0.92rem;
   font-weight: 600;
 }
+
+/* Make room selection stand out on booking form */
+.field-room-primary > span {
+  font-weight: 800;
+}
+.field-room-primary select {
+  border-width: 2px;
+  border-color: var(--primary, #3d5a80);
+  background-color: #eef4ff;
+  font-weight: 600;
+}
+[data-theme="retro-light"] .field-room-primary select {
+  background-color: #fff6dd;
+}
+[data-theme="girly"] .field-room-primary select {
+  background-color: #fff0f7;
+}
+[data-theme="boyish"] .field-room-primary select {
+  background-color: #f0f6ff;
+}
+
+.field-hint-warning {
+  display: block;
+  margin-top: 0.35rem;
+  color: #9a3412;
+  font-size: 0.85rem;
+  font-weight: 600;
+}

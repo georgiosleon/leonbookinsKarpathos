@@ -33,6 +33,7 @@ export function BookingForm({
   busy,
   canManage = true,
   customerTypes = [],
+  unavailableRoomIds = new Set(),
 }) {
   const [showDetails, setShowDetails] = useState(true);
   const nights = nightsBetween(form.startDate, form.endDate);
@@ -171,14 +172,23 @@ export function BookingForm({
               <input readOnly tabIndex={-1} value={nights} />
             </label>
 
-            <label className="field">
+            <label className="field field-room-primary">
               <span>{t(mode.resourceLabel)} *</span>
               <select required value={form.roomId} onChange={(event) => update('roomId', event.target.value)}>
                 <option value="">{t('Select')}</option>
-                {mode.resources.filter(({ id, active = true }) => active || id === form.roomId).map(({ id, text, active = true }) => (
-                  <option value={id} key={id}>{text}{!active ? ` (${t('Inactive')})` : ''}</option>
-                ))}
+                {mode.resources.filter(({ id, active = true }) => active || id === form.roomId).map(({ id, text, active = true }) => {
+                  const unavailable = unavailableRoomIds.has(id);
+                  const suffix = !active ? ` (${t('Inactive')})` : unavailable ? ` (${t('Unavailable for these dates')})` : '';
+                  return (
+                    <option value={id} key={id} disabled={unavailable && id !== form.roomId}>
+                      {text}{suffix}
+                    </option>
+                  );
+                })}
               </select>
+              {form.roomId && unavailableRoomIds.has(form.roomId) && (
+                <span className="field-hint field-hint-warning" role="status">{t('Selected room is not available for these dates.')}</span>
+              )}
             </label>
 
             <label className="field">

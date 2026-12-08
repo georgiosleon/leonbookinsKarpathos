@@ -409,5 +409,7 @@
   "Could not delete room: {error}": "Δεν ήταν δυνατή η διαγραφή δωματίου: {error}",
   "No rooms have been added.": "Δεν έχουν προστεθεί δωμάτια.",
   "Enter a room name.": "Εισαγάγετε όνομα δωματίου.",
-  "Loading rooms…": "Φόρτωση δωματίων…"
+  "Loading rooms…": "Φόρτωση δωματίων…",
+  "Unavailable for these dates": "Μη διαθέσιμο για αυτές τις ημερομηνίες",
+  "Selected room is not available for these dates.": "Το επιλεγμένο δωμάτιο δεν είναι διαθέσιμο για αυτές τις ημερομηνίες."
 }
