@@ -842,6 +842,10 @@ textarea {
 }
 
 /* ===== Theme tokens ===== */
+
+
+
+:root,
 [data-theme="light"] {
   --app-bg: #f4f7fb;
   --app-surface: #ffffff;
@@ -868,36 +872,6 @@ textarea {
   --app-warn-border: #e3b261;
   --app-shadow: rgba(23, 32, 51, 0.08);
   --app-chip-bg: #e8eef6;
-}
-
-
-:root,
-[data-theme="high-contrast"] {
-  --app-bg: #ffffff;
-  --app-surface: #ffffff;
-  --app-surface-2: #f2f2f2;
-  --app-surface-3: #e8e8e8;
-  --app-text: #000000;
-  --app-muted: #1a1a1a;
-  --app-border: #000000;
-  --app-border-strong: #000000;
-  --app-primary: #003ea8;
-  --app-primary-hover: #002d7a;
-  --app-primary-text: #ffffff;
-  --app-link: #003ea8;
-  --app-input-bg: #ffffff;
-  --app-input-readonly: #f2f2f2;
-  --app-danger-bg: #fff0f0;
-  --app-danger-text: #8b0000;
-  --app-danger-border: #8b0000;
-  --app-success-bg: #f0fff2;
-  --app-success-text: #005a1e;
-  --app-success-border: #005a1e;
-  --app-warn-bg: #fffbe6;
-  --app-warn-text: #5a4300;
-  --app-warn-border: #5a4300;
-  --app-shadow: rgba(0,0,0,0);
-  --app-chip-bg: #e8e8e8;
 }
 
 [data-theme="retro-light"] {
@@ -1033,15 +1007,6 @@ a { color: var(--app-link); }
 input::placeholder, textarea::placeholder { color: var(--app-muted); opacity: 0.8; }
 
 /* High contrast specifics */
-[data-theme="high-contrast"] .button,
-[data-theme="high-contrast"] input,
-[data-theme="high-contrast"] select,
-[data-theme="high-contrast"] textarea,
-[data-theme="high-contrast"] .panel,
-[data-theme="high-contrast"] .report-table th,
-[data-theme="high-contrast"] .report-table td { border-width: 2px !important; }
-[data-theme="high-contrast"] .app-nav-tab.is-current { text-decoration: underline; text-underline-offset: 4px; }
-[data-theme="high-contrast"] *:focus-visible { outline: 3px solid #000 !important; outline-offset: 2px !important; }
 
 /* Retro touches */
 [data-theme="retro-light"] body, [data-theme="retro-light"] .button, [data-theme="retro-light"] input, [data-theme="retro-light"] select, [data-theme="retro-light"] textarea {
@@ -1104,12 +1069,17 @@ input::placeholder, textarea::placeholder { color: var(--app-muted); opacity: 0.
 /* Make room selection stand out on booking form */
 .field-room-primary > span {
   font-weight: 800;
+  color: var(--primary, #3d5a80);
 }
 .field-room-primary select {
   border-width: 2px;
   border-color: var(--primary, #3d5a80);
-  background-color: #eef4ff;
-  font-weight: 600;
+  background-color: #e8f1ff;
+  font-weight: 700;
+  box-shadow: 0 0 0 2px rgba(61, 90, 128, 0.12);
+}
+.field-room-new-row {
+  grid-column-start: 1;
 }
 [data-theme="retro-light"] .field-room-primary select {
   background-color: #fff6dd;
@@ -1127,4 +1097,10 @@ input::placeholder, textarea::placeholder { color: var(--app-muted); opacity: 0.
   color: #9a3412;
   font-size: 0.85rem;
   font-weight: 600;
+}
+
+.section-divider {
+  border: 0;
+  border-top: 1px solid #d7dde7;
+  margin: 1rem 0;
 }

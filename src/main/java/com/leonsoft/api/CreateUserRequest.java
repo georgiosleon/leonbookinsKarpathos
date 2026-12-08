@@ -9,6 +9,6 @@ public record CreateUserRequest(
         @NotBlank @Size(max = 100) String username,
         @NotBlank @Size(min = 8, max = 72) String password,
         @Email @Size(max = 254) String email,
-        @Pattern(regexp = "ADMIN|OPERATOR|GUEST|USER") String role,
+        @Pattern(regexp = "ADMIN|OPERATOR|GUEST") String role,
         Boolean active) {
 }

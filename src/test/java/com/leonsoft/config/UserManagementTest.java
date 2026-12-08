@@ -84,7 +84,7 @@ class UserManagementTest {
     @Test
     void userDetailsCarryModelAuthoritiesAndActiveFlag() {
         UserRepository userRepository = mock(UserRepository.class);
-        SecurityConfig config = new SecurityConfig(userRepository);
+        SecurityConfig config = new SecurityConfig(userRepository, mock(LoginRateLimiter.class));
 
         User admin = new User();
         admin.setUsername("admin");
@@ -111,7 +111,7 @@ class UserManagementTest {
     @Test
     void securityUserDetailsForUnknownUserThrows() {
         UserRepository userRepository = mock(UserRepository.class);
-        SecurityConfig config = new SecurityConfig(userRepository);
+        SecurityConfig config = new SecurityConfig(userRepository, mock(LoginRateLimiter.class));
         when(userRepository.findByUsername("nobody")).thenReturn(Optional.empty());
         assertThrows(org.springframework.security.core.userdetails.UsernameNotFoundException.class,
                 () -> config.userDetailsService().loadUserByUsername("nobody"));

@@ -41,6 +41,21 @@ public class DatabaseSchemaFixer {
             createIndexIfMissing(statement,
                     "idx_rooms_type_name_nocase",
                     "CREATE UNIQUE INDEX IF NOT EXISTS idx_rooms_type_name_nocase ON rooms(resource_type, lower(name))");
+            assertNoDuplicateCustomerTypes(statement);
+            createIndexIfMissingWhenTableExists(connection, statement,
+                    "customer_types",
+                    "idx_customer_types_name_nocase",
+                    "CREATE UNIQUE INDEX IF NOT EXISTS idx_customer_types_name_nocase ON customer_types(lower(name))");
+            assertNoDuplicateBookingAgencies(statement);
+            createIndexIfMissingWhenTableExists(connection, statement,
+                    "booking_agencies",
+                    "idx_booking_agencies_name_nocase",
+                    "CREATE UNIQUE INDEX IF NOT EXISTS idx_booking_agencies_name_nocase ON booking_agencies(lower(name))");
+            assertNoDuplicateGuestCountOptions(statement);
+            createIndexIfMissingWhenTableExists(connection, statement,
+                    "guest_count_options",
+                    "idx_guest_count_options_value",
+                    "CREATE UNIQUE INDEX IF NOT EXISTS idx_guest_count_options_value ON guest_count_options(value)");
             backfillMissingRoomDisplayOrder(connection);
             ensureDefaultCustomerTypes(connection);
             ensureDefaultBookingAgencies(connection);
@@ -55,6 +70,14 @@ public class DatabaseSchemaFixer {
     private static void createIndexIfMissing(Statement statement, String indexName, String sql) throws SQLException {
         statement.execute(sql);
         log.info("Ensured index {}", indexName);
+    }
+
+    private static void createIndexIfMissingWhenTableExists(Connection connection, Statement statement,
+            String tableName, String indexName, String sql) throws SQLException {
+        if (!tableExists(connection, tableName)) {
+            return;
+        }
+        createIndexIfMissing(statement, indexName, sql);
     }
 
     private static void assertNoOrphanBookings(Statement statement) throws SQLException {
@@ -92,6 +115,42 @@ public class DatabaseSchemaFixer {
             if (rs.next()) {
                 throw new IllegalStateException("Database integrity check failed: duplicate room name for type="
                         + rs.getString(1) + " name=" + rs.getString(2));
+            }
+        }
+    }
+
+    private static void assertNoDuplicateCustomerTypes(Statement statement) throws SQLException {
+        if (!tableExists(statement.getConnection(), "customer_types")) {
+            return;
+        }
+        String sql = "SELECT lower(name) AS n, COUNT(*) AS c FROM customer_types GROUP BY lower(name) HAVING COUNT(*) > 1";
+        try (ResultSet rs = statement.executeQuery(sql)) {
+            if (rs.next()) {
+                throw new IllegalStateException("Database integrity check failed: duplicate customer type name=" + rs.getString(1));
+            }
+        }
+    }
+
+    private static void assertNoDuplicateBookingAgencies(Statement statement) throws SQLException {
+        if (!tableExists(statement.getConnection(), "booking_agencies")) {
+            return;
+        }
+        String sql = "SELECT lower(name) AS n, COUNT(*) AS c FROM booking_agencies GROUP BY lower(name) HAVING COUNT(*) > 1";
+        try (ResultSet rs = statement.executeQuery(sql)) {
+            if (rs.next()) {
+                throw new IllegalStateException("Database integrity check failed: duplicate booking agency name=" + rs.getString(1));
+            }
+        }
+    }
+
+    private static void assertNoDuplicateGuestCountOptions(Statement statement) throws SQLException {
+        if (!tableExists(statement.getConnection(), "guest_count_options")) {
+            return;
+        }
+        String sql = "SELECT value, COUNT(*) AS c FROM guest_count_options GROUP BY value HAVING COUNT(*) > 1";
+        try (ResultSet rs = statement.executeQuery(sql)) {
+            if (rs.next()) {
+                throw new IllegalStateException("Database integrity check failed: duplicate guest count value=" + rs.getString(1));
             }
         }
     }

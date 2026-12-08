@@ -2,6 +2,7 @@ package com.leonsoft.config;
 
 import com.leonsoft.repositories.UserRepository;
 import org.springframework.http.HttpMethod;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -14,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,8 +29,10 @@ import java.time.Instant;
 public class SecurityConfig {
 
     private final UserRepository userRepository;
-    public SecurityConfig(UserRepository userRepository) {
+    private final LoginRateLimiter loginRateLimiter;
+    public SecurityConfig(UserRepository userRepository, LoginRateLimiter loginRateLimiter) {
         this.userRepository = userRepository;
+        this.loginRateLimiter = loginRateLimiter;
     }
 
     @Bean
@@ -105,8 +109,9 @@ public class SecurityConfig {
                         .hasRole("ADMIN")
                     .requestMatchers(HttpMethod.DELETE, "/api/v1/guest-count-options", "/api/v1/guest-count-options/**")
                         .hasRole("ADMIN")
-                    // Operational endpoints: visible to authenticated users.
-                    .requestMatchers("/api/v1/app-info", "/api/v1/diagnostics", "/api/v1/support-bundle").authenticated()
+                    // Operational endpoints.
+                    .requestMatchers("/api/v1/app-info").authenticated()
+                    .requestMatchers("/api/v1/diagnostics", "/api/v1/support-bundle").hasRole("ADMIN")
                     // Actuator: admin-only, limited endpoints exposed by configuration.
                     .requestMatchers("/actuator", "/actuator/**").hasRole("ADMIN")
                     // Deny-by-default for any unmapped endpoint.
@@ -123,6 +128,7 @@ public class SecurityConfig {
               .csrf(csrf -> csrf
                     .csrfTokenRepository(csrfTokenRepository)
                     .csrfTokenRequestHandler(csrfTokenRequestHandler))
+              .addFilterBefore(loginRateLimiter, UsernamePasswordAuthenticationFilter.class)
               .exceptionHandling(exceptions -> exceptions
                     .defaultAuthenticationEntryPointFor(
                           (request, response, authException) -> writeSecurityError(response, request, HttpStatus.UNAUTHORIZED, "Authentication required."),
@@ -145,6 +151,13 @@ public class SecurityConfig {
                         .disabled(!user.isEnabled())
                         .build())
                 .orElseThrow(() -> new org.springframework.security.core.userdetails.UsernameNotFoundException("User not found: " + username));
+    }
+
+    @Bean
+    FilterRegistrationBean<LoginRateLimiter> loginRateLimiterRegistration(LoginRateLimiter filter) {
+        FilterRegistrationBean<LoginRateLimiter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     @Bean

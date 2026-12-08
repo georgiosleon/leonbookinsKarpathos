@@ -116,10 +116,14 @@ class BookingSecurityTest {
                 .andExpect(jsonPath("$.version").value("1.0.0"));
 
         mockMvc.perform(get("/api/v1/diagnostics").with(user("operator").roles("OPERATOR")))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/v1/diagnostics").with(user("guest").roles("GUEST")))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/v1/support-bundle").with(user("operator").roles("OPERATOR")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/diagnostics").with(user("test-admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/support-bundle").with(user("test-admin").roles("ADMIN")))
                 .andExpect(status().isOk());
     }
 
@@ -198,7 +202,7 @@ class BookingSecurityTest {
         mockMvc.perform(post("/api/v1/users").with(user("test-admin").roles("ADMIN"))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"alice\",\"password\":\"password123\",\"role\":\"USER\",\"email\":\"alice@test.com\"}"))
+                        .content("{\"username\":\"alice\",\"password\":\"password123\",\"role\":\"OPERATOR\",\"email\":\"alice@test.com\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.username").value("alice"))
                 .andExpect(jsonPath("$.role").value("OPERATOR"))

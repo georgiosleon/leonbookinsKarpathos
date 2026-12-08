@@ -22,12 +22,12 @@ function withMockWindow(run) {
   }
 }
 
-test('themes include the supported choices and default to high-contrast', () => {
-  assert.deepEqual(THEMES.map((t) => t.id), ['light', 'high-contrast', 'retro-light', 'girly', 'boyish']);
+test('themes include the supported choices and default to light', () => {
+  assert.deepEqual(THEMES.map((t) => t.id), ['light', 'retro-light', 'girly', 'boyish']);
   withMockWindow(({ attrs }) => {
-    assert.equal(getStoredTheme(), 'high-contrast');
-    assert.equal(applyTheme('unknown'), 'high-contrast');
-    assert.equal(attrs.theme, 'high-contrast');
+    assert.equal(getStoredTheme(), 'light');
+    assert.equal(applyTheme('unknown'), 'light');
+    assert.equal(attrs.theme, 'light');
   });
 });
 

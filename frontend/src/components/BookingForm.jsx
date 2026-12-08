@@ -89,8 +89,76 @@ export function BookingForm({
 
   return (
     <form className="booking-form" onSubmit={onSubmit}>
-      <p className="form-note">{t('Fields marked * are required.')}</p>
       <fieldset disabled={readOnly} className="reset-fieldset">
+        <section className="form-section" aria-labelledby="stay-section-heading">
+          <div className="panel-heading">
+            <div>
+              <h3 id="stay-section-heading">{t('Stay / Reservation')}</h3>
+              <p>{t('Set dates, resource, status, and guests first.')}</p>
+            </div>
+          </div>
+          <div className="form-grid">
+            <label className="field">
+              <span>{t('From *')}</span>
+              <input required type="date" value={form.startDate} onChange={(event) => updateDate('startDate', event.target.value)} />
+            </label>
+
+            <label className="field">
+              <span>{t('To *')}</span>
+              <input required type="date" min={form.startDate || undefined} value={form.endDate} onChange={(event) => updateDate('endDate', event.target.value)} />
+            </label>
+
+            <label className="field">
+              <span>{t('Nights')}</span>
+              <input readOnly tabIndex={-1} value={nights} />
+            </label>
+
+
+            <label className="field field-room-primary field-room-new-row">
+              <span>{t(mode.resourceLabel)} *</span>
+              <select required value={form.roomId} onChange={(event) => update('roomId', event.target.value)}>
+                <option value="">{t('Select')}</option>
+                {mode.resources.filter(({ id, active = true }) => active || id === form.roomId).map(({ id, text, active = true }) => {
+                  const unavailable = unavailableRoomIds.has(id);
+                  const suffix = !active ? ` (${t('Inactive')})` : unavailable ? ` (${t('Unavailable for these dates')})` : '';
+                  return (
+                    <option value={id} key={id} disabled={unavailable && id !== form.roomId}>
+                      {text}{suffix}
+                    </option>
+                  );
+                })}
+              </select>
+              {form.roomId && unavailableRoomIds.has(form.roomId) && (
+                <span className="field-hint field-hint-warning" role="status">{t('Selected room is not available for these dates.')}</span>
+              )}
+            </label>
+            <label className="field">
+              <span>{t('Status *')}</span>
+              <select required value={form.status} onChange={(event) => update('status', event.target.value)}>
+                {mode.statuses.map(({ id, text }) => (
+                  <option value={id} key={id}>{t(text)}</option>
+                ))}
+              </select>
+            </label>
+
+            <label className="field">
+              <span>{t('Guests *')}</span>
+              <select required value={form.numOfGuests} onChange={(event) => update('numOfGuests', event.target.value)}>
+                <option value="">{t('Select')}</option>
+                {(() => {
+                  const opts = (mode.guestCounts || []).map((g) => (typeof g === 'number' ? { value: g, label: `${g}P`, active: true } : g));
+                  const active = opts.filter((g) => g.active !== false);
+                  const selected = form.numOfGuests === '' || form.numOfGuests == null ? null : Number(form.numOfGuests);
+                  const selectedMissing = selected != null && !active.some((g) => Number(g.value) === selected);
+                  const options = selectedMissing ? [{ value: selected, label: `${selected}P`, active: true }, ...active] : active;
+                  return options.map((g) => (
+                    <option value={g.value} key={g.value}>{g.label || `${g.value}P`}</option>
+                  ));
+                })()}
+              </select>
+            </label>
+          </div>
+        </section>
         <section className="form-section" aria-labelledby="guest-section-heading">
           <div className="panel-heading">
             <div>
@@ -98,7 +166,7 @@ export function BookingForm({
             </div>
           </div>
           <div className="form-grid">
-            <label className="field field-name">
+            <label className="field field-name field-full">
               <span>{t('Name *')}</span>
               <input required autoComplete="name" value={form.name} onChange={(event) => update('name', event.target.value)} />
             </label>
@@ -139,98 +207,33 @@ export function BookingForm({
 
             <label className="field">
               <span>{t('Country')}</span>
-              <input list="country-options" value={form.country} onChange={(event) => update('country', event.target.value)} />
-              <datalist id="country-options">
-                {countries.map((country) => (
-                  <option value={country} key={country}>{country}</option>
-                ))}
-              </datalist>
-            </label>
-          </div>
-        </section>
-
-        <section className="form-section" aria-labelledby="stay-section-heading">
-          <div className="panel-heading">
-            <div>
-              <h3 id="stay-section-heading">{t('Stay / Reservation')}</h3>
-              <p>{t('Set dates, resource, status, and guests first.')}</p>
-            </div>
-          </div>
-          <div className="form-grid">
-            <label className="field">
-              <span>{t('From *')}</span>
-              <input required type="date" value={form.startDate} onChange={(event) => updateDate('startDate', event.target.value)} />
-            </label>
-
-            <label className="field">
-              <span>{t('To *')}</span>
-              <input required type="date" min={form.startDate || undefined} value={form.endDate} onChange={(event) => updateDate('endDate', event.target.value)} />
-            </label>
-
-            <label className="field">
-              <span>{t('Nights')}</span>
-              <input readOnly tabIndex={-1} value={nights} />
-            </label>
-
-            <label className="field field-room-primary">
-              <span>{t(mode.resourceLabel)} *</span>
-              <select required value={form.roomId} onChange={(event) => update('roomId', event.target.value)}>
-                <option value="">{t('Select')}</option>
-                {mode.resources.filter(({ id, active = true }) => active || id === form.roomId).map(({ id, text, active = true }) => {
-                  const unavailable = unavailableRoomIds.has(id);
-                  const suffix = !active ? ` (${t('Inactive')})` : unavailable ? ` (${t('Unavailable for these dates')})` : '';
-                  return (
-                    <option value={id} key={id} disabled={unavailable && id !== form.roomId}>
-                      {text}{suffix}
-                    </option>
-                  );
-                })}
-              </select>
-              {form.roomId && unavailableRoomIds.has(form.roomId) && (
-                <span className="field-hint field-hint-warning" role="status">{t('Selected room is not available for these dates.')}</span>
-              )}
-            </label>
-
-            <label className="field">
-              <span>{t('Status *')}</span>
-              <select required value={form.status} onChange={(event) => update('status', event.target.value)}>
-                {mode.statuses.map(({ id, text }) => (
-                  <option value={id} key={id}>{t(text)}</option>
-                ))}
-              </select>
-            </label>
-
-            <label className="field">
-              <span>{t('Guests *')}</span>
-              <select required value={form.numOfGuests} onChange={(event) => update('numOfGuests', event.target.value)}>
+              <select value={form.country ?? ''} onChange={(event) => update('country', event.target.value)}>
                 <option value="">{t('Select')}</option>
                 {(() => {
-                  const opts = (mode.guestCounts || []).map((g) => (typeof g === 'number' ? { value: g, label: `${g}P`, active: true } : g));
-                  const active = opts.filter((g) => g.active !== false);
-                  const selected = form.numOfGuests === '' || form.numOfGuests == null ? null : Number(form.numOfGuests);
-                  const selectedMissing = selected != null && !active.some((g) => Number(g.value) === selected);
-                  const options = selectedMissing ? [{ value: selected, label: `${selected}P`, active: true }, ...active] : active;
-                  return options.map((g) => (
-                    <option value={g.value} key={g.value}>{g.label || `${g.value}P`}</option>
+                  const selected = form.country;
+                  const selectedMissing = selected && !countries.includes(selected);
+                  const options = selectedMissing ? [selected, ...countries] : countries;
+                  return options.map((country) => (
+                    <option value={country} key={country}>{country}</option>
                   ));
                 })()}
               </select>
             </label>
           </div>
         </section>
+
       </fieldset>
 
+      <hr className="section-divider" />
       <section className="form-section" aria-labelledby="financial-section-heading">
         <div className="panel-heading">
           <div>
             <h3 id="financial-section-heading">{t('Financials')}</h3>
-            <p className="form-note">{t('Estimates only; the saved values are calculated by the server.')}</p>
           </div>
         </div>
         <fieldset disabled={readOnly} className="reset-fieldset">
           <div className="finance-layout">
             <div>
-              <p className="finance-group-title">{t('Enter amounts')}</p>
               <div className="form-grid finance-grid">
                 <label className="field">
                   <span>{t('Total charged (€)')}</span>
@@ -253,7 +256,6 @@ export function BookingForm({
             </div>
 
             <div>
-              <p className="finance-group-title">{t('Calculated automatically')}</p>
               <div className="form-grid finance-grid">
                 <label className="field">
                   <span>{t('Rental tax per night (€)')}</span>
