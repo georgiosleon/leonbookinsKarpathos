@@ -1,5 +1,3 @@
-import { roomResourceOrder } from './roomOrder.js';
-
 const roomAgencies = [
   { id: 'abnb', text: 'AirBnB' },
   { id: 'bookingcom', text: 'Booking.com' },
@@ -32,31 +30,6 @@ export function getBookingMode(type, allowedResourceTypes = ['rooms']) {
   return bookingModes.rooms;
 }
 
-
-function normalizeResourceKey(value) {
-  return String(value ?? '')
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[\s\-_/.]/g, '');
-}
-
-const roomResourceOrderIndex = new Map(
-  roomResourceOrder.flatMap(({ id, names }, index) => (
-    [id, ...names].map((key) => [normalizeResourceKey(key), index])
-  )),
-);
-
-const unorderedResourceIndex = roomResourceOrder.length;
-
-function roomOrderIndex(resource) {
-  const keys = [resource.id, resource.text];
-  const indexes = keys
-    .map((key) => roomResourceOrderIndex.get(normalizeResourceKey(key)))
-    .filter((index) => index !== undefined);
-  return indexes.length ? Math.min(...indexes) : unorderedResourceIndex;
-}
-
 export function resourcesForMode(resources, mode) {
   const mapped = resources
     .filter((resource) => resource.type === mode.id)
@@ -66,16 +39,13 @@ export function resourcesForMode(resources, mode) {
       color: '#A7A9AC',
       active: resource.active !== false,
       rentalTaxPerNight: Number(resource.rentalTaxPerNight) || 0,
+      displayOrder: resource.displayOrder ?? null,
     }));
 
-  if (mode.id !== 'rooms') {
-    return mapped.sort((left, right) => left.text.localeCompare(right.text));
-  }
-
   return mapped.sort((left, right) => {
-    const leftIndex = roomOrderIndex(left);
-    const rightIndex = roomOrderIndex(right);
-    if (leftIndex !== rightIndex) return leftIndex - rightIndex;
+    const leftOrder = left.displayOrder ?? Number.MAX_SAFE_INTEGER;
+    const rightOrder = right.displayOrder ?? Number.MAX_SAFE_INTEGER;
+    if (leftOrder !== rightOrder) return leftOrder - rightOrder;
     return left.text.localeCompare(right.text);
   });
 }

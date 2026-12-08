@@ -37,23 +37,23 @@ const roomMode = {
 };
 
 const shuffledResources = [
-  { id: 'TSI', type: 'rooms', name: 'TSI' },
-  { id: 'APT5', type: 'rooms', name: 'APT 5' },
-  { id: 'NEW1', type: 'rooms', name: 'New room' },
-  { id: 'MER', type: 'rooms', name: 'MERTONAS' },
-  { id: 'STU10', type: 'rooms', name: 'STU 10' },
-  { id: 'MYR3', type: 'rooms', name: 'MYR3' },
-  { id: 'APT2', type: 'rooms', name: 'APT 2' },
-  { id: 'STU7', type: 'rooms', name: 'STU 7' },
-  { id: 'POT', type: 'rooms', name: 'POTIDEION' },
-  { id: 'MYR1', type: 'rooms', name: 'MYR1' },
-  { id: 'STU12', type: 'rooms', name: 'STU 12' },
-  { id: 'APT6', type: 'rooms', name: 'APT 6' },
-  { id: 'STU8', type: 'rooms', name: 'STU 8' },
-  { id: 'MYR4', type: 'rooms', name: 'MYR4' },
-  { id: 'STU9', type: 'rooms', name: 'STU 9' },
-  { id: 'STU11', type: 'rooms', name: 'STU 11' },
-  { id: 'MYR2', type: 'rooms', name: 'MYR2' },
+  { id: 'TSI', type: 'rooms', name: 'TSI', displayOrder: 16 },
+  { id: 'APT5', type: 'rooms', name: 'APT 5', displayOrder: 2 },
+  { id: 'NEW1', type: 'rooms', name: 'New room', displayOrder: null },
+  { id: 'MER', type: 'rooms', name: 'MERTONAS', displayOrder: 11 },
+  { id: 'STU10', type: 'rooms', name: 'STU 10', displayOrder: 7 },
+  { id: 'MYR3', type: 'rooms', name: 'MYR3', displayOrder: 14 },
+  { id: 'APT2', type: 'rooms', name: 'APT 2', displayOrder: 1 },
+  { id: 'STU7', type: 'rooms', name: 'STU 7', displayOrder: 4 },
+  { id: 'POT', type: 'rooms', name: 'POTIDEION', displayOrder: 10 },
+  { id: 'MYR1', type: 'rooms', name: 'MYR1', displayOrder: 12 },
+  { id: 'STU12', type: 'rooms', name: 'STU 12', displayOrder: 9 },
+  { id: 'APT6', type: 'rooms', name: 'APT 6', displayOrder: 3 },
+  { id: 'STU8', type: 'rooms', name: 'STU 8', displayOrder: 5 },
+  { id: 'MYR4', type: 'rooms', name: 'MYR4', displayOrder: 15 },
+  { id: 'STU9', type: 'rooms', name: 'STU 9', displayOrder: 6 },
+  { id: 'STU11', type: 'rooms', name: 'STU 11', displayOrder: 8 },
+  { id: 'MYR2', type: 'rooms', name: 'MYR2', displayOrder: 13 },
 ];
 
 const expectedRoomOrder = [
@@ -62,27 +62,18 @@ const expectedRoomOrder = [
   'POT', 'MER', 'MYR1', 'MYR2', 'MYR3', 'MYR4', 'TSI',
 ];
 
-test('orders rooms consistently for the dropdown and both timelines', () => {
+test('orders rooms by displayOrder for the dropdown and timelines', () => {
   const rooms = resourcesForMode(shuffledResources, bookingModes.rooms);
   assert.deepEqual(rooms.map(({ id }) => id), [...expectedRoomOrder, 'NEW1']);
 });
 
-test('falls back to normalized resource names when IDs change', () => {
-  const renamedResources = shuffledResources.map((resource) => (
-    resource.type === 'rooms'
-      ? { ...resource, id: `generated-${resource.name.replace(/\s+/g, '-')}` }
-      : resource
-  ));
-  const rooms = resourcesForMode(renamedResources, bookingModes.rooms);
-  assert.deepEqual(
-    rooms.map(({ text }) => text),
-    [
-      'APT 2', 'APT 5', 'APT 6',
-      'STU 7', 'STU 8', 'STU 9', 'STU 10', 'STU 11', 'STU 12',
-      'POTIDEION', 'MERTONAS', 'MYR1', 'MYR2', 'MYR3', 'MYR4', 'TSI',
-      'New room',
-    ],
-  );
+test('falls back to name when displayOrder is missing', () => {
+  const rooms = resourcesForMode([
+    { id: 'b', type: 'rooms', name: 'Beta', displayOrder: null },
+    { id: 'a', type: 'rooms', name: 'Alpha', displayOrder: null },
+    { id: 'c', type: 'rooms', name: 'Gamma', displayOrder: 1 },
+  ], bookingModes.rooms);
+  assert.deepEqual(rooms.map(({ text }) => text), ['Gamma', 'Alpha', 'Beta']);
 });
 
 test('converts and validates the API date format', () => {
@@ -166,7 +157,7 @@ test('creates safe timeline labels and maps managed resources to a mode', () => 
 
   assert.match(item.content, /&lt;img src=x&gt;/);
   assert.equal(item.group, 'APT2');
-  assert.deepEqual(roomMode.resources, [{ id: 'APT2', text: 'APT 2', color: '#A7A9AC', active: true, rentalTaxPerNight: 0 }]);
+  assert.deepEqual(roomMode.resources, [{ id: 'APT2', text: 'APT 2', color: '#A7A9AC', active: true, rentalTaxPerNight: 0, displayOrder: null }]);
 });
 
 test('separates cancelled records from active and paid timeline bookings', () => {

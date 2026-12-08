@@ -270,5 +270,7 @@
   "{count} active/paid bookings": "{count} ενεργές/εξοφλημένες κρατήσεις",
   "{count} records by arrival date, including cancelled bookings.": "{count} εγγραφές βάσει ημερομηνίας άφιξης, μαζί με ακυρωμένες κρατήσεις.",
   "{resource} summary table": "Πίνακας σύνοψης {resource}",
-  "{resource} {title} timeline": "{resource} {title} χρονοδιάγραμμα"
+  "{resource} {title} timeline": "{resource} {title} χρονοδιάγραμμα",
+  "Order": "Σειρά",
+  "Display order must be a positive number.": "Η σειρά εμφάνισης πρέπει να είναι θετικός αριθμός."
 }

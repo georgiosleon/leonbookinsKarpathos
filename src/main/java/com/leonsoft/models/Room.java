@@ -37,6 +37,9 @@ public class Room {
     @Column(name = "notes")
     private String notes;
 
+    @Column(name = "display_order")
+    private Integer displayOrder;
+
     public Room(String id, String type, String name) {
         this.id = id;
         this.type = type;

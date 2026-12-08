@@ -22,7 +22,7 @@ public class RoomService {
     }
 
     public List<Room> getAll() {
-        return resourceRepository.findAllByOrderByTypeAscNameAsc();
+        return resourceRepository.findAllOrderedForDisplay();
     }
 
     public Room create(RoomRequest request) {
@@ -35,7 +35,13 @@ public class RoomService {
         if (resourceRepository.existsByTypeAndNameIgnoreCase(resolvedType, name)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A resource with this name already exists.");
         }
-        Room saved = resourceRepository.save(request.toResource(UUID.randomUUID().toString()));
+        Room room = request.toResource(UUID.randomUUID().toString());
+        if (room.getDisplayOrder() == null) {
+            room.setDisplayOrder(nextDisplayOrder(resolvedType));
+        } else {
+            ensureDisplayOrderUnique(resolvedType, room.getDisplayOrder(), null);
+        }
+        Room saved = resourceRepository.save(room);
         return saved;
     }
 
@@ -49,10 +55,13 @@ public class RoomService {
         if (resourceRepository.existsByTypeAndNameIgnoreCaseAndIdNot(resource.getType(), name, id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A resource with this name already exists.");
         }
+        Integer displayOrder = request.displayOrder() != null ? request.displayOrder() : resource.getDisplayOrder();
+        ensureDisplayOrderUnique(resource.getType(), displayOrder, id);
         resource.setName(name);
         resource.setRentalTaxPerNight(request.rentalTaxPerNight() == null ? BigDecimal.ZERO : request.rentalTaxPerNight());
         resource.setActive(Boolean.TRUE.equals(request.active()));
         resource.setNotes(RoomRequest.normalizeNotes(request.notes()));
+        resource.setDisplayOrder(displayOrder);
         Room saved = resourceRepository.save(resource);
         return saved;
     }
@@ -64,7 +73,32 @@ public class RoomService {
     }
 
     public Map<String, String> namesById() {
-        return resourceRepository.findAllByOrderByTypeAscNameAsc().stream()
+        return resourceRepository.findAllOrderedForDisplay().stream()
               .collect(Collectors.toMap(Room::getId, Room::getName));
+    }
+
+    private int nextDisplayOrder(String type) {
+        int max = resourceRepository.findAllOrderedForDisplay().stream()
+                .filter(room -> type.equals(room.getType()))
+                .map(Room::getDisplayOrder)
+                .filter(order -> order != null)
+                .mapToInt(Integer::intValue)
+                .max()
+                .orElse(0);
+        return max + 1;
+    }
+
+    private void ensureDisplayOrderUnique(String type, Integer displayOrder, String excludeId) {
+        if (displayOrder == null) {
+            return;
+        }
+        boolean duplicate = resourceRepository.findAllOrderedForDisplay().stream()
+                .filter(room -> type.equals(room.getType()))
+                .filter(room -> excludeId == null || !excludeId.equals(room.getId()))
+                .map(Room::getDisplayOrder)
+                .anyMatch(displayOrder::equals);
+        if (duplicate) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A resource with this display order already exists.");
+        }
     }
 }

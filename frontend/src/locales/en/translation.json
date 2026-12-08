@@ -270,5 +270,7 @@
   "{count} active/paid bookings": "{count} active/paid bookings",
   "{count} records by arrival date, including cancelled bookings.": "{count} records by arrival date, including cancelled bookings.",
   "{resource} summary table": "{resource} summary table",
-  "{resource} {title} timeline": "{resource} {title} timeline"
+  "{resource} {title} timeline": "{resource} {title} timeline",
+  "Order": "Order",
+  "Display order must be a positive number.": "Display order must be a positive number."
 }

@@ -1,0 +1,139 @@
+package com.leonsoft.config;
+
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+import javax.sql.DataSource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.DependsOn;
+import org.springframework.stereotype.Component;
+
+import jakarta.annotation.PostConstruct;
+
+/**
+ * Applies safe, idempotent DB integrity fixes for existing SQLite databases.
+ *
+ * <p>It does not rebuild tables (SQLite would require a full migration for FK/NOT NULL
+ * retrofits). It adds defensive indexes/checks that are safe with the current data model.
+ */
+@Component
+@DependsOn("entityManagerFactory")
+public class DatabaseSchemaFixer {
+
+    private static final Logger log = LoggerFactory.getLogger(DatabaseSchemaFixer.class);
+
+    private final DataSource dataSource;
+
+    public DatabaseSchemaFixer(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
+    @PostConstruct
+    public void apply() {
+        try (Connection connection = dataSource.getConnection();
+             Statement statement = connection.createStatement()) {
+            assertNoOrphanBookings(statement);
+            assertNoDuplicateRooms(statement);
+            createIndexIfMissing(statement,
+                    "idx_rooms_type_name_nocase",
+                    "CREATE UNIQUE INDEX IF NOT EXISTS idx_rooms_type_name_nocase ON rooms(resource_type, lower(name))");
+            backfillMissingRoomDisplayOrder(connection);
+            log.info("Database schema fixes applied (idempotent).");
+        } catch (SQLException e) {
+            throw new IllegalStateException("Failed to apply safe database schema fixes", e);
+        }
+    }
+
+    private static void createIndexIfMissing(Statement statement, String indexName, String sql) throws SQLException {
+        statement.execute(sql);
+        log.info("Ensured index {}", indexName);
+    }
+
+    private static void assertNoOrphanBookings(Statement statement) throws SQLException {
+        List<String> problems = new ArrayList<>();
+        problems.addAll(orphanProblems(statement,
+                "SELECT id, room_id FROM bookings WHERE room_id IS NULL OR trim(room_id) = ''",
+                "booking with missing room_id"));
+        problems.addAll(orphanProblems(statement,
+                "SELECT b.id, b.room_id FROM bookings b LEFT JOIN rooms r ON b.room_id = r.id WHERE r.id IS NULL",
+                "booking with orphan room_id"));
+        problems.addAll(orphanProblems(statement,
+                "SELECT b.id, CAST(b.user_id AS TEXT) FROM bookings b "
+                        + "LEFT JOIN users u ON b.user_id = u.id "
+                        + "WHERE b.user_id IS NOT NULL AND u.id IS NULL",
+                "booking with orphan user_id"));
+        if (!problems.isEmpty()) {
+            throw new IllegalStateException("Database integrity check failed: " + String.join("; ", problems));
+        }
+    }
+
+    private static List<String> orphanProblems(Statement statement, String sql, String label) throws SQLException {
+        List<String> problems = new ArrayList<>();
+        try (ResultSet rs = statement.executeQuery(sql)) {
+            while (rs.next() && problems.size() < 5) {
+                problems.add(label + " (booking=" + rs.getString(1) + ", ref=" + rs.getString(2) + ")");
+            }
+        }
+        return problems;
+    }
+
+    private static void assertNoDuplicateRooms(Statement statement) throws SQLException {
+        String sql = "SELECT resource_type, lower(name) AS n, COUNT(*) AS c "
+                + "FROM rooms GROUP BY resource_type, lower(name) HAVING COUNT(*) > 1";
+        try (ResultSet rs = statement.executeQuery(sql)) {
+            if (rs.next()) {
+                throw new IllegalStateException("Database integrity check failed: duplicate room name for type="
+                        + rs.getString(1) + " name=" + rs.getString(2));
+            }
+        }
+    }
+
+    /**
+     * Generic backfill only: assigns sequential display_order to rooms that have none.
+     * Existing non-null values are preserved (so DB-migrated order stays as-is).
+     */
+    private static void backfillMissingRoomDisplayOrder(Connection connection) throws SQLException {
+        if (!columnExists(connection, "rooms", "display_order")) {
+            return;
+        }
+        int maxOrder = 0;
+        try (Statement st = connection.createStatement();
+             ResultSet rs = st.executeQuery("SELECT COALESCE(MAX(display_order), 0) FROM rooms WHERE display_order IS NOT NULL")) {
+            if (rs.next()) {
+                maxOrder = rs.getInt(1);
+            }
+        }
+        List<String> missingIds = new ArrayList<>();
+        try (Statement st = connection.createStatement();
+             ResultSet rs = st.executeQuery(
+                     "SELECT id FROM rooms WHERE display_order IS NULL ORDER BY resource_type, lower(name), name")) {
+            while (rs.next()) {
+                missingIds.add(rs.getString(1));
+            }
+        }
+        if (missingIds.isEmpty()) {
+            return;
+        }
+        try (var ps = connection.prepareStatement("UPDATE rooms SET display_order = ? WHERE id = ?")) {
+            int order = maxOrder;
+            for (String id : missingIds) {
+                order++;
+                ps.setInt(1, order);
+                ps.setString(2, id);
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        }
+        log.info("Backfilled display_order for {} room(s) (generic fallback).", missingIds.size());
+    }
+
+    private static boolean columnExists(Connection connection, String table, String column) throws SQLException {
+        try (ResultSet rs = connection.getMetaData().getColumns(null, null, table, column)) {
+            return rs.next();
+        }
+    }
+}

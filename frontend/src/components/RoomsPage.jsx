@@ -5,6 +5,15 @@ import { FeedbackDialog } from './FeedbackDialog.jsx';
 import { AppHeader } from './AppHeader.jsx';
 import { useCurrentUser } from '../useCurrentUser.js';
 
+function sortResources(items) {
+  return [...items].sort((left, right) => {
+    const leftOrder = left.displayOrder ?? Number.MAX_SAFE_INTEGER;
+    const rightOrder = right.displayOrder ?? Number.MAX_SAFE_INTEGER;
+    if (leftOrder !== rightOrder) return leftOrder - rightOrder;
+    return String(left.name ?? '').localeCompare(String(right.name ?? ''));
+  });
+}
+
 export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [resources, setResources] = useState([]);
   const [name, setName] = useState('');
@@ -13,7 +22,7 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [draft, setDraft] = useState({ name: '', rentalTaxPerNight: '0', active: true, notes: '' });
+  const [draft, setDraft] = useState({ name: '', rentalTaxPerNight: '0', active: true, notes: '', displayOrder: '' });
   const [error, setError] = useState('');
   const [errorPopupOpen, setErrorPopupOpen] = useState(false);
   const [notice, setNotice] = useState('');
@@ -39,7 +48,7 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
     let active = true;
     fetchResources()
       .then((data) => {
-        if (active) setResources(data);
+        if (active) setResources(sortResources(data));
       })
       .catch((requestError) => {
         if (active && !isAuthRedirectError(requestError)) {
@@ -72,7 +81,7 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
         rentalTaxPerNight: rentalTaxPerNight === '' ? 0 : Number(rentalTaxPerNight),
         notes: notes.trim(),
       });
-      setResources((current) => [...current, resource].sort((left, right) => left.name.localeCompare(right.name)));
+      setResources((current) => sortResources([...current, resource]));
       setName('');
       setRentalTaxPerNight('0');
       setNotes('');
@@ -93,6 +102,7 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
       rentalTaxPerNight: resource.rentalTaxPerNight == null ? '0' : String(resource.rentalTaxPerNight),
       active: resource.active !== false,
       notes: resource.notes ?? '',
+      displayOrder: resource.displayOrder == null ? '' : String(resource.displayOrder),
     });
   }
 
@@ -107,6 +117,11 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
       showError(t('Enter a resource name.'));
       return;
     }
+    const parsedOrder = draft.displayOrder === '' ? null : Number(draft.displayOrder);
+    if (parsedOrder !== null && (!Number.isInteger(parsedOrder) || parsedOrder < 1)) {
+      showError(t('Display order must be a positive number.'));
+      return;
+    }
     setBusy(true);
     try {
       const updated = await updateResource(resource.id, {
@@ -114,10 +129,11 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
         rentalTaxPerNight: draft.rentalTaxPerNight === '' ? 0 : Number(draft.rentalTaxPerNight),
         active: Boolean(draft.active),
         notes: (draft.notes ?? '').trim(),
+        displayOrder: parsedOrder,
       });
-      setResources((current) => current
-        .map((item) => (item.id === resource.id ? updated : item))
-        .sort((left, right) => left.name.localeCompare(right.name)));
+      setResources((current) => sortResources(
+        current.map((item) => (item.id === resource.id ? updated : item)),
+      ));
       setEditingId(null);
       setNotice(t('Resource updated.'));
     } catch (requestError) {
@@ -204,6 +220,7 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
               <table className="report-table">
                 <thead>
                   <tr>
+                    <th>{t('Order')}</th>
                     <th>{t('Resource name')}</th>
                     <th>{t('Rental tax per night (€)')}</th>
                     <th>{t('Notes')}</th>
@@ -216,6 +233,11 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
                     const editing = editingId === resource.id;
                     return (
                       <tr key={resource.id}>
+                        <td>
+                          {editing ? (
+                            <input type="number" min="1" step="1" value={draft.displayOrder} onChange={(event) => setDraft((d) => ({ ...d, displayOrder: event.target.value }))} style={{ width: '5rem' }} />
+                          ) : (resource.displayOrder ?? '—')}
+                        </td>
                         <td>
                           {editing ? (
                             <input value={draft.name} maxLength="80" onChange={(event) => setDraft((d) => ({ ...d, name: event.target.value }))} />
@@ -250,7 +272,7 @@ export function RoomsPage({ allowedResourceTypes = ['rooms'] } = {}) {
                     );
                   })}
                   {resources.length === 0 && (
-                    <tr><td colSpan="5" className="report-empty-row">{t('No resources have been added.')}</td></tr>
+                    <tr><td colSpan="6" className="report-empty-row">{t('No resources have been added.')}</td></tr>
                   )}
                 </tbody>
               </table>
