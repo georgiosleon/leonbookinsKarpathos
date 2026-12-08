@@ -350,5 +350,11 @@
   "Received amount is greater than total charged.": "Το εισπραχθέν ποσό είναι μεγαλύτερο από το συνολικό χρεωμένο.",
   "Commission is greater than total charged.": "Η προμήθεια είναι μεγαλύτερη από το συνολικό χρεωμένο.",
   "Total charged is empty, but received or commission was entered.": "Το συνολικό χρεωμένο είναι κενό, αλλά έχει καταχωρηθεί είσπραξη ή προμήθεια.",
-  "Summary: {charge} − {received} − {commission} − {tax} = {balance}": "Σύνοψη: {charge} − {received} − {commission} − {tax} = {balance}"
+  "Summary: {charge} − {received} − {commission} − {tax} = {balance}": "Σύνοψη: {charge} − {received} − {commission} − {tax} = {balance}",
+  "User deleted.": "Ο χρήστης διαγράφηκε.",
+  "Edit resource": "Επεξεργασία δωματίου",
+  "Save resource": "Αποθήκευση δωματίου",
+  "Edit customer type": "Επεξεργασία τύπου πελάτη",
+  "Save customer type": "Αποθήκευση τύπου πελάτη",
+  "Display order": "Σειρά εμφάνισης"
 }

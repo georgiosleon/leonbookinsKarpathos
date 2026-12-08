@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { isAuthRedirectError, logout } from '../../bookingApi.js';
 import { createUser, deleteUser, fetchUsers, updateUser } from '../../usersApi.js';
 import { useLanguage } from '../../i18n.jsx';
-import { FeedbackDialog } from '../FeedbackDialog.jsx';
+import { ConfirmDialog } from '../ConfirmDialog.jsx';
 import { AppHeader } from '../AppHeader.jsx';
+import { useCurrentUser } from '../../useCurrentUser.js';
+import { useCrudFeedback } from '../../useCrudFeedback.js';
 
 const roleOptions = ['ADMIN', 'OPERATOR', 'GUEST'];
 
@@ -13,29 +15,30 @@ function emptyUser() {
 
 export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
   const { language, t } = useLanguage();
+  const { currentUser, loading: userLoading } = useCurrentUser();
+  const isAdmin = currentUser?.role === 'ADMIN';
   const [users, setUsers] = useState([]);
   const [form, setForm] = useState(emptyUser());
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [errorPopupOpen, setErrorPopupOpen] = useState(false);
-  const [notice, setNotice] = useState('');
+  const { error, notice, setNotice, showError, clearFeedback } = useCrudFeedback();
+  const [confirmDeleteUser, setConfirmDeleteUser] = useState(null);
   const isEditing = form.id != null;
-
-  function showError(message) {
-    setError(message);
-    setErrorPopupOpen(Boolean(message));
-  }
 
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
 
   useEffect(() => {
+    if (userLoading) return undefined;
+    if (!isAdmin) {
+      setLoading(false);
+      return undefined;
+    }
     let active = true;
     fetchUsers()
       .then((data) => {
-        if (active) setUsers(data);
+        if (active) setUsers([...data].sort((left, right) => left.username.localeCompare(right.username)));
       })
       .catch((requestError) => {
         if (active && !isAuthRedirectError(requestError)) {
@@ -48,9 +51,10 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
     return () => {
       active = false;
     };
-  }, [t]);
+  }, [t, userLoading, isAdmin]);
 
   function openEdit(user) {
+    clearFeedback();
     setForm({
       id: user.id,
       username: user.username,
@@ -59,6 +63,11 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
       active: user.active !== false,
       password: '',
     });
+  }
+
+  function resetForm() {
+    setForm(emptyUser());
+    clearFeedback();
   }
 
   function updateForm(field) {
@@ -79,8 +88,7 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    showError('');
-    setNotice('');
+    clearFeedback();
     setBusy(true);
     try {
       if (isEditing) {
@@ -106,25 +114,55 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
     }
   }
 
-  async function handleDelete(user) {
-    if (!window.confirm(t('Are you sure you want to delete {username}?', { username: user.username }))) {
-      return;
-    }
-    showError('');
+  function handleDelete(user) {
+    clearFeedback();
+    setConfirmDeleteUser(user);
+  }
+
+  async function confirmDelete() {
+    const user = confirmDeleteUser;
+    if (!user) return;
+    setConfirmDeleteUser(null);
+    setBusy(true);
     try {
       await deleteUser(user.id);
       setUsers((current) => current.filter((u) => u.id !== user.id));
+      if (form.id === user.id) setForm(emptyUser());
+      setNotice(t('User deleted.'));
     } catch (requestError) {
       showError(t('Could not delete user: {error}', { error: requestError.message }));
+    } finally {
+      setBusy(false);
     }
   }
 
   async function handleLogout() {
+    clearFeedback();
     try {
       await logout();
     } catch (requestError) {
       showError(t('Could not sign out: {error}', { error: requestError.message }));
     }
+  }
+
+  if (userLoading) {
+    return <main className="app-shell"><p className="feedback" role="status">{t('Loading users…')}</p></main>;
+  }
+
+  if (!isAdmin) {
+    return (
+      <main className="app-shell">
+        <AppHeader
+          title={t('Manage users')}
+          currentPage="users"
+          isAdmin={false}
+          canAccessReports={false}
+          onLogout={handleLogout}
+          allowedResourceTypes={allowedResourceTypes}
+        />
+        <p className="feedback feedback-error" role="alert">{t('You do not have permission to perform this action.')}</p>
+      </main>
+    );
   }
 
   return (
@@ -142,6 +180,11 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
       {notice && <p className="feedback feedback-success" role="status">{notice}</p>}
 
       <section className="panel" aria-label={isEditing ? t('Edit user') : t('Add user')}>
+        <div className="panel-heading">
+          <div>
+            <h2>{isEditing ? t('Edit user') : t('Add user')}</h2>
+          </div>
+        </div>
         <form className="form-grid" onSubmit={handleSubmit}>
           <label className="field">
             <span>{t('Username *')}</span>
@@ -177,7 +220,7 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
               {busy ? t('Saving…') : isEditing ? t('Save user') : t('Add user')}
             </button>
             {isEditing && (
-              <button type="button" className="button button-muted" onClick={() => setForm(emptyUser())}>
+              <button type="button" className="button button-muted" onClick={resetForm} disabled={busy}>
                 {t('Cancel')}
               </button>
             )}
@@ -204,16 +247,18 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
                   {users.map((user) => (
                     <tr key={user.id}>
                       <td>{user.username}</td>
-                      <td>{user.email}</td>
+                      <td>{user.email || '—'}</td>
                       <td>{t(user.role)}</td>
                       <td>{user.active ? t('Active') : t('Inactive')}</td>
                       <td>
-                        <button type="button" className="button button-muted" onClick={() => openEdit(user)}>
-                          {t('Edit')}
-                        </button>
-                        <button type="button" className="button button-muted" onClick={() => handleDelete(user)}>
-                          {t('Delete')}
-                        </button>
+                        <div className="form-actions" style={{ gap: '0.5rem' }}>
+                          <button type="button" className="button button-muted" onClick={() => openEdit(user)} disabled={busy}>
+                            {t('Edit')}
+                          </button>
+                          <button type="button" className="button button-muted" onClick={() => handleDelete(user)} disabled={busy}>
+                            {t('Delete')}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -226,9 +271,13 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
           )}
       </section>
 
-      <FeedbackDialog
-        message={errorPopupOpen ? error : ''}
-        onClose={() => setErrorPopupOpen(false)}
+      <ConfirmDialog
+        title={t('Delete user')}
+        message={confirmDeleteUser ? t('Are you sure you want to delete {username}?', { username: confirmDeleteUser.username }) : ''}
+        confirmLabel={t('Delete')}
+        cancelLabel={t('Cancel')}
+        onConfirm={confirmDelete}
+        onCancel={() => setConfirmDeleteUser(null)}
       />
     </main>
   );

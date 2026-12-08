@@ -44,7 +44,6 @@ export const BookingTimeline = forwardRef(function BookingTimeline({
   title,
   description,
   onSelect,
-  onDelete,
   onRequestDelete,
   onError,
   canDelete = true,
@@ -54,10 +53,10 @@ export const BookingTimeline = forwardRef(function BookingTimeline({
   const containerRef = useRef(null);
   const timelineRef = useRef(null);
   const itemsRef = useRef(null);
-  const callbacksRef = useRef({ onSelect, onDelete, onRequestDelete, onError });
+  const callbacksRef = useRef({ onSelect, onRequestDelete, onError });
   const currentDateRef = useRef(new Date());
 
-  callbacksRef.current = { onSelect, onDelete, onRequestDelete, onError };
+  callbacksRef.current = { onSelect, onRequestDelete, onError };
 
   useImperativeHandle(ref, () => ({
     moveToDate(date) {
@@ -110,25 +109,10 @@ export const BookingTimeline = forwardRef(function BookingTimeline({
     const handleRemove = (item, callback) => {
       const timelineItem = items.get(item.id);
       const booking = timelineItem?.recordData;
-      if (!booking) {
-        callback(null);
-        return;
-      }
-      if (callbacksRef.current.onRequestDelete) {
+      if (booking && callbacksRef.current.onRequestDelete) {
         callbacksRef.current.onRequestDelete(booking);
-        callback(null);
-        return;
       }
-      if (!window.confirm(t('Delete booking for {name}?', { name: booking.name }))) {
-        callback(null);
-        return;
-      }
-      callbacksRef.current.onDelete?.(booking.id)
-        .then(() => callback(item))
-        .catch((error) => {
-          callbacksRef.current.onError(error.message);
-          callback(null);
-        });
+      callback(null);
     };
 
     timeline.on('click', handleClick);

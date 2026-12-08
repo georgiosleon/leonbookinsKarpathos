@@ -350,5 +350,11 @@
   "Received amount is greater than total charged.": "Received amount is greater than total charged.",
   "Commission is greater than total charged.": "Commission is greater than total charged.",
   "Total charged is empty, but received or commission was entered.": "Total charged is empty, but received or commission was entered.",
-  "Summary: {charge} − {received} − {commission} − {tax} = {balance}": "Summary: {charge} − {received} − {commission} − {tax} = {balance}"
+  "Summary: {charge} − {received} − {commission} − {tax} = {balance}": "Summary: {charge} − {received} − {commission} − {tax} = {balance}",
+  "User deleted.": "User deleted.",
+  "Edit resource": "Edit resource",
+  "Save resource": "Save resource",
+  "Edit customer type": "Edit customer type",
+  "Save customer type": "Save customer type",
+  "Display order": "Display order"
 }

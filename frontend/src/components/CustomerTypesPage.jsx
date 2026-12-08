@@ -4,6 +4,7 @@ import { useLanguage } from '../i18n.jsx';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { AppHeader } from './AppHeader.jsx';
 import { useCurrentUser } from '../useCurrentUser.js';
+import { useCrudFeedback } from '../useCrudFeedback.js';
 
 function sortItems(items) {
   return [...items].sort((left, right) => {
@@ -14,23 +15,21 @@ function sortItems(items) {
   });
 }
 
+function emptyForm() {
+  return { id: null, name: '', active: true, displayOrder: '' };
+}
+
 export function CustomerTypesPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [items, setItems] = useState([]);
-  const [name, setName] = useState('');
+  const [form, setForm] = useState(emptyForm());
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [editingId, setEditingId] = useState(null);
-  const [draft, setDraft] = useState({ name: '', active: true, displayOrder: '' });
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const { error, notice, setNotice, showError, clearFeedback } = useCrudFeedback();
   const [confirmDelete, setConfirmDelete] = useState(null);
   const { language, t } = useLanguage();
   const { currentUser, loading: userLoading } = useCurrentUser();
   const isAdmin = currentUser?.role === 'ADMIN';
-
-  function showError(message) {
-    setError(message);
-  }
+  const isEditing = form.id != null;
 
   useEffect(() => { document.documentElement.lang = language; }, [language]);
 
@@ -49,52 +48,49 @@ export function CustomerTypesPage({ allowedResourceTypes = ['rooms'] } = {}) {
     return () => { active = false; };
   }, [t, userLoading, isAdmin]);
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    showError('');
-    setNotice('');
-    if (!name.trim()) { showError(t('Enter a customer type name.')); return; }
-    setBusy(true);
-    try {
-      const created = await createCustomerType({ name: name.trim() });
-      setItems((current) => sortItems([...current, created]));
-      setName('');
-      setNotice(t('Customer type added.'));
-    } catch (requestError) {
-      showError(t('Could not add customer type: {error}', { error: requestError.message }));
-    } finally { setBusy(false); }
+  function resetForm() {
+    setForm(emptyForm());
+    clearFeedback();
   }
 
   function startEdit(item) {
-    showError('');
-    setNotice('');
-    setEditingId(item.id);
-    setDraft({ name: item.name ?? '', active: item.active !== false, displayOrder: item.displayOrder == null ? '' : String(item.displayOrder) });
+    clearFeedback();
+    setForm({
+      id: item.id,
+      name: item.name ?? '',
+      active: item.active !== false,
+      displayOrder: item.displayOrder == null ? '' : String(item.displayOrder),
+    });
   }
 
-  async function handleSaveEdit(item) {
-    showError('');
-    setNotice('');
-    if (!draft.name.trim()) { showError(t('Enter a customer type name.')); return; }
-    const parsedOrder = draft.displayOrder === '' ? null : Number(draft.displayOrder);
+  async function handleSubmit(event) {
+    event.preventDefault();
+    clearFeedback();
+    if (!form.name.trim()) { showError(t('Enter a customer type name.')); return; }
+    const parsedOrder = form.displayOrder === '' ? null : Number(form.displayOrder);
     if (parsedOrder !== null && (!Number.isInteger(parsedOrder) || parsedOrder < 1)) {
       showError(t('Display order must be a positive number.'));
       return;
     }
     setBusy(true);
     try {
-      const updated = await updateCustomerType(item.id, { name: draft.name.trim(), active: Boolean(draft.active), displayOrder: parsedOrder });
-      setItems((current) => sortItems(current.map((x) => (x.id === item.id ? updated : x))));
-      setEditingId(null);
-      setNotice(t('Customer type updated.'));
+      if (isEditing) {
+        const updated = await updateCustomerType(form.id, { name: form.name.trim(), active: Boolean(form.active), displayOrder: parsedOrder });
+        setItems((current) => sortItems(current.map((x) => (x.id === form.id ? updated : x))));
+        setNotice(t('Customer type updated.'));
+      } else {
+        const created = await createCustomerType({ name: form.name.trim() });
+        setItems((current) => sortItems([...current, created]));
+        setNotice(t('Customer type added.'));
+      }
+      setForm(emptyForm());
     } catch (requestError) {
-      showError(t('Could not update customer type: {error}', { error: requestError.message }));
+      showError(t(isEditing ? 'Could not update customer type: {error}' : 'Could not add customer type: {error}', { error: requestError.message }));
     } finally { setBusy(false); }
   }
 
   function handleDelete(item) {
-    showError('');
-    setNotice('');
+    clearFeedback();
     setConfirmDelete(item);
   }
 
@@ -106,7 +102,7 @@ export function CustomerTypesPage({ allowedResourceTypes = ['rooms'] } = {}) {
     try {
       await deleteCustomerType(item.id);
       setItems((current) => current.filter((x) => x.id !== item.id));
-      if (editingId === item.id) setEditingId(null);
+      if (form.id === item.id) setForm(emptyForm());
       setNotice(t('Customer type deleted.'));
     } catch (requestError) {
       showError(t('Could not delete customer type: {error}', { error: requestError.message }));
@@ -114,13 +110,11 @@ export function CustomerTypesPage({ allowedResourceTypes = ['rooms'] } = {}) {
   }
 
   async function handleLogout() {
-    showError('');
+    clearFeedback();
     try { await logout(); } catch (requestError) { showError(t('Could not sign out: {error}', { error: requestError.message })); }
   }
 
-  if (userLoading) {
-    return <main className="app-shell"><p className="feedback" role="status">{t('Loading customer types…')}</p></main>;
-  }
+  if (userLoading) return <main className="app-shell"><p className="feedback" role="status">{t('Loading customer types…')}</p></main>;
   if (!isAdmin) {
     return (
       <main className="app-shell">
@@ -134,16 +128,33 @@ export function CustomerTypesPage({ allowedResourceTypes = ['rooms'] } = {}) {
     <main className="app-shell">
       <AppHeader title={t('Manage customer types')} currentPage="customer-types" isAdmin={isAdmin} canAccessReports={isAdmin} onLogout={handleLogout} allowedResourceTypes={allowedResourceTypes} />
 
-      <section className="panel" aria-label={t('Customer types')}>
-        {error && <p className="feedback feedback-error" role="alert">{error}</p>}
-        {notice && <p className="feedback feedback-success" role="status">{notice}</p>}
+      {error && <p className="feedback feedback-error" role="alert">{error}</p>}
+      {notice && <p className="feedback feedback-success" role="status">{notice}</p>}
+
+      <section className="panel" aria-label={isEditing ? t('Edit customer type') : t('Add customer type')}>
+        <div className="panel-heading">
+          <div><h2>{isEditing ? t('Edit customer type') : t('Add customer type')}</h2></div>
+        </div>
         <form className="form-grid" onSubmit={handleSubmit}>
           <label className="field">
             <span>{t('Customer type name *')}</span>
-            <input required maxLength="80" value={name} onChange={(event) => setName(event.target.value)} />
+            <input required maxLength="80" value={form.name} onChange={(e) => setForm((c) => ({ ...c, name: e.target.value }))} />
           </label>
+          <label className="field">
+            <span>{t('Display order')}</span>
+            <input type="number" min="1" step="1" value={form.displayOrder} onChange={(e) => setForm((c) => ({ ...c, displayOrder: e.target.value }))} />
+          </label>
+          {isEditing && (
+            <label className="field">
+              <span>{t('Active')}</span>
+              <input type="checkbox" checked={Boolean(form.active)} onChange={(e) => setForm((c) => ({ ...c, active: e.target.checked }))} />
+            </label>
+          )}
           <div className="form-actions">
-            <button type="submit" className="button button-primary" disabled={busy}>{busy ? t('Saving…') : t('Add customer type')}</button>
+            <button type="submit" className="button button-primary" disabled={busy}>
+              {busy ? t('Saving…') : isEditing ? t('Save customer type') : t('Add customer type')}
+            </button>
+            {isEditing && <button type="button" className="button button-muted" onClick={resetForm} disabled={busy}>{t('Cancel')}</button>}
           </div>
         </form>
       </section>
@@ -161,35 +172,26 @@ export function CustomerTypesPage({ allowedResourceTypes = ['rooms'] } = {}) {
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => {
-                  const editing = editingId === item.id;
-                  return (
-                    <tr key={item.id}>
-                      <td>{editing ? <input type="number" min="1" step="1" value={draft.displayOrder} onChange={(e) => setDraft((d) => ({ ...d, displayOrder: e.target.value }))} style={{ width: '5rem' }} /> : (item.displayOrder ?? '—')}</td>
-                      <td>{editing ? <input value={draft.name} maxLength="80" onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} /> : item.name}</td>
-                      <td>{editing ? <input type="checkbox" checked={Boolean(draft.active)} onChange={(e) => setDraft((d) => ({ ...d, active: e.target.checked }))} /> : (item.active ? t('Yes') : t('No'))}</td>
-                      <td>
-                        {editing ? (
-                          <div className="form-actions" style={{ gap: '0.5rem' }}>
-                            <button type="button" className="button button-primary" disabled={busy} onClick={() => handleSaveEdit(item)}>{t('Save')}</button>
-                            <button type="button" className="button button-muted" disabled={busy} onClick={() => setEditingId(null)}>{t('Cancel')}</button>
-                          </div>
-                        ) : (
-                          <div className="form-actions" style={{ gap: '0.5rem' }}>
-                            <button type="button" className="button button-muted" onClick={() => startEdit(item)}>{t('Edit')}</button>
-                            <button type="button" className="button button-muted" disabled={busy} onClick={() => handleDelete(item)}>{t('Delete')}</button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
+                {items.map((item) => (
+                  <tr key={item.id}>
+                    <td>{item.displayOrder ?? '—'}</td>
+                    <td>{item.name}</td>
+                    <td>{item.active ? t('Yes') : t('No')}</td>
+                    <td>
+                      <div className="form-actions" style={{ gap: '0.5rem' }}>
+                        <button type="button" className="button button-muted" onClick={() => startEdit(item)} disabled={busy}>{t('Edit')}</button>
+                        <button type="button" className="button button-muted" onClick={() => handleDelete(item)} disabled={busy}>{t('Delete')}</button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
                 {items.length === 0 && <tr><td colSpan="4" className="report-empty-row">{t('No customer types have been added.')}</td></tr>}
               </tbody>
             </table>
           </div>
         )}
       </section>
+
       <ConfirmDialog
         title={t('Delete customer type')}
         message={confirmDelete ? t('Delete customer type {name}? This is only possible when it is not used by bookings.', { name: confirmDelete.name }) : ''}

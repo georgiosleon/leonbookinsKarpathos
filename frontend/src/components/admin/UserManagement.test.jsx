@@ -21,14 +21,18 @@ vi.mock('../../bookingApi.js', () => ({
   isAuthRedirectError: (error) => error?.name === 'AuthRedirectError',
 }));
 
+const t = (key, values) => key.replace(/\{(\w+)\}/g, (_, k) => values?.[k] ?? '');
 vi.mock('../../i18n.jsx', () => ({
-  useLanguage: () => ({ language: 'en', t: (key, values) => key.replace(/\{(\w+)\}/g, (_, k) => values?.[k] ?? '') }),
+  useLanguage: () => ({ language: 'en', t }),
 }));
 
+vi.mock('../../useCurrentUser.js', () => ({
+  useCurrentUser: () => ({ currentUser: { id: 1, username: 'admin', role: 'ADMIN' }, loading: false }),
+}));
 
 vi.mock('../LanguageSelector.jsx', () => ({ LanguageSelector: () => <div /> }));
 vi.mock('../AppSupportActions.jsx', () => ({ AppSupportActions: () => <div /> }));
-vi.mock('../FeedbackDialog.jsx', () => ({ FeedbackDialog: ({ message }) => (message ? <div role="dialog">{message}</div> : null) }));
+vi.mock('../ThemeSelector.jsx', () => ({ ThemeSelector: () => <div /> }));
 
 describe('UserManagement', () => {
   beforeEach(() => {

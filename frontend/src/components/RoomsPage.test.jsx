@@ -15,13 +15,15 @@ vi.mock('../bookingApi.js', () => ({
   isAuthRedirectError: (error) => error?.name === 'AuthRedirectError',
 }));
 
+const t = (key, values) => key.replace(/\{(\w+)\}/g, (_, k) => values?.[k] ?? '');
 vi.mock('../i18n.jsx', () => ({
-  useLanguage: () => ({ language: 'en', locale: 'en-GB', t: (key, values) => key.replace(/\{(\w+)\}/g, (_, k) => values?.[k] ?? '') }),
+  useLanguage: () => ({ language: 'en', locale: 'en-GB', t }),
+  formatMoney: (v) => `€${Number(v || 0).toFixed(2)}`,
 }));
 
 vi.mock('./LanguageSelector.jsx', () => ({ LanguageSelector: () => <div /> }));
 vi.mock('./AppSupportActions.jsx', () => ({ AppSupportActions: () => <div /> }));
-vi.mock('./FeedbackDialog.jsx', () => ({ FeedbackDialog: () => null }));
+vi.mock('./ThemeSelector.jsx', () => ({ ThemeSelector: () => <div /> }));
 
 describe('RoomsPage', () => {
   beforeEach(() => {
