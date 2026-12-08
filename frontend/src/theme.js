@@ -4,11 +4,14 @@ export const THEMES = [
   { id: 'light', label: 'Light' },
   { id: 'girly', label: 'Girly' },
   { id: 'boyish', label: 'Boyish' },
-  { id: 'cyber-purple', label: 'Cyber - purple' },
+  { id: 'hacker-blue', label: 'Hacker - blue' },
+  { id: 'windows-95', label: 'Windows 95' },
+  { id: 'swing', label: 'Swing Java' },
+  { id: 'vaadin', label: 'Vaadin' },
 ];
 
 function normalizeTheme(themeId) {
-  if (themeId === 'cyber' || themeId === 'cyber-green' || themeId === 'cyber-red' || themeId === 'cyber-blue') return 'cyber-purple';
+  if (themeId === 'cyber' || themeId === 'cyber-purple') return 'hacker-blue';
   return THEMES.some((t) => t.id === themeId) ? themeId : 'light';
 }
 
