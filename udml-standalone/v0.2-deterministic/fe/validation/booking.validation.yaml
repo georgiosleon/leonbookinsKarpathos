@@ -1,0 +1,37 @@
+entity: Booking
+screen: UI-SCR-BOOKINGS
+validation_mode: client_plus_server
+validate_on:
+  field_change: [startDate, endDate, roomId, status, numOfGuests, charge, received, commission, email]
+  blur: [name, email, tel]
+  submit: all
+
+rules:
+  - { id: VAL-BOOKING-001, field: name, rule: required, messageKey: validation.required }
+  - { id: VAL-BOOKING-002, field: numOfGuests, rule: min, value: 1, messageKey: validation.guestCount.min }
+  - { id: VAL-BOOKING-003, field: agency, rule: required, messageKey: validation.required }
+  - { id: VAL-BOOKING-004, field: roomId, rule: required, messageKey: validation.required }
+  - { id: VAL-BOOKING-005, field: startDate, rule: required, messageKey: validation.required }
+  - { id: VAL-BOOKING-006, field: endDate, rule: required, messageKey: validation.required }
+  - { id: VAL-BOOKING-007, field: endDate, rule: date_after, other: startDate, messageKey: validation.date.order }
+  - { id: VAL-BOOKING-008, field: status, rule: enum, values: [active, paid, cancelled], messageKey: validation.invalid }
+  - { id: VAL-BOOKING-009, field: email, rule: email, allowEmpty: true, messageKey: validation.email }
+  - { id: VAL-BOOKING-010, field: charge, rule: min, value: 0, allowEmpty: true, messageKey: validation.money.min }
+  - { id: VAL-BOOKING-011, field: received, rule: min, value: 0, allowEmpty: true, messageKey: validation.money.min }
+  - { id: VAL-BOOKING-012, field: commission, rule: min, value: 0, allowEmpty: true, messageKey: validation.money.min }
+
+cross_field_rules:
+  - { id: VAL-BOOKING-X01, rule: no_overlap_when_bookable, fields: [roomId,startDate,endDate,status], depends_on: vm.bookings+vm.settings.availability, messageKey: booking.overlap.conflict, source_rule: RUL-BOOKING-003 }
+
+server_error_mapping:
+  - { when: status==400 and body.fieldErrors.name, target_field: name }
+  - { when: status==400 and body.fieldErrors.startDate, target_field: startDate }
+  - { when: status==400 and body.fieldErrors.endDate, target_field: endDate }
+  - { when: status==409, target: form_banner, messageKey: booking.overlap.conflict }
+  - { when: status==403, target: page_banner, messageKey: errors.forbidden }
+
+submit_behavior:
+  block_when_invalid: true
+  focus_first_invalid: true
+  show_field_messages: true
+  show_summary_banner: false

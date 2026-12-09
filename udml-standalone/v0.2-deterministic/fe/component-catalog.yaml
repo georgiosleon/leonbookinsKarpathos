@@ -1,0 +1,72 @@
+catalog: UDML-STD-WIN-1
+version: 1.0
+status: standard
+purpose: "Fixed component catalog for deterministic FE generation."
+
+components:
+  - id: AppShell
+    kind: layout
+    props: [title, nav, content]
+  - id: HeaderNav
+    kind: navigation
+    props: [items, activeItem, rightSlot]
+  - id: Panel
+    kind: layout
+    props: [title, subtitle, children]
+  - id: FormGrid
+    kind: layout
+    props: [columns, gap, children]
+  - id: TextField
+    kind: input
+    data_types: [Text, Email, Password, Phone]
+    props: [name, labelKey, value, required, readOnly, disabled, placeholderKey, maxLength]
+  - id: TextArea
+    kind: input
+    data_types: [LongText]
+    props: [name, labelKey, value, rows, maxLength]
+  - id: NumberField
+    kind: input
+    data_types: [Integer, Decimal, Money]
+    props: [name, labelKey, value, min, max, step, currency, readOnly]
+  - id: DateField
+    kind: input
+    data_types: [Date]
+    props: [name, labelKey, value, min, max, required]
+  - id: SelectLOV
+    kind: input
+    data_types: [Enum, LOV, EntityRef]
+    props: [name, labelKey, value, options, optionValue, optionLabel, required, disabled]
+  - id: Checkbox
+    kind: input
+    data_types: [Boolean]
+    props: [name, labelKey, checked, disabled]
+  - id: ReadOnlyField
+    kind: display
+    data_types: [Text, Integer, Money, Date, Computed]
+    props: [name, labelKey, value, format]
+  - id: Button
+    kind: action
+    props: [id, labelKey, variant, disabled, onClickAction]
+  - id: LinkButton
+    kind: action
+    props: [id, labelKey, href, target]
+  - id: FeedbackBanner
+    kind: feedback
+    props: [kind, messageKey, messageArgs, visible]
+  - id: ConfirmDialog
+    kind: dialog
+    props: [open, titleKey, bodyKey, confirmAction, cancelAction, destructive]
+  - id: SummaryCards
+    kind: display
+    props: [items]
+  - id: FilterBar
+    kind: layout
+    props: [children]
+  - id: CrudTable
+    kind: complex
+    props: [rows, columns, rowKey, loading, emptyStateKey, rowActions, paging, sort]
+  - id: Timeline
+    kind: complex
+    props: [items, groups, start, end, selectedId, onSelectAction, onRangeChangeAction, search]
+
+complex_components_require_contract: [CrudTable, Timeline]

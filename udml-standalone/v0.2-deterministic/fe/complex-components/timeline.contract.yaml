@@ -1,0 +1,74 @@
+component: Timeline
+contract_version: 0.2
+status: required-for-100-percent
+applies_to: UI-CMP-BOOKING-TIMELINE
+standard_library_component: Timeline (UDML-STD-WIN-1 complex)
+
+purpose: "Deterministic contract for resource booking timeline."
+
+inputs:
+  items:
+    source: vm.bookings
+    item_schema:
+      id: string
+      group: string        # roomId
+      start: date          # booking.startDate
+      end: date            # booking.endDate (or checkout-exclusive rule explicit)
+      status: enum[active,paid,cancelled]
+      label: string
+      tooltip: object
+  groups:
+    source: vm.lookups.rooms
+    group_schema: { id: string, content: string, order: integer }
+  selectedId:
+    source: vm.timeline.selectedId
+  window:
+    start: datetime
+    end: datetime
+    default: { from: "today-2d", to: "today+17d" }
+
+behavior:
+  grouping:
+    by: group
+    group_order: room.displayOrder asc, name asc
+  item_mapping:
+    label_template: "{numOfNights} {name}"
+    class_by_status:
+      active: tl-active
+      paid: tl-paid
+      cancelled: tl-cancelled
+    tooltip_fields: [name, roomName, startDate, endDate, status, tel, email]
+  selection:
+    on_click: dispatch(ACT_TIMELINE_SELECT,{bookingId:item.id})
+    selected_style: highlighted
+  deletion:
+    enabled_when: "role in [ADMIN,OPERATOR]"
+    on_delete_gesture: dispatch(ACT_BOOKING_DELETE_OPEN,{bookingId:item.id})
+    confirm_required: true
+  navigation:
+    controls: [today, prev30, next30, prev90, next90, gotoDate, search]
+    search_fields: [name, tel, email]
+    on_search_hit: move_window_to(item.start) + select(item.id)
+  zoom_scroll:
+    horizontal_scroll: true
+    vertical_scroll: true
+    zoom_key: ctrl
+    min_window_days: 7
+    max_window_days: 365
+  overlap_rendering:
+    stack: false
+    item_orientation: top
+  empty_state:
+    messageKey: timeline.empty
+
+accessibility:
+  aria_label_key: timeline.aria
+  keyboard:
+    - { key: ArrowLeft, action: move_window_prev_day }
+    - { key: ArrowRight, action: move_window_next_day }
+    - { key: Enter, action: select_focused_item }
+
+determinism_notes:
+  - "Date inclusion rule must be explicit: end date exclusive/inclusive for rendering."
+  - "Tooltip/date/number formatting uses locale from language context but fixed format rules."
+  - "No animation-dependent logic for selection/state."

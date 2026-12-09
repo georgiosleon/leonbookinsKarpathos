@@ -1,0 +1,18 @@
+ui:
+  version: 0.1.0
+screens:
+  - id: UI-SCR-001
+    route: "/path"
+    purpose: "<purpose>"
+    roles_view: []
+    roles_edit: []
+    states: [loading, ready, saving, error, success, empty]
+    components:
+      - id: UI-CMP-001
+        type: form|table|timeline|summary
+        bindings: []
+        validations: []
+        actions:
+          - id: action_name
+            api: API-XXX
+            roles: []

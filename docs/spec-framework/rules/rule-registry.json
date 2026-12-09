@@ -1,0 +1,79 @@
+{
+  "version": "0.1.0",
+  "policy": {
+    "mode": "governed",
+    "auto_apply_external_law_changes": false,
+    "required_for_activation": ["source_reference", "effective_date", "impact_simulation", "human_approval"]
+  },
+  "rules": [
+    {
+      "id": "RUL-BOOKING-001",
+      "type": "validation",
+      "status": "active",
+      "source": "code:BookingRequest + frontend bookingLogic",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "approval": "internal"
+    },
+    {
+      "id": "RUL-BOOKING-002",
+      "type": "validation",
+      "status": "active",
+      "source": "code:BookingRequest.isDateRangeValid",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "approval": "internal"
+    },
+    {
+      "id": "RUL-BOOKING-003",
+      "type": "availability",
+      "status": "active",
+      "source": "code:BookingsService + BookingOverlapChecker + availability.rooms.prevent-overlap",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "approval": "internal",
+      "parameters": { "resourceType": "rooms", "preventOverlap": true, "bookableStatuses": ["active", "paid"] }
+    },
+    {
+      "id": "RUL-BOOKING-004",
+      "type": "calculation",
+      "status": "active",
+      "source": "code:BookingsService/BookingsUtils; config room.rentalTaxPerNight",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "approval": "internal",
+      "formula": {
+        "rentalTax": "rentalTaxPerNight * numOfNights",
+        "balance": "charge - (received + commission + rentalTax)"
+      }
+    },
+    {
+      "id": "RUL-BOOKING-006",
+      "type": "authorization",
+      "status": "active",
+      "source": "code:SecurityConfig + BookingsRestController @PreAuthorize",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "approval": "internal"
+    },
+    {
+      "id": "RUL-ROOM-001",
+      "type": "workflow-permission",
+      "status": "active",
+      "source": "code:RoomController/RoomService + SecurityConfig + DashboardPage",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "approval": "internal"
+    },
+    {
+      "id": "RUL-TAX-EXT-001",
+      "type": "external-tax-rule",
+      "status": "template",
+      "source": "external:fill-when-tax-law-applies",
+      "effective_from": null,
+      "effective_to": null,
+      "approval": "required",
+      "notes": "Use this pattern for municipality/government tax/law changes. Do not auto-activate."
+    }
+  ]
+}

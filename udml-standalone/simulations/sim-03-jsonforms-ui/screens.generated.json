@@ -1,0 +1,260 @@
+[
+  {
+    "id": "UI-SCR-LOGIN",
+    "name": "Login",
+    "route": "/login",
+    "roles": {
+      "view": [
+        "ANONYMOUS"
+      ]
+    },
+    "components": [
+      {
+        "id": "UI-CMP-LOGIN-FORM",
+        "type": "Form",
+        "entity": null,
+        "actions": [
+          "login"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "UI-SCR-BOOKINGS",
+    "name": "Bookings",
+    "route": "/?type=rooms",
+    "roles": {
+      "view": [
+        "ADMIN",
+        "OPERATOR",
+        "GUEST"
+      ],
+      "edit": [
+        "ADMIN",
+        "OPERATOR"
+      ]
+    },
+    "components": [
+      {
+        "id": "UI-CMP-BOOKING-FORM",
+        "type": "Form",
+        "entity": "Booking",
+        "actions": [
+          {
+            "id": "ACT-BOOKING-SAVE",
+            "label": "Save",
+            "api": "API-BOOKING-002",
+            "roles": [
+              "ADMIN",
+              "OPERATOR"
+            ]
+          },
+          {
+            "id": "ACT-BOOKING-UPDATE",
+            "label": "Update",
+            "api": "API-BOOKING-003",
+            "roles": [
+              "ADMIN",
+              "OPERATOR"
+            ]
+          },
+          {
+            "id": "ACT-BOOKING-DELETE",
+            "label": "Delete",
+            "api": "API-BOOKING-004",
+            "roles": [
+              "ADMIN",
+              "OPERATOR"
+            ],
+            "confirm": true
+          },
+          {
+            "id": "ACT-BOOKING-RESET",
+            "label": "New/reset",
+            "api": null
+          }
+        ]
+      },
+      {
+        "id": "UI-CMP-BOOKING-TIMELINE",
+        "type": "Timeline",
+        "entity": "Booking",
+        "actions": [
+          {
+            "id": "ACT-TL-SELECT",
+            "label": "Select booking",
+            "effect": "load_form"
+          },
+          {
+            "id": "ACT-TL-SEARCH",
+            "label": "Search name/phone/email",
+            "effect": "filter+move_to_date"
+          },
+          {
+            "id": "ACT-TL-NAV",
+            "label": "Today/prev/next/goto",
+            "effect": "move_timeline"
+          }
+        ]
+      },
+      {
+        "id": "UI-CMP-BOOKING-CONFIRM",
+        "type": "ConfirmDialog",
+        "entity": null,
+        "actions": []
+      }
+    ]
+  },
+  {
+    "id": "UI-SCR-DASHBOARD",
+    "name": "Dashboard",
+    "route": "/?page=dashboard&type=rooms",
+    "roles": {
+      "view": [
+        "ADMIN",
+        "OPERATOR",
+        "GUEST"
+      ],
+      "edit": [
+        "ADMIN",
+        "OPERATOR"
+      ]
+    },
+    "components": [
+      {
+        "id": "UI-CMP-DASH-STATS",
+        "type": "SummaryCards",
+        "entity": null,
+        "actions": []
+      },
+      {
+        "id": "UI-CMP-HOUSEKEEPING-TABLE",
+        "type": "CrudTable",
+        "entity": "Room",
+        "actions": []
+      },
+      {
+        "id": "UI-CMP-DASH-BOOKING-TABLES",
+        "type": "CrudTable",
+        "entity": "Booking",
+        "actions": []
+      }
+    ]
+  },
+  {
+    "id": "UI-SCR-REPORTS",
+    "name": "Reports",
+    "route": "/?page=reports&type=rooms",
+    "roles": {
+      "view": [
+        "ADMIN"
+      ]
+    },
+    "components": [
+      {
+        "id": "UI-CMP-REPORT-FILTERS",
+        "type": "FilterBar",
+        "entity": null,
+        "actions": [
+          {
+            "id": "ACT-REPORT-CLEAR",
+            "type": "Button",
+            "label": "Clear filters"
+          },
+          {
+            "id": "ACT-REPORT-EXPORT",
+            "type": "LinkButton",
+            "label": "Export PDF",
+            "api": "API-BOOKING-005"
+          }
+        ]
+      },
+      {
+        "id": "UI-CMP-REPORT-TABLE",
+        "type": "CrudTable",
+        "entity": "Booking",
+        "actions": []
+      }
+    ]
+  },
+  {
+    "id": "UI-SCR-OPTIONS",
+    "name": "Booking Options",
+    "route": "/?page=booking-options",
+    "roles": {
+      "view": [
+        "ADMIN"
+      ],
+      "edit": [
+        "ADMIN"
+      ]
+    },
+    "components": [
+      {
+        "id": "UI-CMP-AGENCY-CRUD",
+        "type": "CrudTable+Form",
+        "entity": "BookingAgency",
+        "actions": []
+      },
+      {
+        "id": "UI-CMP-GUESTCOUNT-CRUD",
+        "type": "CrudTable+Form",
+        "entity": "GuestCountOption",
+        "actions": []
+      },
+      {
+        "id": "UI-CMP-ROOM-CRUD",
+        "type": "CrudTable+Form",
+        "entity": "Room",
+        "actions": []
+      },
+      {
+        "id": "UI-CMP-CUSTOMER-TYPE-CRUD",
+        "type": "CrudTable+Form",
+        "entity": "CustomerType",
+        "actions": []
+      }
+    ]
+  },
+  {
+    "id": "UI-SCR-USERS",
+    "name": "Users",
+    "route": "/?page=users",
+    "roles": {
+      "view": [
+        "ADMIN"
+      ],
+      "edit": [
+        "ADMIN"
+      ]
+    },
+    "components": [
+      {
+        "id": "UI-CMP-USER-FORM",
+        "type": "Form",
+        "entity": "User",
+        "actions": [
+          {
+            "id": "ACT-USER-CREATE",
+            "api": "API-USER-003"
+          },
+          {
+            "id": "ACT-USER-UPDATE",
+            "api": "API-USER-005"
+          },
+          {
+            "id": "ACT-USER-DELETE",
+            "api": "API-USER-006",
+            "confirm": true
+          }
+        ]
+      },
+      {
+        "id": "UI-CMP-USER-TABLE",
+        "type": "CrudTable",
+        "entity": "User",
+        "actions": []
+      }
+    ]
+  }
+]

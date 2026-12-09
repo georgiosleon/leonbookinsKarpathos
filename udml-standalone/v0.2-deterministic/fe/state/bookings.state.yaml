@@ -1,0 +1,67 @@
+screen: UI-SCR-BOOKINGS
+state_model:
+  initial: loading
+
+  states:
+    loading:
+      ui:
+        show_spinner: true
+        form_disabled: true
+        timeline_disabled: true
+    ready_new:
+      ui:
+        show_spinner: false
+        form_mode: create
+        delete_visible: false
+    ready_edit:
+      ui:
+        form_mode: edit
+        delete_visible: true
+    validating:
+      ui:
+        submit_disabled: true
+    submitting:
+      ui:
+        submit_disabled: true
+        inputs_disabled: true
+        show_progress: true
+    save_success:
+      ui:
+        feedback: { kind: success, messageKey: booking.save.success }
+      auto_transition: { to: ready_edit, after_ms: 0 }
+    delete_confirm:
+      ui:
+        dialog: confirm_delete_open
+    deleting:
+      ui:
+        submit_disabled: true
+        show_progress: true
+    error:
+      ui:
+        feedback: { kind: error, messageKey_from: error.key }
+
+  transitions:
+    - { from: loading, on: LOAD_SUCCESS, to: ready_new }
+    - { from: loading, on: LOAD_FAIL, to: error }
+    - { from: ready_new, on: EDIT_EXISTING, to: ready_edit }
+    - { from: ready_edit, on: RESET_FORM, to: ready_new }
+    - { from: [ready_new, ready_edit], on: SUBMIT, to: validating }
+    - { from: validating, on: VALIDATION_FAIL, to: ready_new_or_edit }
+    - { from: validating, on: VALIDATION_OK, to: submitting }
+    - { from: submitting, on: SAVE_SUCCESS, to: save_success }
+    - { from: submitting, on: SAVE_FAIL_CONFLICT, to: ready_new_or_edit, effect: show_conflict }
+    - { from: submitting, on: SAVE_FAIL_VALIDATION, to: ready_new_or_edit, effect: map_field_errors }
+    - { from: submitting, on: SAVE_FAIL_AUTH, to: redirect_login }
+    - { from: ready_edit, on: DELETE_CLICK, to: delete_confirm }
+    - { from: delete_confirm, on: DELETE_CANCEL, to: ready_edit }
+    - { from: delete_confirm, on: DELETE_CONFIRM, to: deleting }
+    - { from: deleting, on: DELETE_SUCCESS, to: ready_new }
+    - { from: deleting, on: DELETE_FAIL, to: ready_edit }
+
+  global_error_mapping:
+    400: { kind: inline_or_banner, messageKey: errors.validation }
+    401: { kind: redirect, target: /login }
+    403: { kind: banner, messageKey: errors.forbidden }
+    404: { kind: banner, messageKey: errors.notFound }
+    409: { kind: banner, messageKey: booking.overlap.conflict }
+    network: { kind: banner, messageKey: errors.network, retry: true }

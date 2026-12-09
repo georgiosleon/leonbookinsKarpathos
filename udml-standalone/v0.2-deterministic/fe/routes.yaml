@@ -1,0 +1,58 @@
+spec: FE-ROUTES
+version: 0.2
+default_route: /?page=bookings&type=rooms
+
+routes:
+  - id: route-login
+    path: /login
+    screen: UI-SCR-LOGIN
+    auth: public
+  - id: route-bookings
+    path: /
+    query:
+      page: { default: bookings, enum: [bookings] }
+      type: { default: rooms, enum: [rooms] }
+      bookingId: { type: string, optional: true }
+    screen: UI-SCR-BOOKINGS
+    auth: required
+    roles: [ADMIN, OPERATOR, GUEST]
+    deep_link:
+      bookingId: "select booking in form+timeline when present and found"
+  - id: route-dashboard
+    path: /
+    query: { page: dashboard, type: rooms }
+    screen: UI-SCR-DASHBOARD
+    auth: required
+    roles: [ADMIN, OPERATOR, GUEST]
+  - id: route-reports
+    path: /
+    query: { page: reports, type: rooms }
+    screen: UI-SCR-REPORTS
+    auth: required
+    roles: [ADMIN]
+  - id: route-options
+    path: /
+    query: { page: booking-options }
+    screen: UI-SCR-OPTIONS
+    auth: required
+    roles: [ADMIN]
+  - id: route-users
+    path: /
+    query: { page: users }
+    screen: UI-SCR-USERS
+    auth: required
+    roles: [ADMIN]
+
+navigation_rules:
+  - on: 401_api_response
+    action: redirect
+    to: /login
+  - on: logout_success
+    action: redirect
+    to: /login
+  - on: booking_save_success
+    action: stay
+    set_query: { bookingId: "{savedBooking.id}" }
+  - on: booking_delete_success
+    action: stay
+    clear_query: [bookingId]

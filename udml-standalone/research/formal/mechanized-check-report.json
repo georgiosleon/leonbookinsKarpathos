@@ -1,0 +1,226 @@
+{
+  "checked_at": "2026-12-09T21:26:37.521303",
+  "method": "Executable mechanized checks (Python). No Coq/Isabelle/Lean/Z3 installed in environment.",
+  "ok": true,
+  "proof_obligations": [
+    {
+      "id": "P01",
+      "name": "UDML YAML parses",
+      "ok": true,
+      "details": {
+        "file": "udml-standalone/leonbookinsKarpathos.udml.yaml"
+      }
+    },
+    {
+      "id": "P02",
+      "name": "Rule IDs unique",
+      "ok": true,
+      "details": {
+        "count": 10,
+        "duplicates": []
+      }
+    },
+    {
+      "id": "P03",
+      "name": "Screen IDs unique",
+      "ok": true,
+      "details": {
+        "count": 6,
+        "duplicates": []
+      }
+    },
+    {
+      "id": "P04",
+      "name": "API IDs unique",
+      "ok": true,
+      "details": {
+        "count": 40,
+        "duplicates": []
+      }
+    },
+    {
+      "id": "P05",
+      "name": "Entity rule refs resolve",
+      "ok": true,
+      "details": {
+        "missing": []
+      }
+    },
+    {
+      "id": "P06",
+      "name": "Screen action API refs resolve",
+      "ok": true,
+      "details": {
+        "missing": []
+      }
+    },
+    {
+      "id": "P07",
+      "name": "State machine transitions valid",
+      "ok": true,
+      "details": {
+        "issues": []
+      }
+    },
+    {
+      "id": "P08",
+      "name": "Event producer/consumers resolve",
+      "ok": true,
+      "details": {
+        "issues": []
+      }
+    },
+    {
+      "id": "P09",
+      "name": "Required safety rules present",
+      "ok": true,
+      "details": {
+        "required": [
+          "RUL-BOOKING-003",
+          "RUL-BOOKING-004",
+          "RUL-ROOM-001",
+          "RUL-USER-001"
+        ],
+        "missing": []
+      }
+    },
+    {
+      "id": "P10",
+      "name": "Overlap predicate boundary cases hold",
+      "ok": true,
+      "details": {
+        "cases": [
+          {
+            "a": [
+              "2026-06-10",
+              "2026-06-12"
+            ],
+            "b": [
+              "2026-06-11",
+              "2026-06-13"
+            ],
+            "expected": true,
+            "got": true
+          },
+          {
+            "a": [
+              "2026-06-10",
+              "2026-06-12"
+            ],
+            "b": [
+              "2026-06-12",
+              "2026-06-14"
+            ],
+            "expected": false,
+            "got": false
+          },
+          {
+            "a": [
+              "2026-06-10",
+              "2026-06-12"
+            ],
+            "b": [
+              "2026-06-09",
+              "2026-06-10"
+            ],
+            "expected": false,
+            "got": false
+          },
+          {
+            "a": [
+              "2026-06-10",
+              "2026-06-12"
+            ],
+            "b": [
+              "2026-06-10",
+              "2026-06-12"
+            ],
+            "expected": true,
+            "got": true
+          }
+        ],
+        "definition": "Overlap(a,b)=startA<endB and startB<endA (half-open [start,end))"
+      }
+    },
+    {
+      "id": "P11",
+      "name": "Balance/tax formula cases hold",
+      "ok": true,
+      "details": {
+        "cases": [
+          {
+            "input": {
+              "charge": 100,
+              "received": 20,
+              "commission": 10,
+              "rate": 2,
+              "nights": 3
+            },
+            "expected": {
+              "rentalTax": 6,
+              "balance": 64
+            },
+            "got": {
+              "rentalTax": 6,
+              "balance": 64
+            }
+          },
+          {
+            "input": {
+              "charge": 0,
+              "received": 0,
+              "commission": 0,
+              "rate": 2.5,
+              "nights": 2
+            },
+            "expected": {
+              "rentalTax": 5.0,
+              "balance": -5.0
+            },
+            "got": {
+              "rentalTax": 5.0,
+              "balance": -5.0
+            }
+          }
+        ],
+        "formula": "balance=charge-(received+commission+rentalTaxPerNight*nights)"
+      }
+    },
+    {
+      "id": "P12",
+      "name": "Regeneration deterministic (same bytes)",
+      "ok": true,
+      "details": {
+        "before": {
+          "/home/leon/dev/leonbookinsKarpathos/udml-standalone/simulations/sim-01-openapi-rest/openapi.generated.json": "7ec76806205cf5a3ff71f941d825f9c8334d73f7a8c4285c51c059e5680dd682",
+          "/home/leon/dev/leonbookinsKarpathos/udml-standalone/simulations/sim-02-sql-ddl/schema.generated.sql": "27d5b8dd45e25d9c1b5f0bf1820849130038a1dfb9467f914b6fdd4551c9c571",
+          "/home/leon/dev/leonbookinsKarpathos/udml-standalone/simulations/sim-03-jsonforms-ui/booking.schema.json": "0f1e181d6d511d22b430d9711e482443fb8a6296031e0c7979e8f5d38f99a236"
+        },
+        "after": {
+          "/home/leon/dev/leonbookinsKarpathos/udml-standalone/simulations/sim-01-openapi-rest/openapi.generated.json": "7ec76806205cf5a3ff71f941d825f9c8334d73f7a8c4285c51c059e5680dd682",
+          "/home/leon/dev/leonbookinsKarpathos/udml-standalone/simulations/sim-02-sql-ddl/schema.generated.sql": "27d5b8dd45e25d9c1b5f0bf1820849130038a1dfb9467f914b6fdd4551c9c571",
+          "/home/leon/dev/leonbookinsKarpathos/udml-standalone/simulations/sim-03-jsonforms-ui/booking.schema.json": "0f1e181d6d511d22b430d9711e482443fb8a6296031e0c7979e8f5d38f99a236"
+        }
+      }
+    },
+    {
+      "id": "P13",
+      "name": "FE determinism artifacts present and parseable",
+      "ok": true,
+      "details": {
+        "missing": [],
+        "parse_bad": [],
+        "required_count": 8
+      }
+    }
+  ],
+  "metrics": {
+    "rule_count": 10,
+    "api_count": 40,
+    "screen_count": 6,
+    "entity_count": 6,
+    "proof_obligations": 13,
+    "passed": 13,
+    "failed": 0
+  }
+}

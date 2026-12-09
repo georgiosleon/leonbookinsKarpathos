@@ -1,0 +1,67 @@
+screen:
+  id: UI-SCR-BOOKINGS
+  route: "/"
+  query:
+    page: bookings
+    type: rooms
+  titleKey: bookings.title
+  layout:
+    type: stack
+    regions:
+      - id: header
+        component: HeaderNav
+      - id: feedback
+        component: FeedbackBanner
+        bind: vm.feedback
+      - id: bookingForm
+        component: Panel
+        children:
+          - id: bookingFormGrid
+            component: FormGrid
+            props: { columns: { desktop: 3, mobile: 1 } }
+            children:
+              - { id: f_startDate, component: DateField, bind: vm.form.startDate, props: { labelKey: booking.startDate, required: true } }
+              - { id: f_endDate, component: DateField, bind: vm.form.endDate, props: { labelKey: booking.endDate, required: true } }
+              - { id: f_nights, component: ReadOnlyField, bind: vm.form.numOfNights, props: { labelKey: booking.numOfNights } }
+              - { id: f_room, component: SelectLOV, bind: vm.form.roomId, props: { labelKey: booking.room, required: true, optionValue: id, optionLabel: name, options: vm.lookups.rooms } }
+              - { id: f_status, component: SelectLOV, bind: vm.form.status, props: { labelKey: booking.status, required: true, options: vm.lookups.statuses } }
+              - { id: f_guests, component: SelectLOV, bind: vm.form.numOfGuests, props: { labelKey: booking.guests, required: true, options: vm.lookups.guestCounts } }
+              - { id: f_name, component: TextField, bind: vm.form.name, props: { labelKey: booking.name, required: true } }
+              - { id: f_agency, component: SelectLOV, bind: vm.form.agency, props: { labelKey: booking.agency, required: true, options: vm.lookups.agencies } }
+              - { id: f_customerType, component: SelectLOV, bind: vm.form.customerTypeId, props: { labelKey: booking.customerType, options: vm.lookups.customerTypes } }
+              - { id: f_country, component: SelectLOV, bind: vm.form.country, props: { labelKey: booking.country, options: vm.lookups.countries } }
+              - { id: f_charge, component: NumberField, bind: vm.form.charge, props: { labelKey: booking.charge, min: 0, step: 0.01, currency: EUR } }
+              - { id: f_received, component: NumberField, bind: vm.form.received, props: { labelKey: booking.received, min: 0, step: 0.01, currency: EUR } }
+              - { id: f_commission, component: NumberField, bind: vm.form.commission, props: { labelKey: booking.commission, min: 0, step: 0.01, currency: EUR } }
+              - { id: f_rentalTax, component: ReadOnlyField, bind: vm.form.rentalTax, props: { labelKey: booking.rentalTax, format: moneyEUR } }
+              - { id: f_balance, component: ReadOnlyField, bind: vm.form.balance, props: { labelKey: booking.balance, format: moneyEUR } }
+              - { id: f_dueDate, component: DateField, bind: vm.form.dueDate, props: { labelKey: booking.dueDate } }
+              - { id: f_email, component: TextField, bind: vm.form.email, props: { labelKey: booking.email } }
+              - { id: f_tel, component: TextField, bind: vm.form.tel, props: { labelKey: booking.tel } }
+              - { id: f_extraInfo, component: TextArea, bind: vm.form.extraInfo, props: { labelKey: booking.extraInfo, rows: 3 } }
+          - id: bookingActions
+            component: FilterBar
+            children:
+              - { id: btnSave, component: Button, props: { labelKey: actions.save, variant: primary }, action: ACT_BOOKING_SAVE, visibleWhen: "role in [ADMIN,OPERATOR]" }
+              - { id: btnReset, component: Button, props: { labelKey: actions.reset, variant: secondary }, action: ACT_BOOKING_RESET }
+              - { id: btnDelete, component: Button, props: { labelKey: actions.delete, variant: danger }, action: ACT_BOOKING_DELETE_OPEN, visibleWhen: "role in [ADMIN,OPERATOR] && vm.form.id != null" }
+      - id: timelinePanel
+        component: Panel
+        children:
+          - id: bookingTimeline
+            component: Timeline
+            bind: vm.timeline
+            action_on_select: ACT_TIMELINE_SELECT
+            action_on_delete: ACT_BOOKING_DELETE_OPEN
+            contract: fe/complex-components/timeline.contract.yaml
+
+  permissions:
+    view: [ADMIN, OPERATOR, GUEST]
+    edit: [ADMIN, OPERATOR]
+
+  data_sources:
+    - { id: bookings, api: API-BOOKING-001 }
+    - { id: rooms, api: API-ROOM-001 }
+    - { id: agencies, api: API-AGENCY-001 }
+    - { id: guestCounts, api: API-GUESTCOUNT-001 }
+    - { id: customerTypes, api: API-CUST-001 }

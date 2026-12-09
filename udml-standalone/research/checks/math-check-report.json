@@ -1,0 +1,156 @@
+{
+  "checked_at": "2026-12-09T21:26:37.352373",
+  "input": "/home/leon/dev/leonbookinsKarpathos/udml-standalone/leonbookinsKarpathos.udml.yaml",
+  "ok": true,
+  "checks": [
+    {
+      "name": "parse_udml_yaml",
+      "ok": true,
+      "details": "YAML parsed"
+    },
+    {
+      "name": "unique_rule_ids",
+      "ok": true,
+      "details": {
+        "count": 10,
+        "duplicates": []
+      }
+    },
+    {
+      "name": "unique_screen_ids",
+      "ok": true,
+      "details": {
+        "count": 6,
+        "duplicates": []
+      }
+    },
+    {
+      "name": "unique_component_ids",
+      "ok": true,
+      "details": {
+        "count": 15,
+        "duplicates": []
+      }
+    },
+    {
+      "name": "unique_api_ids",
+      "ok": true,
+      "details": {
+        "count": 40,
+        "duplicates": []
+      }
+    },
+    {
+      "name": "entity_rule_refs_resolve",
+      "ok": true,
+      "details": {
+        "missing": []
+      }
+    },
+    {
+      "name": "screen_action_api_refs_resolve",
+      "ok": true,
+      "details": {
+        "missing": []
+      }
+    },
+    {
+      "name": "state_machine_transitions_valid",
+      "ok": true,
+      "details": {
+        "issues": [],
+        "count": 2
+      }
+    },
+    {
+      "name": "event_producer_consumer_refs_valid",
+      "ok": true,
+      "details": {
+        "issues": [],
+        "count": 4
+      }
+    },
+    {
+      "name": "v2_deterministic_yaml_parse",
+      "ok": true,
+      "details": {
+        "files": 14,
+        "bad": []
+      }
+    },
+    {
+      "name": "overlap_rule_sanity_cases",
+      "ok": true,
+      "details": {
+        "cases": [
+          {
+            "a": [
+              "2026-06-10",
+              "2026-06-12"
+            ],
+            "b": [
+              "2026-06-11",
+              "2026-06-13"
+            ],
+            "expected": true,
+            "got": true
+          },
+          {
+            "a": [
+              "2026-06-10",
+              "2026-06-12"
+            ],
+            "b": [
+              "2026-06-12",
+              "2026-06-14"
+            ],
+            "expected": false,
+            "got": false
+          },
+          {
+            "a": [
+              "2026-06-10",
+              "2026-06-12"
+            ],
+            "b": [
+              "2026-06-09",
+              "2026-06-10"
+            ],
+            "expected": false,
+            "got": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "fe_determinism_artifact_coverage",
+      "ok": true,
+      "details": {
+        "present": {
+          "fe/screens": true,
+          "fe/state": true,
+          "fe/interactions": true,
+          "fe/view-models": true,
+          "fe/validation": true,
+          "fe/i18n": true,
+          "fe/complex-components": true
+        },
+        "score": 1.0
+      }
+    }
+  ],
+  "metrics": {
+    "entities": 6,
+    "rules": 10,
+    "screens": 6,
+    "components_top_level": 15,
+    "rest_operations": 32,
+    "api_ids_total": 40,
+    "state_machines": 2,
+    "events": 4,
+    "subsystems": 6,
+    "scenarios": 4,
+    "fe_determinism_artifact_coverage": 1.0
+  },
+  "issues": []
+}

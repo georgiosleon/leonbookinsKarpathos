@@ -1,0 +1,53 @@
+component: CrudTable
+contract_version: 0.2
+status: required-for-100-percent
+standard_library_component: CrudTable (UDML-STD-WIN-1 complex)
+
+purpose: "Deterministic contract for list tables (CRUD/read-only)."
+
+inputs:
+  rows: array
+  rowKey: string
+  columns:
+    - { id: string, labelKey: string, field: string, type: text|date|money|enum|boolean|actions, sortable: bool, filterable: bool, format: string (optional) }
+  rowActions:
+    - { id: string, labelKey: string, type: button|link|select, visibleWhen: expr (optional), disabledWhen: expr (optional), action: string }
+  state:
+    loading: boolean
+    emptyStateKey: string
+    errorStateKey: string
+
+behavior:
+  sorting:
+    enabled: per-column
+    default: explicit per table
+    multi_sort: false
+  filtering:
+    mode: external_filter_bar | column_filter | none
+  paging:
+    mode: none | client | server
+    default_page_size: 20 (when enabled)
+  selection:
+    mode: none | single | multi
+  row_click:
+    action: optional
+  actions:
+    confirm_required_for_destructive: true
+    permission_check: role + row-level rule
+  empty_loading_error:
+    loading: skeleton_or_spinner
+    empty: show emptyStateKey
+    error: show errorStateKey + retry action
+
+accessibility:
+  table_label_key: required
+  row_action_labels_include_row_name: true
+  keyboard_focus: enabled
+
+current_project_tables:
+  - { screen: UI-SCR-DASHBOARD, id: housekeeping_table, rowKey: roomId, actions: [status_select, mark_departed_dirty] }
+  - { screen: UI-SCR-DASHBOARD, id: arrivals_table, rowKey: id, actions: [open_booking] }
+  - { screen: UI-SCR-DASHBOARD, id: needs_attention_table, rowKey: id, actions: [open_booking] }
+  - { screen: UI-SCR-REPORTS, id: report_table, rowKey: id, readOnly: true }
+  - { screen: UI-SCR-USERS, id: users_table, rowKey: id, actions: [edit, delete] }
+  - { screen: UI-SCR-OPTIONS, id: agencies_table, rowKey: id, actions: [edit, delete] }

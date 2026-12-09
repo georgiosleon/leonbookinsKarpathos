@@ -1,0 +1,124 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "userId": {
+      "type": "string"
+    },
+    "roomId": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "numOfGuests": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "agency": {
+      "type": "string",
+      "maxLength": 80
+    },
+    "customerTypeId": {
+      "type": "string"
+    },
+    "country": {
+      "type": "string",
+      "maxLength": 80
+    },
+    "startDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "endDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "numOfNights": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "paid",
+        "cancelled"
+      ]
+    },
+    "charge": {
+      "type": "number"
+    },
+    "received": {
+      "type": "number"
+    },
+    "commission": {
+      "type": "number"
+    },
+    "rentalTax": {
+      "type": "number"
+    },
+    "balance": {
+      "type": "number"
+    },
+    "rentalSubTotal": {
+      "type": "number"
+    },
+    "dueDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "identification": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "afm": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "email": {
+      "type": "string",
+      "maxLength": 254,
+      "format": "email"
+    },
+    "tel": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "voucher": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "taxRefNumber": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "invoiceNumber": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "platformReservationId": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "extraInfo": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "requestDateTime": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "roomId",
+    "name",
+    "numOfGuests",
+    "agency",
+    "startDate",
+    "endDate",
+    "status"
+  ]
+}

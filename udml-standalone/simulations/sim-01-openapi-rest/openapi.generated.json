@@ -1,0 +1,1184 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Leon Bookings / Karpathos API (generated skeleton)",
+    "version": "2.0.2",
+    "description": "Generated from UDML. Skeleton only: schemas/errors/examples need refinement."
+  },
+  "paths": {
+    "/api/v1/booking/getAll": {
+      "get": {
+        "operationId": "API-BOOKING-001",
+        "summary": "list Booking",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "GUEST"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/booking/save": {
+      "post": {
+        "operationId": "API-BOOKING-002",
+        "summary": "create Booking",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "x-udml": "BookingRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/booking/update": {
+      "put": {
+        "operationId": "API-BOOKING-003",
+        "summary": "update Booking",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "x-udml": "BookingRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/booking/delete": {
+      "post": {
+        "operationId": "API-BOOKING-004",
+        "summary": "delete Booking",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "x-udml": "{id}"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/booking/export/pdf": {
+      "get": {
+        "operationId": "API-BOOKING-005",
+        "summary": "export_pdf Booking",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "name": "fromDate",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "agency",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "customerTypeId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "paymentStatus",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/rooms": {
+      "get": {
+        "operationId": "API-ROOM-001",
+        "summary": "list Room",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "GUEST"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "operationId": "API-ROOM-002",
+        "summary": "create Room",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/rooms/{id}": {
+      "put": {
+        "operationId": "API-ROOM-003",
+        "summary": "update Room",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "API-ROOM-004",
+        "summary": "delete Room",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/rooms/{id}/housekeeping": {
+      "put": {
+        "operationId": "API-ROOM-005",
+        "summary": "command Room",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "x-udml": "{housekeepingStatus}"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/customer-types": {
+      "get": {
+        "operationId": "API-CUST-001",
+        "summary": "list CustomerType",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "GUEST"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "operationId": "API-CUST-002",
+        "summary": "create CustomerType",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/customer-types/{id}": {
+      "put": {
+        "operationId": "API-CUST-003",
+        "summary": "update CustomerType",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "API-CUST-004",
+        "summary": "delete CustomerType",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/booking-agencies": {
+      "get": {
+        "operationId": "API-AGENCY-001",
+        "summary": "list BookingAgency",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "GUEST"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "operationId": "API-AGENCY-002",
+        "summary": "create BookingAgency",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/booking-agencies/{id}": {
+      "put": {
+        "operationId": "API-AGENCY-003",
+        "summary": "update BookingAgency",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "API-AGENCY-004",
+        "summary": "delete BookingAgency",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/guest-count-options": {
+      "get": {
+        "operationId": "API-GUESTCOUNT-001",
+        "summary": "list GuestCountOption",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "GUEST"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "operationId": "API-GUESTCOUNT-002",
+        "summary": "create GuestCountOption",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/guest-count-options/{id}": {
+      "put": {
+        "operationId": "API-GUESTCOUNT-003",
+        "summary": "update GuestCountOption",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "API-GUESTCOUNT-004",
+        "summary": "delete GuestCountOption",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "operationId": "API-USER-001",
+        "summary": "list User",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "operationId": "API-USER-003",
+        "summary": "create User",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/users/me": {
+      "get": {
+        "operationId": "API-USER-002",
+        "summary": "me User",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "GUEST"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}": {
+      "get": {
+        "operationId": "API-USER-004",
+        "summary": "get User",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "put": {
+        "operationId": "API-USER-005",
+        "summary": "update User",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "API-USER-006",
+        "summary": "delete User",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/app-info": {
+      "get": {
+        "operationId": "API-SUP-001",
+        "summary": "read Support",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "GUEST"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/diagnostics": {
+      "get": {
+        "operationId": "API-SUP-002",
+        "summary": "read Support",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/support-bundle": {
+      "get": {
+        "operationId": "API-SUP-003",
+        "summary": "read Support",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/settings/availability": {
+      "get": {
+        "operationId": "API-SET-001",
+        "summary": "read Support",
+        "x-roles": [
+          "ADMIN",
+          "OPERATOR",
+          "GUEST"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Validation/conflict (needs schema)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Booking": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "x-udml-type": "string",
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "x-udml-type": "EntityRef(User)",
+            "type": "string",
+            "x-ref": "EntityRef(User)"
+          },
+          "roomId": {
+            "x-udml-type": "EntityRef(Room)",
+            "type": "string",
+            "x-ref": "EntityRef(Room)"
+          },
+          "name": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "numOfGuests": {
+            "x-udml-type": "integer",
+            "type": "integer"
+          },
+          "agency": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "customerTypeId": {
+            "x-udml-type": "EntityRef(CustomerType)",
+            "type": "string",
+            "x-ref": "EntityRef(CustomerType)"
+          },
+          "country": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "startDate": {
+            "x-udml-type": "date",
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "x-udml-type": "date",
+            "type": "string",
+            "format": "date"
+          },
+          "numOfNights": {
+            "x-udml-type": "integer",
+            "type": "integer",
+            "readOnly": true
+          },
+          "status": {
+            "x-udml-type": "enum",
+            "type": "string",
+            "enum": [
+              "active",
+              "paid",
+              "cancelled"
+            ]
+          },
+          "charge": {
+            "x-udml-type": "money",
+            "type": "number",
+            "format": "double",
+            "x-currency": "EUR"
+          },
+          "received": {
+            "x-udml-type": "money",
+            "type": "number",
+            "format": "double",
+            "x-currency": "EUR"
+          },
+          "commission": {
+            "x-udml-type": "money",
+            "type": "number",
+            "format": "double",
+            "x-currency": "EUR"
+          },
+          "rentalTax": {
+            "x-udml-type": "money",
+            "type": "number",
+            "format": "double",
+            "x-currency": "EUR",
+            "readOnly": true
+          },
+          "balance": {
+            "x-udml-type": "money",
+            "type": "number",
+            "format": "double",
+            "x-currency": "EUR",
+            "readOnly": true
+          },
+          "rentalSubTotal": {
+            "x-udml-type": "money",
+            "type": "number",
+            "format": "double",
+            "x-currency": "EUR",
+            "readOnly": true
+          },
+          "dueDate": {
+            "x-udml-type": "date",
+            "type": "string",
+            "format": "date"
+          },
+          "identification": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "afm": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "email": {
+            "x-udml-type": "string",
+            "type": "string",
+            "format": "email"
+          },
+          "tel": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "voucher": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "taxRefNumber": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "invoiceNumber": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "platformReservationId": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "extraInfo": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "requestDateTime": {
+            "x-udml-type": "datetime",
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "roomId",
+          "name",
+          "numOfGuests",
+          "agency",
+          "startDate",
+          "endDate",
+          "status"
+        ]
+      },
+      "Room": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "type": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "name": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "active": {
+            "x-udml-type": "boolean",
+            "type": "boolean"
+          },
+          "rentalTaxPerNight": {
+            "x-udml-type": "money",
+            "type": "number",
+            "format": "double",
+            "x-currency": "EUR"
+          },
+          "notes": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "displayOrder": {
+            "x-udml-type": "integer",
+            "type": "integer"
+          },
+          "housekeepingStatus": {
+            "x-udml-type": "enum",
+            "type": "string",
+            "enum": [
+              "CLEAN",
+              "DIRTY",
+              "INSPECTED"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "x-udml-type": "integer",
+            "type": "integer"
+          },
+          "username": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "email": {
+            "x-udml-type": "string",
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "x-udml-type": "string",
+            "type": "string",
+            "format": "password",
+            "writeOnly": true
+          },
+          "role": {
+            "x-udml-type": "enum",
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "OPERATOR",
+              "GUEST"
+            ]
+          },
+          "active": {
+            "x-udml-type": "boolean",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "x-udml-type": "datetime",
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "username",
+          "email",
+          "role"
+        ]
+      },
+      "CustomerType": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "name": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "active": {
+            "x-udml-type": "boolean",
+            "type": "boolean"
+          },
+          "displayOrder": {
+            "x-udml-type": "integer",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "BookingAgency": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "name": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "active": {
+            "x-udml-type": "boolean",
+            "type": "boolean"
+          },
+          "displayOrder": {
+            "x-udml-type": "integer",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "GuestCountOption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "value": {
+            "x-udml-type": "integer",
+            "type": "integer"
+          },
+          "label": {
+            "x-udml-type": "string",
+            "type": "string"
+          },
+          "active": {
+            "x-udml-type": "boolean",
+            "type": "boolean"
+          },
+          "displayOrder": {
+            "x-udml-type": "integer",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "JSESSIONID"
+      }
+    }
+  }
+}

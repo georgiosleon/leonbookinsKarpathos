@@ -1,0 +1,55 @@
+pipeline: UDML-DETERMINISTIC-GENERATOR
+version: 0.2
+principle: "Deterministic: same inputs + same generator version + same templates + same standard catalog versions => same output."
+
+inputs:
+  required:
+    - udml-standalone/leonbookinsKarpathos.udml.yaml
+    - udml-standalone/v0.2-deterministic/be/BE-DETERMINISTIC-SPEC.yaml
+    - udml-standalone/v0.2-deterministic/fe/FE-DETERMINISTIC-SPEC.yaml
+    - api/openapi.yaml
+    - schemas/*.json
+    - db/migrations/*.sql
+    - fe/screens/*.screen.yaml
+    - fe/state/*.state.yaml
+    - fe/interactions/*.interactions.yaml
+    - fe/view-models/*.vm.yaml
+    - fe/validation/*.validation.yaml
+    - fe/routes.yaml
+    - fe/i18n/*.json
+    - fe/component-catalog.yaml
+    - fe/design-tokens.yaml
+    - fe/complex-components/*.contract.yaml
+  fixed_standards:
+    - UDML-STD-WIN-1
+    - UDML-STD-THEME-1
+    - OPENAPI-TYPED-CLIENT-1
+
+steps:
+  - id: G0
+    name: Validate specs
+    outputs: [validation-report.json]
+    fail_on: [missing refs, unknown component IDs, missing i18n keys, unmapped rules]
+  - id: G1
+    name: Generate contracts/types
+    outputs: [openapi-derived-types.ts, java-dtos, json-schemas]
+  - id: G2
+    name: Generate backend
+    outputs: [spring controllers/DTOs/entities/repos/service stubs, security config skeleton, migration checks]
+  - id: G3
+    name: Generate frontend
+    outputs: [routes, screens, forms, tables, typed api client, state machines, view-model mappers, i18n key stubs]
+  - id: G4
+    name: Generate tests
+    outputs: [backend contract tests, rule unit tests, FE state/interaction tests, e2e scenario skeletons]
+  - id: G5
+    name: Verify
+    outputs: [determinism-report.md, parity-report.md]
+
+determinism_rules:
+  - "No generated free text; all user-visible text via i18n keys."
+  - "No unknown components; only catalog IDs."
+  - "No inferred layout; screen layout must be explicit."
+  - "No inferred API calls; all calls reference OpenAPI operation IDs."
+  - "Complex components (Timeline/CrudTable) require explicit contract."
+  - "Generator version and template hash recorded in output manifest."

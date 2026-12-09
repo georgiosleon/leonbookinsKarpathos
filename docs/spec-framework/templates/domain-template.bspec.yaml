@@ -1,0 +1,41 @@
+bspec:
+  version: 0.1.0
+  project: <project-name>
+  domain: <domain-name> # booking | clinic | events | permits | ...
+
+intent:
+  goal: "<business goal>"
+  primary_users: [ROLE_A, ROLE_B]
+
+glossary:
+  term: "definition"
+
+entities:
+  - id: DOM-ENT-001
+    name: <Entity>
+    key: id
+    fields:
+      required: []
+      optional: []
+      computed: []
+    states: []
+
+rules:
+  - id: RUL-001
+    title: <rule name>
+    statement: "<clear rule>"
+    source: "<law/policy/code>"
+
+workflows:
+  - id: WF-001
+    entity: <Entity>
+    states: []
+    transitions: []
+
+scenarios:
+  - id: SCN-001
+    rule: RUL-001
+    name: <scenario>
+    given: {}
+    when: {}
+    then: {}

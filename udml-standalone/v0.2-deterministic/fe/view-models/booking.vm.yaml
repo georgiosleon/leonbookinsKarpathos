@@ -1,0 +1,64 @@
+view_model: BookingVM
+source_entity: Booking
+purpose: "Deterministic DTO <-> ViewModel mapping. Prevents ad-hoc parsing/formatting."
+
+dto_to_vm:
+  id: { from: id }
+  roomId: { from: roomId, default: "" }
+  name: { from: name, default: "" }
+  numOfGuests: { from: numOfGuests, default: 2, type: integer }
+  agency: { from: agency, default: "Booking.com" }
+  customerTypeId: { from: customerTypeId, default: "" }
+  country: { from: country, default: "" }
+  startDate: { from: startDate, parse: "apiDate(dd/MM/yyyy)|iso(yyyy-MM-dd)", to_vm: iso-date }
+  endDate: { from: endDate, parse: "apiDate(dd/MM/yyyy)|iso(yyyy-MM-dd)", to_vm: iso-date }
+  status: { from: status, default: active }
+  charge: { from: charge, type: money_decimal, default: "" }
+  received: { from: received, type: money_decimal, default: "" }
+  commission: { from: commission, type: money_decimal, default: "" }
+  rentalTax: { from: rentalTax, type: money_decimal, readOnly: true }
+  balance: { from: balance, type: money_decimal, readOnly: true }
+  dueDate: { from: dueDate, parse: "apiDate(dd/MM/yyyy)|iso(yyyy-MM-dd)", to_vm: iso-date, default: "" }
+  email: { from: email, default: "" }
+  tel: { from: tel, default: "" }
+  extraInfo: { from: extraInfo, default: "" }
+
+vm_to_create_update_request:
+  roomId: { to: roomId }
+  name: { to: name, trim: true }
+  numOfGuests: { to: numOfGuests, type: integer }
+  agency: { to: agency }
+  customerTypeId: { to: customerTypeId, null_if_empty: true }
+  country: { to: country, null_if_empty: true }
+  startDate: { to: startDate, format: "dd/MM/yyyy" }
+  endDate: { to: endDate, format: "dd/MM/yyyy" }
+  status: { to: status }
+  charge: { to: charge, type: money_decimal }
+  received: { to: received, type: money_decimal }
+  commission: { to: commission, type: money_decimal }
+  dueDate: { to: dueDate, format: "dd/MM/yyyy", null_if_empty: true }
+  email: { to: email, trim: true, null_if_empty: true }
+  tel: { to: tel, trim: true, null_if_empty: true }
+  extraInfo: { to: extraInfo, trim: true, null_if_empty: true }
+  id: { to: id, only_when: update }
+
+computed:
+  numOfNights:
+    formula: "max(0, days(endDate-startDate))"
+    recalc_on: [startDate, endDate]
+  rentalTaxPreview:
+    formula: "room.rentalTaxPerNight * numOfNights"
+    recalc_on: [startDate, endDate, roomId]
+  balancePreview:
+    formula: "charge - (received + commission + rentalTaxPreview)"
+    recalc_on: [charge, received, commission, startDate, endDate, roomId]
+
+formatting:
+  moneyEUR:
+    locale_from: language_context
+    currency: EUR
+    min_fraction_digits: 2
+    max_fraction_digits: 2
+  date_display:
+    locale_from: language_context
+    style: medium

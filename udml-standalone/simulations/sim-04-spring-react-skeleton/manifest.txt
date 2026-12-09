@@ -1,0 +1,3 @@
+entities=Booking,Room,User,CustomerType,BookingAgency,GuestCountOption
+screens=UI-SCR-LOGIN,UI-SCR-BOOKINGS,UI-SCR-DASHBOARD,UI-SCR-REPORTS,UI-SCR-OPTIONS,UI-SCR-USERS
+rest_resources=Booking,Room,CustomerType,BookingAgency,GuestCountOption,User,Support

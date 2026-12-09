@@ -1,0 +1,175 @@
+spec: FE-DETERMINISTIC-SPEC
+version: 0.2
+scope: frontend
+status: required-for-100-percent
+principle: "API mapping is necessary but not sufficient. FE is deterministic only when UI structure, state, interactions, view-models, validation, i18n, a11y, and complex components are fully specified."
+
+assumptions_already_standard:
+  component_library:
+    id: UDML-STD-WIN-1
+    status: fixed
+    note: "Windows/common business components; custom components allowed only by explicit contract."
+  theme:
+    id: UDML-STD-THEME-1
+    status: fixed
+    note: "Design tokens versioned; no ad-hoc styling decisions."
+  api_mapping:
+    id: OPENAPI-TYPED-CLIENT-1
+    status: fixed
+    note: "REST operation -> typed client method/input/output mapping is deterministic from OpenAPI."
+  fe_be_separated: true
+
+missing_for_100_percent_frontend:
+  - id: FE-01
+    name: Screen layout spec
+    why_missing: "API mapping says what data exists, not where/how components appear."
+    required: true
+    artifact: fe/screens/*.screen.yaml
+    must_include:
+      - route/screen id
+      - regions/layout tree (grid/flex/stack)
+      - responsive breakpoints and behavior
+      - component instances with IDs
+      - component props/variants
+      - bindings to view-model fields/actions
+      - visibility/enable/readonly rules
+  - id: FE-02
+    name: UI state model
+    why_missing: "API responses do not define loading/empty/dirty/submitting/error/success states."
+    required: true
+    artifact: fe/state/*.state.yaml
+    must_include:
+      - states per screen and key components
+      - initial state
+      - transitions (event -> guard -> next state)
+      - side effects on transition
+      - per-state UI behavior (disable, spinner, message, retry)
+  - id: FE-03
+    name: Interaction/event spec
+    why_missing: "Must define when API is called and exact UI effects."
+    required: true
+    artifact: fe/interactions/*.interactions.yaml
+    must_include:
+      - user/system events
+      - action handlers
+      - debounce/throttle/double-submit prevention
+      - API call mapping + params/body construction
+      - success/failure/timeout/cancel behavior
+      - focus/scroll/navigation/dialog side effects
+      - optimistic vs confirmed updates
+  - id: FE-04
+    name: View-model mapping
+    why_missing: "DTO != view model; formatting/parsing/defaults must be explicit."
+    required: true
+    artifact: fe/view-models/*.vm.yaml
+    must_include:
+      - DTO -> VM mapping
+      - VM -> request DTO mapping
+      - date parse/format rules
+      - money parse/format/rounding
+      - enum/code -> label key mapping
+      - null/empty defaults
+      - computed fields/formulas
+  - id: FE-05
+    name: Client validation spec
+    why_missing: "Backend validation exists, but FE behavior/timing/messages must be deterministic."
+    required: true
+    artifact: fe/validation/*.validation.yaml
+    must_include:
+      - field rules (required/min/max/pattern/custom)
+      - validate-on (blur/change/submit)
+      - message keys
+      - cross-field rules
+      - server validation error -> field/global mapping
+      - submit blocking rules
+  - id: FE-06
+    name: Routing/navigation spec
+    why_missing: "API has no routes/deeplinks/redirect rules."
+    required: true
+    artifact: fe/routes.yaml
+    must_include:
+      - route table
+      - query params and defaults
+      - deep-link behavior
+      - auth/role guards
+      - post-action navigation
+      - browser back/forward expectations
+  - id: FE-07
+    name: i18n/copy catalog
+    why_missing: "Generated text cannot be guessed."
+    required: true
+    artifact: fe/i18n/*.json
+    must_include:
+      - all labels/placeholders/buttons/tooltips
+      - empty/loading/success/error/confirm messages
+      - enum labels
+      - formatting locale rules
+  - id: FE-08
+    name: Error/edge-case UX mapping
+    why_missing: "HTTP status alone does not define UX."
+    required: true
+    artifact: fe/state/*.state.yaml + fe/interactions/*.interactions.yaml
+    must_include:
+      - 400 validation -> inline/global
+      - 401 -> redirect/login
+      - 403 -> permission message
+      - 404 -> not-found state
+      - 409 conflict -> specific message/action
+      - timeout/offline/retry
+  - id: FE-09
+    name: Complex component contracts
+    why_missing: "Timeline/CrudTable are high-variance components."
+    required: true
+    artifact: fe/complex-components/*.contract.yaml
+    must_include:
+      - data input schema
+      - column/item mapping
+      - sorting/filtering/paging
+      - selection behavior
+      - row/item actions and permissions
+      - keyboard/mouse interactions
+      - empty/loading/error states
+      - Timeline specifics: grouping, time window, zoom, move-to-date, item render, tooltip, overlap stacking
+  - id: FE-10
+    name: Accessibility/focus spec
+    why_missing: "Deterministic behavior includes keyboard/focus/ARIA."
+    required: true
+    artifact: fe/screens/*.screen.yaml + component contracts
+    must_include:
+      - labels/aria
+      - tab order/focus trap
+      - live regions for feedback
+      - keyboard actions
+  - id: FE-11
+    name: Golden tests/fixtures
+    why_missing: "Determinism must be verified."
+    required: true
+    artifact: tests/*.yaml
+    must_include:
+      - scenario fixtures mapped to RUL/SCN
+      - API mock fixtures
+      - visual/snapshot baselines (if pixel determinism required)
+      - E2E flows
+
+current_project_assessment:
+  fe_deterministic_generation_ready: false
+  api_mappings_sufficient: false
+  missing_main_items:
+    - screen layout specs
+    - UI state machines
+    - interaction specs
+    - DTO<->VM mapping rules
+    - i18n key-complete catalog (keys exist but not tied as deterministic spec artifact)
+    - timeline deterministic contract
+    - crud-table deterministic contract
+    - server-error-to-ui mapping
+    - route/deeplink spec
+    - golden UI fixtures
+
+acceptance_for_100_percent:
+  - "Generator produces same FE file tree from same spec+versions."
+  - "All routes/screens/components resolve to known catalog IDs."
+  - "All UI text comes from i18n keys; no ad-hoc strings."
+  - "All API calls come from OpenAPI operation IDs/mappings."
+  - "State/interaction tests pass for all SCN scenarios."
+  - "Timeline/CrudTable contract tests pass with fixture data."

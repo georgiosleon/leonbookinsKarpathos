@@ -1,0 +1,68 @@
+traceability:
+  version: 0.2
+  purpose: "Deterministic FE/BE mapping. Every rule/field/action must trace through layers."
+
+entries:
+  - id: TR-BOOKING-OVERLAP
+    rule: RUL-BOOKING-003
+    domain: Booking
+    ui:
+      screen: UI-SCR-BOOKINGS
+      components: [f_room, f_startDate, f_endDate, f_status, btnSave]
+      state: fe/state/bookings.state.yaml
+      interaction: EVT_SUBMIT
+    api:
+      rest: [API-BOOKING-001, API-BOOKING-002, API-BOOKING-003]
+      soap: [API-BOOKING-001S, API-BOOKING-002S, API-BOOKING-003S]
+    db:
+      tables: [bookings, rooms]
+    tests:
+      scenarios: [SCN-BOOKING-001, SCN-BOOKING-002]
+
+  - id: TR-BOOKING-BALANCE
+    rule: RUL-BOOKING-004
+    domain: Booking
+    ui:
+      screen: UI-SCR-BOOKINGS
+      components: [f_charge, f_received, f_commission, f_rentalTax, f_balance]
+      view_model: fe/view-models/booking.vm.yaml
+    api:
+      rest: [API-BOOKING-002, API-BOOKING-003]
+    db:
+      tables: [bookings, rooms]
+    tests:
+      scenarios: [SCN-BOOKING-003]
+
+  - id: TR-ROOM-HOUSEKEEPING
+    rule: RUL-ROOM-001
+    domain: Room
+    ui:
+      screen: UI-SCR-DASHBOARD
+      components: [UI-CMP-HOUSEKEEPING-TABLE, ACT-ROOM-HOUSEKEEPING]
+      complex_contract: fe/complex-components/crud-table.contract.yaml
+    api:
+      rest: [API-ROOM-005]
+      soap: [API-ROOM-005S]
+    db:
+      tables: [rooms]
+    tests:
+      scenarios: [SCN-ROOM-001]
+
+  - id: TR-USER-SAFETY
+    rule: RUL-USER-001
+    domain: User
+    ui:
+      screen: UI-SCR-USERS
+      components: [UI-CMP-USER-FORM, UI-CMP-USER-TABLE]
+    api:
+      rest: [API-USER-005, API-USER-006]
+    db:
+      tables: [users]
+    tests:
+      scenarios: []
+
+required_coverage:
+  - "Every RUL-* maps to >=1 API operation or explicit domain constraint."
+  - "Every UI editable field maps to a VM field and DTO field (or is local-only)."
+  - "Every API operation maps to >=1 screen action or system action."
+  - "Every complex component has a contract + fixture tests."

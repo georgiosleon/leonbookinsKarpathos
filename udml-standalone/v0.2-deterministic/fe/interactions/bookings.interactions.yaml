@@ -1,0 +1,115 @@
+screen: UI-SCR-BOOKINGS
+version: 0.2
+purpose: "Deterministic event -> action -> API/state/UI effect mapping."
+
+events:
+  - id: EVT_SCREEN_LOAD
+    when: route_enter
+    actions:
+      - id: A_LOAD_LOOKUPS
+        parallel: true
+        calls:
+          - { api: API-BOOKING-001, store: vm.bookings }
+          - { api: API-ROOM-001, store: vm.lookups.rooms }
+          - { api: API-AGENCY-001, store: vm.lookups.agencies }
+          - { api: API-GUESTCOUNT-001, store: vm.lookups.guestCounts }
+          - { api: API-CUST-001, store: vm.lookups.customerTypes }
+          - { api: API-SET-001, store: vm.settings.availability }
+      - id: A_INIT_FORM
+        effect:
+          - set_vm: { path: vm.form, value: defaults.newBooking }
+          - if: "query.bookingId exists"
+            then: { dispatch: EVT_SELECT_BOOKING, payload: { bookingId: query.bookingId } }
+    on_success: { dispatch: LOAD_SUCCESS }
+    on_failure: { dispatch: LOAD_FAIL, map_error: global_error_mapping }
+
+  - id: EVT_FIELD_CHANGE
+    when: form_field_change
+    payload: { field: string, value: any }
+    actions:
+      - { effect: set_vm, path: "vm.form.{field}", value: "{value}" }
+      - { effect: clear_field_error, field: "{field}" }
+      - { effect: run_data_actions, entity: Booking, field: "{field}" } # from UDML data_actions
+      - if: "field in [startDate,endDate,roomId,status]"
+        then: { effect: recalc_unavailable_rooms, rule: RUL-BOOKING-003 }
+
+  - id: EVT_SUBMIT
+    when: click
+    source: btnSave
+    guard: "role in [ADMIN,OPERATOR]"
+    actions:
+      - { dispatch: SUBMIT }
+      - { effect: validate_client, spec: fe/validation/booking.validation.yaml }
+      - if: invalid
+        then: { dispatch: VALIDATION_FAIL, effect: focus_first_invalid_field }
+        else:
+          - { dispatch: VALIDATION_OK }
+          - if: "vm.form.id == null"
+            then:
+              call: { api: API-BOOKING-002, body_from: vm_to_create_update_request }
+            else:
+              call: { api: API-BOOKING-003, body_from: vm_to_create_update_request }
+    on_success:
+      - { effect: upsert_booking_in_list, from: response.booking }
+      - { effect: set_vm, path: vm.form, value_from: dto_to_vm(response.booking) }
+      - { effect: show_feedback, kind: success, messageKey: booking.save.success }
+      - { effect: navigate_query_merge, params: { bookingId: "{response.booking.id}" } }
+      - { dispatch: SAVE_SUCCESS }
+    on_failure:
+      - when: status==409
+        then: { dispatch: SAVE_FAIL_CONFLICT, effect: show_feedback(kind:error,messageKey:booking.overlap.conflict) }
+      - when: status==400
+        then: { dispatch: SAVE_FAIL_VALIDATION, effect: map_server_field_errors }
+      - when: status==401
+        then: { dispatch: SAVE_FAIL_AUTH }
+      - else: { effect: show_feedback(kind:error,messageKey:errors.generic) }
+
+  - id: EVT_SELECT_BOOKING
+    when: timeline_item_click | deep_link_bookingId
+    payload: { bookingId: string }
+    actions:
+      - { effect: find_booking, from: vm.bookings, by: id }
+      - { effect: set_vm, path: vm.form, value_from: dto_to_vm(found) }
+      - { effect: set_vm, path: vm.timeline.selectedId, value: "{bookingId}" }
+      - { dispatch: EDIT_EXISTING }
+
+  - id: EVT_RESET
+    when: click
+    source: btnReset
+    actions:
+      - { effect: set_vm, path: vm.form, value: defaults.newBooking }
+      - { effect: clear_errors }
+      - { effect: navigate_query_clear, keys: [bookingId] }
+      - { dispatch: RESET_FORM }
+
+  - id: EVT_DELETE_OPEN
+    when: click|timeline_delete
+    source: btnDelete
+    guard: "role in [ADMIN,OPERATOR] && vm.form.id != null"
+    actions:
+      - { effect: open_confirm_dialog, id: confirm_delete }
+      - { dispatch: DELETE_CLICK }
+
+  - id: EVT_DELETE_CONFIRM
+    when: confirm_dialog_confirm
+    source: confirm_delete
+    actions:
+      - { dispatch: DELETE_CONFIRM }
+      - call: { api: API-BOOKING-004, body: { id: "{vm.form.id}" } }
+    on_success:
+      - { effect: remove_booking_from_list, id: "{vm.form.id}" }
+      - { effect: set_vm, path: vm.form, value: defaults.newBooking }
+      - { effect: show_feedback, kind: success, messageKey: booking.delete.success }
+      - { dispatch: DELETE_SUCCESS }
+    on_failure:
+      - { effect: show_feedback, kind: error, messageKey: booking.delete.error }
+      - { dispatch: DELETE_FAIL }
+
+api_error_mapping:
+  400: { ui: field_or_banner, messageKey: errors.validation }
+  401: { ui: redirect, to: /login }
+  403: { ui: banner, messageKey: errors.forbidden }
+  404: { ui: banner, messageKey: errors.notFound }
+  409: { ui: banner, messageKey: booking.overlap.conflict }
+  timeout: { ui: banner, messageKey: errors.timeout, retry: true }
+  network: { ui: banner, messageKey: errors.network, retry: true }

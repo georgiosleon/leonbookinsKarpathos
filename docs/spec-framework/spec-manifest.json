@@ -1,0 +1,39 @@
+{
+  "framework": "B-LIVE",
+  "version": "0.1.0",
+  "project": {
+    "name": "leonbookinsKarpathos",
+    "domain": "accommodation-booking",
+    "status": "applied-as-spec-overlay"
+  },
+  "artifacts": [
+    "README.md",
+    "spec-manifest.json",
+    "bspec/booking-domain.bspec.yaml",
+    "rules/rule-registry.json",
+    "ui/ui-contracts.yaml",
+    "api/api-contract.md",
+    "architecture/c4.md",
+    "architecture/executable-uml.md",
+    "workflow/end-to-end-workflow.md",
+    "workflow/reverse-engineering.md",
+    "templates/change-request-template.md",
+    "templates/domain-template.bspec.yaml",
+    "templates/ui-contract-template.yaml"
+  ],
+  "id_conventions": {
+    "domain_entity": "DOM-ENT-*",
+    "business_rule": "RUL-*",
+    "workflow": "WF-*",
+    "api": "API-*",
+    "ui_screen": "UI-SCR-*",
+    "ui_component": "UI-CMP-*",
+    "scenario": "SCN-*",
+    "decision": "DEC-*"
+  },
+  "source_of_truth_policy": {
+    "runtime_behavior": "code",
+    "intended_behavior": "bspec + rules + ui + api + architecture",
+    "on_conflict": "create DEC-* decision, add test, then align code/spec intentionally"
+  }
+}

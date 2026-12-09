@@ -1,0 +1,142 @@
+bspec:
+  version: 0.1.0
+  project: leonbookinsKarpathos
+  domain: accommodation-booking
+  status: extracted-from-current-code
+
+intent:
+  goal: "Manage room bookings, availability, housekeeping, and operational reporting for a small accommodation business."
+  primary_users: [ADMIN, OPERATOR, GUEST]
+  outcomes:
+    - Prevent invalid/overlapping room bookings
+    - Keep booking financials consistent
+    - Support day-to-day front-desk operations (dashboard + housekeeping)
+    - Provide admin reporting/export
+
+glossary:
+  booking: "Reservation for one room/resource over a date range."
+  bookable_status: "Status counted for overlap checks (active, paid)."
+  balance: "charge - (received + commission + rentalTax)"
+  rental_tax: "room.rentalTaxPerNight * numOfNights"
+  housekeeping_status: "Operational room state: CLEAN, DIRTY, INSPECTED."
+
+entities:
+  - id: DOM-ENT-BOOKING
+    name: Booking
+    key: id (uuid)
+    fields:
+      required: [name, numOfGuests, agency, roomId, startDate, endDate, status]
+      optional: [customerTypeId, country, charge, commission, received, dueDate, identification, afm, email, tel, voucher, taxRefNumber, invoiceNumber, extraInfo, platformReservationId]
+      computed: [numOfNights, rentalTax, balance, rentalSubTotal]
+    states: [active, paid, cancelled]
+  - id: DOM-ENT-ROOM
+    name: Room
+    key: id
+    fields: [type, name, active, rentalTaxPerNight, notes, displayOrder, housekeepingStatus]
+  - id: DOM-ENT-USER
+    name: User
+    key: id
+    roles: [ADMIN, OPERATOR, GUEST]
+  - id: DOM-ENT-CUSTOMER-TYPE
+    name: CustomerType
+  - id: DOM-ENT-AGENCY
+    name: BookingAgency
+  - id: DOM-ENT-GUEST-COUNT
+    name: GuestCountOption
+
+rules:
+  - id: RUL-BOOKING-001
+    title: Required booking fields
+    statement: "Create/update requires name, guests, agency, room, start/end date, and valid status."
+    source: [frontend/src/bookingLogic.js, src/main/java/com/leonsoft/api/BookingRequest.java]
+
+  - id: RUL-BOOKING-002
+    title: Date range validity
+    statement: "End date must be after start date; nights are date-diff in days."
+    source: [src/main/java/com/leonsoft/api/BookingRequest.java, frontend/src/bookingLogic.js]
+
+  - id: RUL-BOOKING-003
+    title: Overlap prevention for bookable statuses
+    statement: "For rooms, when overlap prevention is enabled, active/paid bookings cannot overlap on the same room (end-exclusive range). Cancelled does not block."
+    source: [src/main/java/com/leonsoft/services/BookingsService.java, src/main/java/com/leonsoft/services/BookingOverlapChecker.java, src/main/java/com/leonsoft/services/BookingAvailabilityPolicy.java]
+
+  - id: RUL-BOOKING-004
+    title: Financial calculations are backend authoritative
+    statement: "nights, rentalTax, balance, and money normalization are recalculated on save; rentalTax = rentalTaxPerNight * nights; balance = charge - (received + commission + rentalTax)."
+    source: [src/main/java/com/leonsoft/services/BookingsService.java, src/main/java/com/leonsoft/services/BookingsUtils.java]
+
+  - id: RUL-BOOKING-005
+    title: Reference data must exist
+    statement: "Room must exist; inactive room/agency/customer type/guest-count option cannot be newly selected (existing unchanged value may remain)."
+    source: [src/main/java/com/leonsoft/services/BookingsService.java]
+
+  - id: RUL-BOOKING-006
+    title: Booking permissions
+    statement: "All authenticated roles can read bookings; only ADMIN/OPERATOR can create/update/delete; only ADMIN can export PDF reports."
+    source: [src/main/java/com/leonsoft/api/BookingsRestController.java, src/main/java/com/leonsoft/config/SecurityConfig.java]
+
+  - id: RUL-ROOM-001
+    title: Housekeeping states and permissions
+    statement: "Housekeeping status is CLEAN|DIRTY|INSPECTED per room. ADMIN/OPERATOR can update; GUEST read-only."
+    source: [src/main/java/com/leonsoft/api/RoomController.java, src/main/java/com/leonsoft/api/RoomHousekeepingRequest.java, frontend/src/components/DashboardPage.jsx]
+
+  - id: RUL-USER-001
+    title: Protected admin/operator accounts
+    statement: "Cannot delete/deactivate/remove-role for the last active ADMIN or last active OPERATOR; user cannot delete own account."
+    source: [src/main/java/com/leonsoft/api/UserRestController.java]
+
+workflows:
+  - id: WF-BOOKING-LIFECYCLE
+    entity: Booking
+    states: [active, paid, cancelled]
+    transitions:
+      - { from: active, to: paid, trigger: update_status, roles: [ADMIN, OPERATOR] }
+      - { from: active, to: cancelled, trigger: update_status, roles: [ADMIN, OPERATOR] }
+      - { from: paid, to: cancelled, trigger: update_status, roles: [ADMIN, OPERATOR] }
+      - { from: paid, to: active, trigger: update_status, roles: [ADMIN, OPERATOR] }
+      - { from: cancelled, to: active, trigger: update_status, roles: [ADMIN, OPERATOR] }
+    notes: "Status is editable; overlap rule applies only to active/paid."
+
+  - id: WF-ROOM-HOUSEKEEPING
+    entity: Room
+    states: [CLEAN, DIRTY, INSPECTED]
+    transitions:
+      - { from: '*', to: CLEAN, trigger: set_housekeeping, roles: [ADMIN, OPERATOR] }
+      - { from: '*', to: DIRTY, trigger: set_housekeeping, roles: [ADMIN, OPERATOR] }
+      - { from: '*', to: INSPECTED, trigger: set_housekeeping, roles: [ADMIN, OPERATOR] }
+
+scenarios:
+  - id: SCN-BOOKING-001
+    rule: RUL-BOOKING-003
+    name: overlapping active booking is rejected
+    given: { roomId: R1, existing: {start: 2026-06-10, end: 2026-06-12, status: active} }
+    when: { create: {start: 2026-06-11, end: 2026-06-13, status: active} }
+    then: { result: conflict }
+
+  - id: SCN-BOOKING-002
+    rule: RUL-BOOKING-003
+    name: cancelled booking does not block overlap
+    given: { roomId: R1, existing: {start: 2026-06-10, end: 2026-06-12, status: cancelled} }
+    when: { create: {start: 2026-06-11, end: 2026-06-13, status: active} }
+    then: { result: success }
+
+  - id: SCN-BOOKING-003
+    rule: RUL-BOOKING-004
+    name: balance and rental tax are recalculated
+    given: { charge: 100.00, received: 20.00, commission: 10.00, rentalTaxPerNight: 2.00, nights: 3 }
+    expect: { rentalTax: 6.00, balance: 64.00 }
+
+  - id: SCN-ROOM-001
+    rule: RUL-ROOM-001
+    name: guest cannot change housekeeping
+    given: { role: GUEST }
+    when: { action: update_housekeeping }
+    then: { result: forbidden }
+
+traceability:
+  tests:
+    - RUL-BOOKING-002: src/test/java/com/leonsoft/api/BookingRequestTest.java
+    - RUL-BOOKING-004: src/test/java/com/leonsoft/services/BookingsServiceTest.java
+    - RUL-BOOKING-003: src/test/java/com/leonsoft/api/BookingsApiIntegrationTest.java
+    - RUL-BOOKING-006: src/test/java/com/leonsoft/api/BookingsApiIntegrationTest.java
+    - RUL-ROOM-001: src/test/java/com/leonsoft/api/BookingsApiIntegrationTest.java

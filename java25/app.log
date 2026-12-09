@@ -1,0 +1,203 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.2)
+
+17:46:26.904 [main] INFO            com.leonsoft.Application - Starting Application v2.0.2 using Java 25.0.5.1 with PID 36946 (/home/leon/dev/leonbookinsKarpathos/java25/leonbookinsKarpathos-2.0.2.jar started by leon in /home/leon/dev/leonbookinsKarpathos/java25)
+17:46:26.907 [main] DEBUG           com.leonsoft.Application - Running with Spring Boot v4.1.2, Spring v7.0.10
+17:46:26.907 [main] INFO            com.leonsoft.Application - The following 1 profile is active: "dev"
+17:46:27.069 [background-preinit] INFO            o.h.validator.internal.util.Version - HV000001: Hibernate Validator 9.1.5.Final
+17:46:27.470 [main] INFO            o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+17:46:27.514 [main] INFO            o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 35 ms. Found 6 JPA repository interfaces.
+17:46:28.300 [main] INFO            o.s.boot.tomcat.TomcatWebServer - Tomcat initialized with port 8080 (http)
+17:46:28.313 [main] INFO            o.a.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-127.0.0.1-8080"]
+17:46:28.315 [main] INFO            o.a.catalina.core.StandardService - Starting service [Tomcat]
+17:46:28.316 [main] INFO            o.a.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/11.0.27]
+17:46:28.361 [main] INFO            o.s.b.w.c.s.WebApplicationContextInitializer - Root WebApplicationContext: initialization completed in 1413 ms
+17:46:28.460 [main] INFO            org.hibernate.orm.jpa - HHH008540: Processing PersistenceUnitInfo [name: default]
+17:46:28.520 [main] INFO            org.hibernate.orm.core - HHH000001: Hibernate ORM core version 7.4.13.Final
+17:46:28.961 [main] INFO            o.s.o.j.p.SpringPersistenceUnitInfo - No LoadTimeWeaver setup: ignoring JPA class transformer
+17:46:29.070 [main] INFO            o.hibernate.orm.connections.pooling - HHH10001005: Database info:
+	Database JDBC URL [jdbc:sqlite:bookings.db]
+	Database driver: SQLite JDBC
+	Database dialect: SQLiteDialect
+	Database version: 3.53.4
+	Default catalog/schema: undefined/undefined
+	Autocommit mode: undefined/unknown
+	Isolation level: SERIALIZABLE [default SERIALIZABLE]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+17:46:29.756 [main] INFO            org.hibernate.orm.core - HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+17:46:29.788 [main] INFO            o.s.o.j.LocalContainerEntityManagerFactoryBean - Initialized JPA EntityManagerFactory for persistence unit 'default'
+17:46:29.842 [main] INFO            o.s.d.j.r.q.QueryEnhancerFactories - Hibernate is in classpath; If applicable, HQL parser will be used.
+17:46:30.449 [main] INFO            o.s.b.web.servlet.RegistrationBean - Filter loginRateLimiterRegistration was not registered (disabled)
+17:46:30.906 [main] INFO            c.l.config.DatabaseSchemaFixer - Ensured index idx_rooms_type_name_nocase
+17:46:30.907 [main] INFO            c.l.config.DatabaseSchemaFixer - Ensured index idx_customer_types_name_nocase
+17:46:30.907 [main] INFO            c.l.config.DatabaseSchemaFixer - Ensured index idx_booking_agencies_name_nocase
+17:46:30.908 [main] INFO            c.l.config.DatabaseSchemaFixer - Ensured index idx_guest_count_options_value
+17:46:30.910 [main] INFO            c.l.config.DatabaseSchemaFixer - Database schema fixes applied (idempotent).
+17:46:31.058 [main] INFO            o.s.s.c.a.a.c.InitializeUserDetailsBeanManagerConfigurer$InitializeUserDetailsManagerConfigurer - Global AuthenticationManager configured with UserDetailsService bean with name userDetailsService
+17:46:31.183 [main] INFO            o.s.b.w.a.WelcomePageHandlerMapping - Adding welcome page: class path resource [public/index.html]
+17:46:31.504 [main] INFO            o.s.b.a.e.web.EndpointLinksResolver - Exposing 2 endpoints beneath base path '/actuator'
+17:46:31.540 [main] INFO            o.a.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-127.0.0.1-8080"]
+17:46:31.552 [main] INFO            o.s.boot.tomcat.TomcatWebServer - Tomcat started on port 8080 (http) with context path '/'
+17:46:31.558 [main] INFO            com.leonsoft.Application - Started Application in 4.949 seconds (process running for 5.396)
+17:46:53.009 [SpringApplicationShutdownHook] INFO            o.s.boot.tomcat.GracefulShutdown - Commencing graceful shutdown. Waiting for active requests to complete
+17:46:53.014 [tomcat-shutdown] INFO            o.s.boot.tomcat.GracefulShutdown - Graceful shutdown complete
+17:46:53.019 [SpringApplicationShutdownHook] INFO            o.s.o.j.LocalContainerEntityManagerFactoryBean - Closing JPA EntityManagerFactory for persistence unit 'default'
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.2)
+
+17:47:02.382 [main] INFO            com.leonsoft.Application - Starting Application v2.0.2 using Java 25.0.5.1 with PID 37431 (/home/leon/dev/leonbookinsKarpathos/java25/leonbookinsKarpathos-2.0.2.jar started by leon in /home/leon/dev/leonbookinsKarpathos/java25)
+17:47:02.384 [main] DEBUG           com.leonsoft.Application - Running with Spring Boot v4.1.2, Spring v7.0.10
+17:47:02.384 [main] INFO            com.leonsoft.Application - The following 1 profile is active: "dev"
+17:47:02.547 [background-preinit] INFO            o.h.validator.internal.util.Version - HV000001: Hibernate Validator 9.1.5.Final
+17:47:02.959 [main] INFO            o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+17:47:03.002 [main] INFO            o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 33 ms. Found 6 JPA repository interfaces.
+17:47:03.866 [main] INFO            o.s.boot.tomcat.TomcatWebServer - Tomcat initialized with port 8080 (http)
+17:47:03.938 [main] INFO            o.s.b.w.c.s.WebApplicationContextInitializer - Root WebApplicationContext: initialization completed in 1508 ms
+17:47:04.040 [main] INFO            org.hibernate.orm.jpa - HHH008540: Processing PersistenceUnitInfo [name: default]
+17:47:04.102 [main] INFO            org.hibernate.orm.core - HHH000001: Hibernate ORM core version 7.4.13.Final
+17:47:04.561 [main] INFO            o.s.o.j.p.SpringPersistenceUnitInfo - No LoadTimeWeaver setup: ignoring JPA class transformer
+17:47:04.672 [main] INFO            o.hibernate.orm.connections.pooling - HHH10001005: Database info:
+	Database JDBC URL [jdbc:sqlite:bookings.db]
+	Database driver: SQLite JDBC
+	Database dialect: SQLiteDialect
+	Database version: 3.53.4
+	Default catalog/schema: undefined/undefined
+	Autocommit mode: undefined/unknown
+	Isolation level: SERIALIZABLE [default SERIALIZABLE]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+17:47:05.373 [main] INFO            org.hibernate.orm.core - HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+17:47:05.405 [main] INFO            o.s.o.j.LocalContainerEntityManagerFactoryBean - Initialized JPA EntityManagerFactory for persistence unit 'default'
+17:47:05.458 [main] INFO            o.s.d.j.r.q.QueryEnhancerFactories - Hibernate is in classpath; If applicable, HQL parser will be used.
+17:47:06.109 [main] INFO            o.s.b.web.servlet.RegistrationBean - Filter loginRateLimiterRegistration was not registered (disabled)
+17:47:06.623 [main] INFO            c.l.config.DatabaseSchemaFixer - Ensured index idx_rooms_type_name_nocase
+17:47:06.624 [main] INFO            c.l.config.DatabaseSchemaFixer - Ensured index idx_customer_types_name_nocase
+17:47:06.624 [main] INFO            c.l.config.DatabaseSchemaFixer - Ensured index idx_booking_agencies_name_nocase
+17:47:06.625 [main] INFO            c.l.config.DatabaseSchemaFixer - Ensured index idx_guest_count_options_value
+17:47:06.627 [main] INFO            c.l.config.DatabaseSchemaFixer - Database schema fixes applied (idempotent).
+17:47:06.790 [main] INFO            o.s.s.c.a.a.c.InitializeUserDetailsBeanManagerConfigurer$InitializeUserDetailsManagerConfigurer - Global AuthenticationManager configured with UserDetailsService bean with name userDetailsService
+17:47:06.919 [main] INFO            o.s.b.w.a.WelcomePageHandlerMapping - Adding welcome page: class path resource [public/index.html]
+17:47:07.255 [main] INFO            o.s.b.a.e.web.EndpointLinksResolver - Exposing 2 endpoints beneath base path '/actuator'
+17:47:07.303 [main] INFO            o.s.boot.tomcat.TomcatWebServer - Tomcat started on port 8080 (http) with context path '/'
+17:47:07.311 [main] INFO            com.leonsoft.Application - Started Application in 5.229 seconds (process running for 5.682)
+17:47:07.314 [SpringApplicationShutdownHook] INFO            o.s.boot.tomcat.GracefulShutdown - Commencing graceful shutdown. Waiting for active requests to complete
+17:47:07.319 [tomcat-shutdown] INFO            o.s.boot.tomcat.GracefulShutdown - Graceful shutdown complete
+17:47:07.324 [SpringApplicationShutdownHook] INFO            o.s.o.j.LocalContainerEntityManagerFactoryBean - Closing JPA EntityManagerFactory for persistence unit 'default'
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.2)
+
+17:47:42.048 [main] INFO            com.leonsoft.Application - Starting Application v2.0.2 using Java 25.0.5.1 with PID 38731 (/home/leon/dev/leonbookinsKarpathos/java25/leonbookinsKarpathos-2.0.2.jar started by leon in /home/leon/dev/leonbookinsKarpathos/java25)
+17:47:42.051 [main] DEBUG           com.leonsoft.Application - Running with Spring Boot v4.1.2, Spring v7.0.10
+17:47:42.051 [main] INFO            com.leonsoft.Application - The following 1 profile is active: "dev"
+17:47:42.214 [background-preinit] INFO            o.h.validator.internal.util.Version - HV000001: Hibernate Validator 9.1.5.Final
+17:47:42.617 [main] INFO            o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+17:47:42.657 [main] INFO            o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 32 ms. Found 6 JPA repository interfaces.
+17:47:43.422 [main] INFO            o.s.boot.tomcat.TomcatWebServer - Tomcat initialized with port 8080 (http)
+17:47:43.434 [main] INFO            o.a.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-127.0.0.1-8080"]
+17:47:43.437 [main] INFO            o.a.catalina.core.StandardService - Starting service [Tomcat]
+17:47:43.437 [main] INFO            o.a.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/11.0.27]
+17:47:43.485 [main] INFO            o.s.b.w.c.s.WebApplicationContextInitializer - Root WebApplicationContext: initialization completed in 1393 ms
+17:47:43.588 [main] INFO            org.hibernate.orm.jpa - HHH008540: Processing PersistenceUnitInfo [name: default]
+17:47:43.652 [main] INFO            org.hibernate.orm.core - HHH000001: Hibernate ORM core version 7.4.13.Final
+17:47:44.109 [main] INFO            o.s.o.j.p.SpringPersistenceUnitInfo - No LoadTimeWeaver setup: ignoring JPA class transformer
+17:47:44.224 [main] INFO            o.hibernate.orm.connections.pooling - HHH10001005: Database info:
+	Database JDBC URL [jdbc:sqlite:bookings.db]
+	Database driver: SQLite JDBC
+	Database dialect: SQLiteDialect
+	Database version: 3.53.4
+	Default catalog/schema: undefined/undefined
+	Autocommit mode: undefined/unknown
+	Isolation level: SERIALIZABLE [default SERIALIZABLE]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+17:47:44.946 [main] INFO            org.hibernate.orm.core - HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+17:47:44.979 [main] INFO            o.s.o.j.LocalContainerEntityManagerFactoryBean - Initialized JPA EntityManagerFactory for persistence unit 'default'
+17:47:45.036 [main] INFO            o.s.d.j.r.q.QueryEnhancerFactories - Hibernate is in classpath; If applicable, HQL parser will be used.
+17:47:45.668 [main] INFO            o.s.b.web.servlet.RegistrationBean - Filter loginRateLimiterRegistration was not registered (disabled)
+17:47:46.105 [main] INFO            c.l.config.DatabaseSchemaFixer - Ensured index idx_rooms_type_name_nocase
+17:47:46.106 [main] INFO            c.l.config.DatabaseSchemaFixer - Ensured index idx_customer_types_name_nocase
+17:47:46.106 [main] INFO            c.l.config.DatabaseSchemaFixer - Ensured index idx_booking_agencies_name_nocase
+17:47:46.107 [main] INFO            c.l.config.DatabaseSchemaFixer - Ensured index idx_guest_count_options_value
+17:47:46.109 [main] INFO            c.l.config.DatabaseSchemaFixer - Database schema fixes applied (idempotent).
+17:47:46.236 [main] INFO            o.s.s.c.a.a.c.InitializeUserDetailsBeanManagerConfigurer$InitializeUserDetailsManagerConfigurer - Global AuthenticationManager configured with UserDetailsService bean with name userDetailsService
+17:47:46.367 [main] INFO            o.s.b.w.a.WelcomePageHandlerMapping - Adding welcome page: class path resource [public/index.html]
+17:47:46.749 [main] INFO            o.s.b.a.e.web.EndpointLinksResolver - Exposing 2 endpoints beneath base path '/actuator'
+17:47:46.786 [main] INFO            o.a.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-127.0.0.1-8080"]
+17:47:46.799 [main] INFO            o.s.boot.tomcat.TomcatWebServer - Tomcat started on port 8080 (http) with context path '/'
+17:47:46.806 [main] INFO            com.leonsoft.Application - Started Application in 5.046 seconds (process running for 5.491)
+17:47:47.716 [http-nio-127.0.0.1-8080-exec-1] INFO            o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+17:47:47.716 [http-nio-127.0.0.1-8080-exec-1] INFO            o.s.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+17:47:47.717 [http-nio-127.0.0.1-8080-exec-1] INFO            o.s.web.servlet.DispatcherServlet - Completed initialization in 1 ms
+17:47:47.771 [http-nio-127.0.0.1-8080-exec-2] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /login from 127.0.0.1
+17:47:47.796 [http-nio-127.0.0.1-8080-exec-2] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /login with status 200
+17:47:47.843 [http-nio-127.0.0.1-8080-exec-3] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/login-robot-greek-island.webp from 127.0.0.1
+17:47:47.849 [http-nio-127.0.0.1-8080-exec-5] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/Zoro%E2%80%99s%20Greek%20Island%20Postcard.webp from 127.0.0.1
+17:47:47.849 [http-nio-127.0.0.1-8080-exec-8] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/Ninja%20at%20Santorini%20Sunset.webp from 127.0.0.1
+17:47:47.849 [http-nio-127.0.0.1-8080-exec-6] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/Retro%20Greek%20Island%20Robot%20Postcard.webp from 127.0.0.1
+17:47:47.849 [http-nio-127.0.0.1-8080-exec-4] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/login-anonymous-greek-island.webp from 127.0.0.1
+17:47:47.849 [http-nio-127.0.0.1-8080-exec-7] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/Greek%20Island%20Pirate%20Adventure.webp from 127.0.0.1
+17:47:47.852 [http-nio-127.0.0.1-8080-exec-4] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/login-anonymous-greek-island.webp with status 200
+17:47:47.852 [http-nio-127.0.0.1-8080-exec-3] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/login-robot-greek-island.webp with status 200
+17:47:47.853 [http-nio-127.0.0.1-8080-exec-8] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/Ninja%20at%20Santorini%20Sunset.webp with status 200
+17:47:47.853 [http-nio-127.0.0.1-8080-exec-6] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/Retro%20Greek%20Island%20Robot%20Postcard.webp with status 200
+17:47:47.853 [http-nio-127.0.0.1-8080-exec-7] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/Greek%20Island%20Pirate%20Adventure.webp with status 200
+17:47:47.854 [http-nio-127.0.0.1-8080-exec-5] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/Zoro%E2%80%99s%20Greek%20Island%20Postcard.webp with status 200
+17:47:47.857 [http-nio-127.0.0.1-8080-exec-8] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/Retro%20Greek%20Island%20Karate%20Poster.webp from 127.0.0.1
+17:47:47.857 [http-nio-127.0.0.1-8080-exec-7] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/Red-Haired%20Warrior%20Over%20Greek%20Isles.webp from 127.0.0.1
+17:47:47.857 [http-nio-127.0.0.1-8080-exec-3] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/Retro%20Commando%20Overlooking%20a%20Greek%20Island.webp from 127.0.0.1
+17:47:47.857 [http-nio-127.0.0.1-8080-exec-6] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/Ares_%20Spartan%20Fury%20at%20Sunset.webp from 127.0.0.1
+17:47:47.857 [http-nio-127.0.0.1-8080-exec-4] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/Retro%20Action%20Hero%20Overlooking%20a%20Greek%20Island.webp from 127.0.0.1
+17:47:47.857 [http-nio-127.0.0.1-8080-exec-5] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/Greek%20Island%20Arcane%20Mage.webp from 127.0.0.1
+17:47:47.864 [http-nio-127.0.0.1-8080-exec-6] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/Ares_%20Spartan%20Fury%20at%20Sunset.webp with status 200
+17:47:47.864 [http-nio-127.0.0.1-8080-exec-3] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/Retro%20Commando%20Overlooking%20a%20Greek%20Island.webp with status 200
+17:47:47.864 [http-nio-127.0.0.1-8080-exec-7] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/Red-Haired%20Warrior%20Over%20Greek%20Isles.webp with status 200
+17:47:47.864 [http-nio-127.0.0.1-8080-exec-8] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/Retro%20Greek%20Island%20Karate%20Poster.webp with status 200
+17:47:47.865 [http-nio-127.0.0.1-8080-exec-4] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/Retro%20Action%20Hero%20Overlooking%20a%20Greek%20Island.webp with status 200
+17:47:47.867 [http-nio-127.0.0.1-8080-exec-5] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/Greek%20Island%20Arcane%20Mage.webp with status 200
+17:47:47.870 [http-nio-127.0.0.1-8080-exec-10] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/Aphrodite%20by%20the%20Golden%20Sea.webp from 127.0.0.1
+17:47:47.870 [http-nio-127.0.0.1-8080-exec-9] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/Zeus%20Above%20the%20Stormy%20Aegean.webp from 127.0.0.1
+17:47:47.870 [http-nio-127.0.0.1-8080-exec-8] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/Dwarven%20Council%20in%20Karpathos.webp from 127.0.0.1
+17:47:47.870 [http-nio-127.0.0.1-8080-exec-1] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/Regal%20Hera%20with%20Peacock%20and%20Sunset.webp from 127.0.0.1
+17:47:47.870 [http-nio-127.0.0.1-8080-exec-5] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/Halo%20Heroes%20Over%20Karpathos.webp from 127.0.0.1
+17:47:47.870 [http-nio-127.0.0.1-8080-exec-2] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/Dark%20Mage%20Beneath%20the%20Blood%20Moon.webp from 127.0.0.1
+17:47:47.877 [http-nio-127.0.0.1-8080-exec-8] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/Dwarven%20Council%20in%20Karpathos.webp with status 200
+17:47:47.877 [http-nio-127.0.0.1-8080-exec-10] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/Aphrodite%20by%20the%20Golden%20Sea.webp with status 200
+17:47:47.877 [http-nio-127.0.0.1-8080-exec-9] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/Zeus%20Above%20the%20Stormy%20Aegean.webp with status 200
+17:47:47.877 [http-nio-127.0.0.1-8080-exec-1] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/Regal%20Hera%20with%20Peacock%20and%20Sunset.webp with status 200
+17:47:47.877 [http-nio-127.0.0.1-8080-exec-5] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/Halo%20Heroes%20Over%20Karpathos.webp with status 200
+17:47:47.878 [http-nio-127.0.0.1-8080-exec-2] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/Dark%20Mage%20Beneath%20the%20Blood%20Moon.webp with status 200
+17:47:47.881 [http-nio-127.0.0.1-8080-exec-8] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/StarCraft%20Battle%20Over%20Karpathos.webp from 127.0.0.1
+17:47:47.881 [http-nio-127.0.0.1-8080-exec-10] INFO            c.leonsoft.config.LoggingInterceptor - Received request: GET /images/Counter-Strike%202_%20Karpathos%20Showdown.webp from 127.0.0.1
+17:47:47.884 [http-nio-127.0.0.1-8080-exec-10] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/Counter-Strike%202_%20Karpathos%20Showdown.webp with status 200
+17:47:47.884 [http-nio-127.0.0.1-8080-exec-8] INFO            c.leonsoft.config.LoggingInterceptor - Sent response: GET /images/StarCraft%20Battle%20Over%20Karpathos.webp with status 200
+17:47:50.346 [SpringApplicationShutdownHook] INFO            o.s.boot.tomcat.GracefulShutdown - Commencing graceful shutdown. Waiting for active requests to complete
+17:47:50.351 [tomcat-shutdown] INFO            o.s.boot.tomcat.GracefulShutdown - Graceful shutdown complete
+17:47:50.357 [SpringApplicationShutdownHook] INFO            o.s.o.j.LocalContainerEntityManagerFactoryBean - Closing JPA EntityManagerFactory for persistence unit 'default'

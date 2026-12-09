@@ -1,0 +1,158 @@
+{
+  "type": "VerticalLayout",
+  "elements": [
+    {
+      "type": "Control",
+      "scope": "#/properties/id",
+      "label": "id",
+      "options": {
+        "readonly": true
+      }
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/roomId",
+      "label": "roomId"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/name",
+      "label": "name"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/numOfGuests",
+      "label": "numOfGuests"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/agency",
+      "label": "agency"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/customerTypeId",
+      "label": "customerTypeId"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/country",
+      "label": "country"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/startDate",
+      "label": "startDate"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/endDate",
+      "label": "endDate"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/numOfNights",
+      "label": "numOfNights",
+      "options": {
+        "readonly": true
+      }
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/status",
+      "label": "status"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/charge",
+      "label": "charge"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/received",
+      "label": "received"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/commission",
+      "label": "commission"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/rentalTax",
+      "label": "rentalTax",
+      "options": {
+        "readonly": true
+      }
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/balance",
+      "label": "balance",
+      "options": {
+        "readonly": true
+      }
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/rentalSubTotal",
+      "label": "rentalSubTotal",
+      "options": {
+        "readonly": true
+      }
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/dueDate",
+      "label": "dueDate"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/identification",
+      "label": "identification"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/afm",
+      "label": "afm"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/email",
+      "label": "email"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/tel",
+      "label": "tel"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/voucher",
+      "label": "voucher"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/taxRefNumber",
+      "label": "taxRefNumber"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/invoiceNumber",
+      "label": "invoiceNumber"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/platformReservationId",
+      "label": "platformReservationId"
+    },
+    {
+      "type": "Control",
+      "scope": "#/properties/extraInfo",
+      "label": "extraInfo",
+      "options": {
+        "multi": true
+      }
+    }
+  ]
+}

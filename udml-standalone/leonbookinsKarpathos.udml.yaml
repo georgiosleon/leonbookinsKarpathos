@@ -1,0 +1,663 @@
+# Project-specific UDML instance (extracted/modeled from current codebase)
+# Language spec: ./UDML-v0.1.md
+# Status: isolated spec artifact (no runtime impact)
+
+udml: "0.1"
+system:
+  id: leon-bookings
+  name: Leon Bookings / Karpathos
+  domain: accommodation-booking
+  version: "2.0.2"
+  repo: leonbookinsKarpathos
+  runtime:
+    backend: Spring Boot 4.1.2 (Java 25)
+    frontend: React 19 + Vite
+    db: SQLite (SQL-first)
+
+standards:
+  data_schema: JSON-Schema/draft-2020-12
+  form_ui: JSON-Forms-compatible
+  api:
+    rest: OpenAPI-3.x
+    soap: WSDL-1.1/SOAP-1.2
+  db: SQL
+  behavior: UML-state-machine
+  structure: UML-class-diagram
+  integration: event-messaging
+
+glossary:
+  bookable_status: "Booking status counted for overlap checks: active, paid."
+  balance: "charge - (received + commission + rentalTax)"
+  rental_tax: "rentalTaxPerNight * numOfNights"
+  housekeeping_status: "Room operational state: CLEAN, DIRTY, INSPECTED."
+
+entities:
+  Booking:
+    id: DOM-ENT-BOOKING
+    table: bookings
+    description: Room reservation for a date range.
+    states: [active, paid, cancelled]
+    fields:
+      id: { type: string, format: uuid, key: true, ui: ReadOnlyField, api: readOnly }
+      userId: { type: EntityRef(User), required: false, ui: Hidden, api: server-set }
+      roomId: { type: EntityRef(Room), required: true, ui: SelectLOV, lookup: "API:/api/v1/rooms -> id:name" , rules: [RUL-BOOKING-005] }
+      name: { type: string, required: true, maxLength: 120, ui: TextField }
+      numOfGuests: { type: integer, required: true, minimum: 1, ui: SelectLOV, lookup: "API:/api/v1/guest-count-options -> value:label" }
+      agency: { type: string, required: true, maxLength: 80, ui: SelectLOV, lookup: "API:/api/v1/booking-agencies -> id:name" }
+      customerTypeId: { type: EntityRef(CustomerType), required: false, ui: SelectLOV, lookup: "API:/api/v1/customer-types -> id:name" }
+      country: { type: string, required: false, maxLength: 80, ui: SelectLOV, lookup: static:countries.json }
+      startDate: { type: date, required: true, ui: DateField, format_ui: ISO, format_api: dd/MM/yyyy }
+      endDate: { type: date, required: true, ui: DateField, format_ui: ISO, format_api: dd/MM/yyyy }
+      numOfNights: { type: integer, computed: true, ui: ReadOnlyField, rule: RUL-BOOKING-004 }
+      status: { type: enum, values: [active, paid, cancelled], required: true, default: active, ui: SelectLOV }
+      charge: { type: money, currency: EUR, scale: 2, required: false, ui: NumberField }
+      received: { type: money, currency: EUR, scale: 2, required: false, ui: NumberField }
+      commission: { type: money, currency: EUR, scale: 2, required: false, ui: NumberField }
+      rentalTax: { type: money, currency: EUR, scale: 2, computed: true, ui: ReadOnlyField, rule: RUL-BOOKING-004 }
+      balance: { type: money, currency: EUR, scale: 2, computed: true, ui: ReadOnlyField, rule: RUL-BOOKING-004 }
+      rentalSubTotal: { type: money, currency: EUR, scale: 2, computed: true, ui: ReadOnlyField }
+      dueDate: { type: date, required: false, ui: DateField, format_api: dd/MM/yyyy }
+      identification: { type: string, required: false, maxLength: 120, ui: TextField }
+      afm: { type: string, required: false, maxLength: 40, ui: TextField }
+      email: { type: string, format: email, required: false, maxLength: 254, ui: TextField }
+      tel: { type: string, required: false, maxLength: 40, ui: TextField }
+      voucher: { type: string, required: false, maxLength: 120, ui: TextField }
+      taxRefNumber: { type: string, required: false, maxLength: 120, ui: TextField }
+      invoiceNumber: { type: string, required: false, maxLength: 120, ui: TextField }
+      platformReservationId: { type: string, required: false, maxLength: 120, ui: TextField }
+      extraInfo: { type: string, required: false, maxLength: 2000, ui: TextArea }
+      requestDateTime: { type: datetime, computed: true, api: readOnly }
+    rules: [RUL-BOOKING-001, RUL-BOOKING-002, RUL-BOOKING-003, RUL-BOOKING-004, RUL-BOOKING-005, RUL-BOOKING-006]
+
+  Room:
+    id: DOM-ENT-ROOM
+    table: rooms
+    description: Bookable room/resource.
+    fields:
+      id: { type: string, key: true, ui: ReadOnlyField }
+      type: { type: string, default: rooms, ui: Hidden }
+      name: { type: string, required: true, ui: TextField }
+      active: { type: boolean, default: true, ui: Checkbox }
+      rentalTaxPerNight: { type: money, currency: EUR, scale: 2, default: 0.00, ui: NumberField }
+      notes: { type: string, required: false, ui: TextArea }
+      displayOrder: { type: integer, required: false, minimum: 1, ui: NumberField }
+      housekeepingStatus: { type: enum, values: [CLEAN, DIRTY, INSPECTED], default: CLEAN, ui: SelectLOV }
+    rules: [RUL-ROOM-001, RUL-ROOM-002]
+
+  User:
+    id: DOM-ENT-USER
+    table: users
+    description: Application user account.
+    fields:
+      id: { type: integer, key: true, ui: ReadOnlyField }
+      username: { type: string, required: true, unique: true, ui: TextField }
+      email: { type: string, format: email, required: true, ui: TextField }
+      password: { type: string, format: password, required_on_create: true, writeOnly: true, ui: TextField }
+      role: { type: enum, values: [ADMIN, OPERATOR, GUEST], required: true, default: OPERATOR, ui: SelectLOV }
+      active: { type: boolean, default: true, ui: Checkbox }
+      createdAt: { type: datetime, computed: true, ui: ReadOnlyField }
+    rules: [RUL-USER-001, RUL-USER-002]
+
+  CustomerType:
+    id: DOM-ENT-CUSTOMER-TYPE
+    table: customer_types
+    fields:
+      id: { type: string, key: true, ui: ReadOnlyField }
+      name: { type: string, required: true, ui: TextField }
+      active: { type: boolean, default: true, ui: Checkbox }
+      displayOrder: { type: integer, required: false, minimum: 1, ui: NumberField }
+
+  BookingAgency:
+    id: DOM-ENT-AGENCY
+    table: booking_agencies
+    fields:
+      id: { type: string, key: true, ui: ReadOnlyField }
+      name: { type: string, required: true, maxLength: 80, ui: TextField }
+      active: { type: boolean, default: true, ui: Checkbox }
+      displayOrder: { type: integer, required: false, minimum: 1, ui: NumberField }
+
+  GuestCountOption:
+    id: DOM-ENT-GUEST-COUNT
+    table: guest_count_options
+    fields:
+      id: { type: string, key: true, ui: ReadOnlyField }
+      value: { type: integer, required: true, minimum: 1, ui: NumberField }
+      label: { type: string, required: true, ui: TextField }
+      active: { type: boolean, default: true, ui: Checkbox }
+      displayOrder: { type: integer, required: false, minimum: 1, ui: NumberField }
+
+rules:
+  - id: RUL-BOOKING-001
+    type: validation
+    entity: Booking
+    text: "Required: name, numOfGuests, agency, roomId, startDate, endDate, valid status."
+    source: [frontend/src/bookingLogic.js, src/main/java/com/leonsoft/api/BookingRequest.java]
+
+  - id: RUL-BOOKING-002
+    type: validation
+    entity: Booking
+    text: "endDate must be after startDate; nights = day difference."
+    source: [frontend/src/bookingLogic.js, src/main/java/com/leonsoft/api/BookingRequest.java]
+
+  - id: RUL-BOOKING-003
+    type: invariant
+    entity: Booking
+    text: "For same room, active/paid bookings must not overlap when overlap prevention is enabled. Cancelled does not block."
+    source: [src/main/java/com/leonsoft/services/BookingsService.java, src/main/java/com/leonsoft/services/BookingOverlapChecker.java, src/main/java/com/leonsoft/services/BookingAvailabilityPolicy.java]
+
+  - id: RUL-BOOKING-004
+    type: calculation
+    entity: Booking
+    text: "Backend recalculates nights, rentalTax=rentalTaxPerNight*nights, balance=charge-(received+commission+rentalTax), money normalized."
+    source: [src/main/java/com/leonsoft/services/BookingsService.java, src/main/java/com/leonsoft/services/BookingsUtils.java]
+
+  - id: RUL-BOOKING-005
+    type: reference-validation
+    entity: Booking
+    text: "Room must exist. Inactive room/agency/customerType/guestCount cannot be newly selected; existing unchanged inactive value may remain."
+    source: [src/main/java/com/leonsoft/services/BookingsService.java]
+
+  - id: RUL-BOOKING-006
+    type: authorization
+    entity: Booking
+    text: "Read bookings: ADMIN/OPERATOR/GUEST. Create/update/delete: ADMIN/OPERATOR. Export PDF: ADMIN."
+    source: [src/main/java/com/leonsoft/config/SecurityConfig.java, src/main/java/com/leonsoft/api/BookingsRestController.java]
+
+  - id: RUL-ROOM-001
+    type: authorization-workflow
+    entity: Room
+    text: "Housekeeping status CLEAN/DIRTY/INSPECTED. Update allowed for ADMIN/OPERATOR; GUEST read-only."
+    source: [src/main/java/com/leonsoft/config/SecurityConfig.java, src/main/java/com/leonsoft/api/RoomHousekeepingRequest.java, frontend/src/components/DashboardPage.jsx]
+
+  - id: RUL-ROOM-002
+    type: invariant
+    entity: Room
+    text: "Room cannot be deleted if used by bookings (deactivate instead). Name/display order constraints enforced by service."
+    source: [src/main/java/com/leonsoft/services/RoomService.java]
+
+  - id: RUL-USER-001
+    type: invariant
+    entity: User
+    text: "Cannot delete own account. Cannot remove/deactivate last active ADMIN or last active OPERATOR."
+    source: [src/main/java/com/leonsoft/api/UserRestController.java]
+
+  - id: RUL-USER-002
+    type: authorization
+    entity: User
+    text: "User admin endpoints require ADMIN. /users/me requires authenticated user."
+    source: [src/main/java/com/leonsoft/config/SecurityConfig.java]
+
+ui:
+  screens:
+    - id: UI-SCR-LOGIN
+      name: Login
+      route: /login
+      roles: { view: [ANONYMOUS] }
+      components:
+        - { id: UI-CMP-LOGIN-FORM, type: Form, fields: [username, password], actions: [login] }
+
+    - id: UI-SCR-BOOKINGS
+      name: Bookings
+      route: "/?type=rooms"
+      roles: { view: [ADMIN, OPERATOR, GUEST], edit: [ADMIN, OPERATOR] }
+      components:
+        - id: UI-CMP-BOOKING-FORM
+          type: Form
+          entity: Booking
+          components:
+            - { field: startDate, type: DateField }
+            - { field: endDate, type: DateField }
+            - { field: numOfNights, type: ReadOnlyField }
+            - { field: roomId, type: SelectLOV }
+            - { field: status, type: SelectLOV }
+            - { field: numOfGuests, type: SelectLOV }
+            - { field: name, type: TextField }
+            - { field: agency, type: SelectLOV }
+            - { field: customerTypeId, type: SelectLOV }
+            - { field: country, type: SelectLOV }
+            - { field: charge, type: NumberField, datatype: MoneyEUR }
+            - { field: received, type: NumberField, datatype: MoneyEUR }
+            - { field: commission, type: NumberField, datatype: MoneyEUR }
+            - { field: rentalTax, type: ReadOnlyField, datatype: MoneyEUR }
+            - { field: balance, type: ReadOnlyField, datatype: MoneyEUR }
+            - { field: dueDate, type: DateField }
+            - { field: email, type: TextField, datatype: Email }
+            - { field: tel, type: TextField }
+            - { field: extraInfo, type: TextArea }
+          actions:
+            - { id: ACT-BOOKING-SAVE, label: Save, api: API-BOOKING-002, roles: [ADMIN,OPERATOR] }
+            - { id: ACT-BOOKING-UPDATE, label: Update, api: API-BOOKING-003, roles: [ADMIN,OPERATOR] }
+            - { id: ACT-BOOKING-DELETE, label: Delete, api: API-BOOKING-004, roles: [ADMIN,OPERATOR], confirm: true }
+            - { id: ACT-BOOKING-RESET, label: New/reset, api: null }
+
+        - id: UI-CMP-BOOKING-TIMELINE
+          type: Timeline
+          entity: Booking
+          groupBy: roomId
+          start: startDate
+          end: endDate
+          label: "nights guest name"
+          data_source: API-BOOKING-001
+          actions:
+            - { id: ACT-TL-SELECT, label: Select booking, effect: load_form }
+            - { id: ACT-TL-SEARCH, label: Search name/phone/email, effect: filter+move_to_date }
+            - { id: ACT-TL-NAV, label: Today/prev/next/goto, effect: move_timeline }
+
+        - id: UI-CMP-BOOKING-CONFIRM
+          type: ConfirmDialog
+          used_for: [ACT-BOOKING-DELETE]
+
+    - id: UI-SCR-DASHBOARD
+      name: Dashboard
+      route: "/?page=dashboard&type=rooms"
+      roles: { view: [ADMIN, OPERATOR, GUEST], edit: [ADMIN, OPERATOR] }
+      components:
+        - id: UI-CMP-DASH-STATS
+          type: SummaryCards
+          data_source: [API-BOOKING-001, API-ROOM-001]
+          items: [arrivals_today, departures_today, stayovers, needs_attention]
+        - id: UI-CMP-HOUSEKEEPING-TABLE
+          type: CrudTable
+          entity: Room
+          data_source: [API-ROOM-001, API-BOOKING-001]
+          columns: [room, housekeepingStatus, departuresToday, arrivalsToday, stayovers, notes]
+          row_actions:
+            - id: ACT-ROOM-HOUSEKEEPING
+              type: StatusSelect
+              enum: [CLEAN, DIRTY, INSPECTED]
+              api: API-ROOM-005
+              roles: [ADMIN, OPERATOR]
+            - id: ACT-ROOM-MARK-DIRTY
+              type: Button
+              label: Mark departed rooms dirty
+              api: API-ROOM-005
+              roles: [ADMIN, OPERATOR]
+        - id: UI-CMP-DASH-BOOKING-TABLES
+          type: CrudTable
+          entity: Booking
+          row_actions:
+            - { id: ACT-OPEN-BOOKING, type: LinkButton, label: Open, target: UI-SCR-BOOKINGS, params: [bookingId] }
+
+    - id: UI-SCR-REPORTS
+      name: Reports
+      route: "/?page=reports&type=rooms"
+      roles: { view: [ADMIN] }
+      components:
+        - id: UI-CMP-REPORT-FILTERS
+          type: FilterBar
+          fields:
+            - { name: fromDate, type: DateField }
+            - { name: toDate, type: DateField }
+            - { name: agency, type: SelectLOV, source: API-AGENCY-001 }
+            - { name: customerTypeId, type: SelectLOV, source: API-CUST-001 }
+            - { name: paymentStatus, type: SelectLOV, values: [paid, unpaid, partial] }
+            - { name: name, type: TextField }
+          actions:
+            - { id: ACT-REPORT-CLEAR, type: Button, label: Clear filters }
+            - { id: ACT-REPORT-EXPORT, type: LinkButton, label: Export PDF, api: API-BOOKING-005 }
+        - id: UI-CMP-REPORT-TABLE
+          type: CrudTable
+          entity: Booking
+          readOnly: true
+
+    - id: UI-SCR-OPTIONS
+      name: Booking Options
+      route: "/?page=booking-options"
+      roles: { view: [ADMIN], edit: [ADMIN] }
+      components:
+        - id: UI-CMP-AGENCY-CRUD
+          type: CrudTable+Form
+          entity: BookingAgency
+          api: [API-AGENCY-001, API-AGENCY-002, API-AGENCY-003, API-AGENCY-004]
+        - id: UI-CMP-GUESTCOUNT-CRUD
+          type: CrudTable+Form
+          entity: GuestCountOption
+          api: [API-GUESTCOUNT-001, API-GUESTCOUNT-002, API-GUESTCOUNT-003, API-GUESTCOUNT-004]
+        - id: UI-CMP-ROOM-CRUD
+          type: CrudTable+Form
+          entity: Room
+          api: [API-ROOM-001, API-ROOM-002, API-ROOM-003, API-ROOM-004]
+        - id: UI-CMP-CUSTOMER-TYPE-CRUD
+          type: CrudTable+Form
+          entity: CustomerType
+          api: [API-CUST-001, API-CUST-002, API-CUST-003, API-CUST-004]
+
+    - id: UI-SCR-USERS
+      name: Users
+      route: "/?page=users"
+      roles: { view: [ADMIN], edit: [ADMIN] }
+      components:
+        - id: UI-CMP-USER-FORM
+          type: Form
+          entity: User
+          fields:
+            - { field: username, type: TextField }
+            - { field: email, type: TextField, datatype: Email }
+            - { field: active, type: Checkbox }
+            - { field: password, type: TextField, datatype: Password }
+            - { field: role, type: SelectLOV }
+          actions:
+            - { id: ACT-USER-CREATE, api: API-USER-003 }
+            - { id: ACT-USER-UPDATE, api: API-USER-005 }
+            - { id: ACT-USER-DELETE, api: API-USER-006, confirm: true }
+        - id: UI-CMP-USER-TABLE
+          type: CrudTable
+          entity: User
+          data_source: API-USER-001
+
+apis:
+  rest:
+    conventions:
+      format: json
+      auth: spring-session-form-login
+      csrf: cookie+header (XSRF-TOKEN)
+      errors: json-status-message
+    resources:
+      - entity: Booking
+        basePath: /api/v1/booking
+        operations:
+          - { id: API-BOOKING-001, op: list, method: GET, path: /getAll, roles: [ADMIN, OPERATOR, GUEST], response: "Booking[]" }
+          - { id: API-BOOKING-002, op: create, method: POST, path: /save, roles: [ADMIN, OPERATOR], request: BookingRequest, response: BookingResponse }
+          - { id: API-BOOKING-003, op: update, method: PUT, path: /update, roles: [ADMIN, OPERATOR], request: BookingRequest, response: BookingResponse }
+          - { id: API-BOOKING-004, op: delete, method: POST, path: /delete, roles: [ADMIN, OPERATOR], request: "{id}", response: boolean }
+          - { id: API-BOOKING-005, op: export_pdf, method: GET, path: /export/pdf, roles: [ADMIN], request_query: [fromDate,toDate,type,agency,customerTypeId,name,paymentStatus,lang], response: application/pdf }
+
+      - entity: Room
+        basePath: /api/v1/rooms
+        operations:
+          - { id: API-ROOM-001, op: list, method: GET, path: "", roles: [ADMIN, OPERATOR, GUEST] }
+          - { id: API-ROOM-002, op: create, method: POST, path: "", roles: [ADMIN] }
+          - { id: API-ROOM-003, op: update, method: PUT, path: "/{id}", roles: [ADMIN] }
+          - { id: API-ROOM-004, op: delete, method: DELETE, path: "/{id}", roles: [ADMIN] }
+          - { id: API-ROOM-005, op: command, name: updateHousekeeping, method: PUT, path: "/{id}/housekeeping", roles: [ADMIN, OPERATOR], request: "{housekeepingStatus}" }
+
+      - entity: CustomerType
+        basePath: /api/v1/customer-types
+        operations:
+          - { id: API-CUST-001, op: list, method: GET, path: "", roles: [ADMIN, OPERATOR, GUEST] }
+          - { id: API-CUST-002, op: create, method: POST, path: "", roles: [ADMIN] }
+          - { id: API-CUST-003, op: update, method: PUT, path: "/{id}", roles: [ADMIN] }
+          - { id: API-CUST-004, op: delete, method: DELETE, path: "/{id}", roles: [ADMIN] }
+
+      - entity: BookingAgency
+        basePath: /api/v1/booking-agencies
+        operations:
+          - { id: API-AGENCY-001, op: list, method: GET, path: "", roles: [ADMIN, OPERATOR, GUEST] }
+          - { id: API-AGENCY-002, op: create, method: POST, path: "", roles: [ADMIN] }
+          - { id: API-AGENCY-003, op: update, method: PUT, path: "/{id}", roles: [ADMIN] }
+          - { id: API-AGENCY-004, op: delete, method: DELETE, path: "/{id}", roles: [ADMIN] }
+
+      - entity: GuestCountOption
+        basePath: /api/v1/guest-count-options
+        operations:
+          - { id: API-GUESTCOUNT-001, op: list, method: GET, path: "", roles: [ADMIN, OPERATOR, GUEST] }
+          - { id: API-GUESTCOUNT-002, op: create, method: POST, path: "", roles: [ADMIN] }
+          - { id: API-GUESTCOUNT-003, op: update, method: PUT, path: "/{id}", roles: [ADMIN] }
+          - { id: API-GUESTCOUNT-004, op: delete, method: DELETE, path: "/{id}", roles: [ADMIN] }
+
+      - entity: User
+        basePath: /api/v1/users
+        operations:
+          - { id: API-USER-001, op: list, method: GET, path: "", roles: [ADMIN] }
+          - { id: API-USER-002, op: me, method: GET, path: "/me", roles: [ADMIN, OPERATOR, GUEST] }
+          - { id: API-USER-003, op: create, method: POST, path: "", roles: [ADMIN] }
+          - { id: API-USER-004, op: get, method: GET, path: "/{id}", roles: [ADMIN] }
+          - { id: API-USER-005, op: update, method: PUT, path: "/{id}", roles: [ADMIN] }
+          - { id: API-USER-006, op: delete, method: DELETE, path: "/{id}", roles: [ADMIN] }
+
+      - entity: Support
+        basePath: /api/v1
+        operations:
+          - { id: API-SUP-001, op: read, method: GET, path: /app-info, roles: [ADMIN, OPERATOR, GUEST] }
+          - { id: API-SUP-002, op: read, method: GET, path: /diagnostics, roles: [ADMIN] }
+          - { id: API-SUP-003, op: read, method: GET, path: /support-bundle, roles: [ADMIN] }
+          - { id: API-SET-001, op: read, method: GET, path: /settings/availability, roles: [ADMIN, OPERATOR, GUEST] }
+
+  soap:
+    # Variant mapping (same canonical ops). Not implemented in current app runtime; provided as UDML binding.
+    enabled_as_spec: true
+    implemented_in_runtime: false
+    services:
+      - entity: Booking
+        service: BookingService
+        portType: BookingPort
+        operations:
+          - { id: API-BOOKING-001S, op: list, soapAction: "urn:booking:list", rest_equivalent: API-BOOKING-001 }
+          - { id: API-BOOKING-002S, op: create, soapAction: "urn:booking:create", rest_equivalent: API-BOOKING-002, faults: [ValidationFault, ConflictFault, AuthFault] }
+          - { id: API-BOOKING-003S, op: update, soapAction: "urn:booking:update", rest_equivalent: API-BOOKING-003, faults: [ValidationFault, ConflictFault, NotFoundFault, AuthFault] }
+          - { id: API-BOOKING-004S, op: delete, soapAction: "urn:booking:delete", rest_equivalent: API-BOOKING-004, faults: [NotFoundFault, AuthFault] }
+      - entity: Room
+        service: RoomService
+        portType: RoomPort
+        operations:
+          - { id: API-ROOM-001S, op: list, soapAction: "urn:room:list", rest_equivalent: API-ROOM-001 }
+          - { id: API-ROOM-005S, op: command, name: updateHousekeeping, soapAction: "urn:room:updateHousekeeping", rest_equivalent: API-ROOM-005 }
+      - entity: User
+        service: UserService
+        portType: UserPort
+        operations:
+          - { id: API-USER-001S, op: list, soapAction: "urn:user:list", rest_equivalent: API-USER-001 }
+          - { id: API-USER-003S, op: create, soapAction: "urn:user:create", rest_equivalent: API-USER-003 }
+
+db:
+  engine: sql
+  dialect: sqlite
+  tables:
+    - name: bookings
+      entity: Booking
+      primaryKey: [id]
+      columns:
+        - { name: id, type: TEXT, nullable: false, map: id }
+        - { name: user_id, type: INTEGER, nullable: true, map: userId, fk: users.id }
+        - { name: room_id, type: TEXT, nullable: false, map: roomId, fk: rooms.id }
+        - { name: start_date, type: TEXT, nullable: true, map: startDate }
+        - { name: end_date, type: TEXT, nullable: true, map: endDate }
+        - { name: num_of_nights, type: INTEGER, nullable: true, map: numOfNights }
+        - { name: charge, type: INTEGER, nullable: true, map: charge, note: money cents }
+        - { name: received, type: INTEGER, nullable: true, map: received, note: money cents }
+        - { name: commission, type: INTEGER, nullable: true, map: commission, note: money cents }
+        - { name: rental_tax, type: INTEGER, nullable: true, map: rentalTax, note: money cents }
+        - { name: balance, type: INTEGER, nullable: true, map: balance, note: money cents }
+        - { name: due_date, type: TEXT, nullable: true, map: dueDate }
+        - { name: status, type: TEXT, nullable: false, map: status }
+        - { name: customer_type_id, type: TEXT, nullable: true, map: customerTypeId, fk: customer_types.id }
+        - { name: agency, type: TEXT, nullable: true, map: agency }
+        - { name: num_of_guests, type: INTEGER, nullable: true, map: numOfGuests }
+        - { name: request_DateTime, type: TEXT, nullable: true, map: requestDateTime }
+    - name: rooms
+      entity: Room
+      primaryKey: [id]
+      columns:
+        - { name: id, type: TEXT, nullable: false, map: id }
+        - { name: resource_type, type: TEXT, nullable: false, map: type }
+        - { name: name, type: TEXT, nullable: false, map: name }
+        - { name: active, type: BOOLEAN, nullable: false, map: active }
+        - { name: rental_tax_per_night, type: INTEGER, nullable: true, map: rentalTaxPerNight, note: money cents }
+        - { name: display_order, type: INTEGER, nullable: true, map: displayOrder }
+        - { name: housekeeping_status, type: TEXT, nullable: true, map: housekeepingStatus }
+    - name: users
+      entity: User
+      primaryKey: [id]
+      columns:
+        - { name: id, type: INTEGER, nullable: false, map: id }
+        - { name: username, type: TEXT, nullable: false, unique: true, map: username }
+        - { name: password_hash, type: TEXT, nullable: false, map: passwordHash }
+        - { name: email, type: TEXT, nullable: true, map: email }
+        - { name: role, type: TEXT, nullable: false, map: role }
+        - { name: is_active, type: BOOLEAN, nullable: false, map: active }
+        - { name: created_at, type: TEXT, nullable: true, map: createdAt }
+
+uml:
+  class_diagram:
+    mermaid: |
+      classDiagram
+        class User {
+          +int id
+          +string username
+          +string role
+          +bool active
+        }
+        class Room {
+          +string id
+          +string type
+          +string name
+          +bool active
+          +money rentalTaxPerNight
+          +HousekeepingStatus housekeepingStatus
+        }
+        class Booking {
+          +string id
+          +date startDate
+          +date endDate
+          +int numOfNights
+          +BookingStatus status
+          +money charge
+          +money received
+          +money commission
+          +money rentalTax
+          +money balance
+        }
+        class BookingAgency { +string id +string name +bool active }
+        class CustomerType { +string id +string name +bool active }
+        class GuestCountOption { +string id +int value +string label +bool active }
+        User "0..1" --> "0..*" Booking : owns/creates
+        Room "1" --> "0..*" Booking : reserved
+        CustomerType "0..1" --> "0..*" Booking : classifies
+        BookingAgency "0..1" --> "0..*" Booking : channel
+
+  state_machines:
+    - id: WF-BOOKING-LIFECYCLE
+      entity: Booking
+      field: status
+      states: [active, paid, cancelled]
+      transitions:
+        - { from: active, to: paid, trigger: update_booking, roles: [ADMIN,OPERATOR] }
+        - { from: active, to: cancelled, trigger: update_booking, roles: [ADMIN,OPERATOR] }
+        - { from: paid, to: active, trigger: update_booking, roles: [ADMIN,OPERATOR] }
+        - { from: paid, to: cancelled, trigger: update_booking, roles: [ADMIN,OPERATOR] }
+        - { from: cancelled, to: active, trigger: update_booking, roles: [ADMIN,OPERATOR] }
+        - { from: cancelled, to: paid, trigger: update_booking, roles: [ADMIN,OPERATOR] }
+      guards:
+        - { when: "status in [active,paid]", rule: RUL-BOOKING-003, effect: overlap_check_applies }
+
+    - id: WF-ROOM-HOUSEKEEPING
+      entity: Room
+      field: housekeepingStatus
+      states: [CLEAN, DIRTY, INSPECTED]
+      transitions:
+        - { from: CLEAN, to: DIRTY, trigger: update_housekeeping, roles: [ADMIN,OPERATOR] }
+        - { from: CLEAN, to: INSPECTED, trigger: update_housekeeping, roles: [ADMIN,OPERATOR] }
+        - { from: DIRTY, to: CLEAN, trigger: update_housekeeping, roles: [ADMIN,OPERATOR] }
+        - { from: DIRTY, to: INSPECTED, trigger: update_housekeeping, roles: [ADMIN,OPERATOR] }
+        - { from: INSPECTED, to: CLEAN, trigger: update_housekeeping, roles: [ADMIN,OPERATOR] }
+        - { from: INSPECTED, to: DIRTY, trigger: update_housekeeping, roles: [ADMIN,OPERATOR] }
+
+  data_actions:
+    - entity: Booking
+      field: startDate
+      on_change:
+        - { action: set, target: endDate, when: "endDate < startDate", value: startDate }
+        - { action: recalc, target: numOfNights }
+        - { action: recalc, target: rentalTax }
+        - { action: recalc, target: balance }
+        - { action: query, api: API-BOOKING-001, purpose: availability_preview }
+    - entity: Booking
+      field: endDate
+      on_change:
+        - { action: recalc, target: numOfNights }
+        - { action: recalc, target: rentalTax }
+        - { action: recalc, target: balance }
+        - { action: validate, rule: RUL-BOOKING-002 }
+    - entity: Booking
+      field: charge
+      on_change: [{ action: recalc, target: balance }]
+    - entity: Booking
+      field: received
+      on_change: [{ action: recalc, target: balance }]
+    - entity: Booking
+      field: commission
+      on_change: [{ action: recalc, target: balance }]
+    - entity: Booking
+      field: roomId
+      on_change:
+        - { action: query, api: API-ROOM-001, purpose: load_room_tax }
+        - { action: recalc, target: rentalTax }
+        - { action: recalc, target: balance }
+    - entity: Booking
+      field: status
+      on_change:
+        - { action: validate_transition, state_machine: WF-BOOKING-LIFECYCLE }
+        - { action: recompute_visibility, target: UI-CMP-BOOKING-TIMELINE, rule: RUL-BOOKING-003 }
+    - entity: Room
+      field: housekeepingStatus
+      on_change:
+        - { action: command, api: API-ROOM-005 }
+        - { action: emit_event, event: EVT-ROOM-HOUSEKEEPING-UPDATED }
+
+events:
+  # Logical domain events (recommended). Current runtime is mostly synchronous; events are the integration contract.
+  - id: EVT-BOOKING-CREATED
+    producer: SUB-BOOKING
+    consumers: [SUB-REPORTING, SUB-NOTIFICATION]
+    payload: { bookingId: string, roomId: string, startDate: date, endDate: date, status: string }
+    delivery: at-least-once
+  - id: EVT-BOOKING-UPDATED
+    producer: SUB-BOOKING
+    consumers: [SUB-REPORTING]
+    payload: { bookingId: string, status: string, startDate: date, endDate: date }
+  - id: EVT-BOOKING-DELETED
+    producer: SUB-BOOKING
+    consumers: [SUB-REPORTING]
+    payload: { bookingId: string }
+  - id: EVT-ROOM-HOUSEKEEPING-UPDATED
+    producer: SUB-ROOM
+    consumers: [SUB-DASHBOARD, SUB-NOTIFICATION]
+    payload: { roomId: string, housekeepingStatus: string }
+
+subsystems:
+  - id: SUB-BOOKING
+    name: Booking
+    owns: [Booking]
+    apis: [API-BOOKING-001, API-BOOKING-002, API-BOOKING-003, API-BOOKING-004, API-BOOKING-005]
+  - id: SUB-ROOM
+    name: Room/Resource
+    owns: [Room, CustomerType, BookingAgency, GuestCountOption]
+    apis: [API-ROOM-001, API-ROOM-002, API-ROOM-003, API-ROOM-004, API-ROOM-005]
+  - id: SUB-USER
+    name: User/Admin
+    owns: [User]
+    apis: [API-USER-001, API-USER-002, API-USER-003, API-USER-004, API-USER-005, API-USER-006]
+  - id: SUB-REPORTING
+    name: Reporting
+    owns: []
+    consumes: [EVT-BOOKING-CREATED, EVT-BOOKING-UPDATED, EVT-BOOKING-DELETED]
+  - id: SUB-DASHBOARD
+    name: Dashboard/Operations
+    owns: []
+    consumes: [EVT-ROOM-HOUSEKEEPING-UPDATED]
+  - id: SUB-NOTIFICATION
+    name: Notifications
+    owns: []
+    consumes: [EVT-BOOKING-CREATED, EVT-ROOM-HOUSEKEEPING-UPDATED]
+
+scenarios:
+  - id: SCN-BOOKING-001
+    rule: RUL-BOOKING-003
+    given: "room R1 has active booking 2026-06-10..2026-06-12"
+    when: "create active booking for R1 2026-06-11..2026-06-13"
+    then: "409 conflict / unavailable"
+  - id: SCN-BOOKING-002
+    rule: RUL-BOOKING-003
+    given: "room R1 has cancelled booking 2026-06-10..2026-06-12"
+    when: "create active booking for R1 2026-06-11..2026-06-13"
+    then: "save allowed"
+  - id: SCN-BOOKING-003
+    rule: RUL-BOOKING-004
+    given: "charge=100, received=20, commission=10, rentalTaxPerNight=2, nights=3"
+    when: "save booking"
+    then: "rentalTax=6, balance=64"
+  - id: SCN-ROOM-001
+    rule: RUL-ROOM-001
+    given: "GUEST user"
+    when: "PUT /api/v1/rooms/{id}/housekeeping"
+    then: "403 forbidden"

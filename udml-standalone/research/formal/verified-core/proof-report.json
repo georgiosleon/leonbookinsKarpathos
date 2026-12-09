@@ -1,0 +1,58 @@
+{
+  "checked_at": "2026-12-09T21:26:37.350281",
+  "scope": "UDML verified core (restricted). Bounded exhaustive mechanized checks.",
+  "ok": true,
+  "theorems": [
+    {
+      "name": "T1_T2_acceptCreate_iff_spec",
+      "ok": true,
+      "details": {
+        "cases": 14520
+      }
+    },
+    {
+      "name": "T3_create_preserves_invariant",
+      "ok": true,
+      "details": {
+        "cases": 14520
+      }
+    },
+    {
+      "name": "T3b_update_preserves_invariant",
+      "ok": true,
+      "details": {
+        "cases": 14520
+      }
+    },
+    {
+      "name": "T4_balance_correct",
+      "ok": true,
+      "details": {
+        "cases": 120
+      }
+    },
+    {
+      "name": "T5_generator_deterministic",
+      "ok": true,
+      "details": {
+        "same": true,
+        "spec_hash": "01ba59ff70416145d47f887344a4add0ae821ab786095df37956ddbe5861bdeb"
+      }
+    },
+    {
+      "name": "T6_bounded_conformance",
+      "ok": true,
+      "details": {
+        "checked_sequences": 14520,
+        "note": "bounded exhaustive over finite domain; not a universal kernel-checked proof"
+      }
+    }
+  ],
+  "metrics": {
+    "booking_domain_size": 120,
+    "initial_states": 121,
+    "proof_obligations": 6,
+    "passed": 6,
+    "failed": 0
+  }
+}

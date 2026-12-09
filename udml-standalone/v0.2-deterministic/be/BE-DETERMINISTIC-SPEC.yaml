@@ -1,0 +1,78 @@
+spec: BE-DETERMINISTIC-SPEC
+version: 0.2
+scope: backend
+status: required-for-100-percent
+principle: "Same spec + same generator + same templates = same backend."
+
+assumptions:
+  - frontend_and_backend_separated: true
+  - api_style: REST only (SOAP may be additional binding, not replacement)
+  - db_v1: SQL
+
+required_inputs:
+  - id: BE-01
+    name: OpenAPI contract
+    required: true
+    format: OpenAPI 3.x
+    must_include:
+      - all paths/methods/params
+      - request bodies + response bodies per status
+      - auth/security schemes
+      - error schemas (400/401/403/404/409/422/500)
+      - examples for each operation
+      - date/money encoding rules
+  - id: BE-02
+    name: JSON Schemas
+    required: true
+    format: JSON Schema
+    must_include: [entities, DTOs, enums, required, nullable, formats, ranges, patterns]
+  - id: BE-03
+    name: Business rules and workflows
+    required: true
+    format: UDML rules + decision tables + state machines
+    must_include: [RUL IDs, invariants, calculations, transitions, permissions]
+  - id: BE-04
+    name: SQL schema and migrations
+    required: true
+    format: SQL migrations (Flyway/Liquibase)
+    must_include: [tables, columns, PK/FK/UK/CHECK, indexes, defaults, seed data, migration order]
+  - id: BE-05
+    name: Data encoding rules
+    required: true
+    must_include:
+      money: "integer cents in DB; API decimal/string rule explicit; rounding HALF_UP"
+      date: "ISO date in API or dd/MM/yyyy explicitly per field; timezone rules"
+      boolean_null: explicit
+      id_generation: "UUID/int/sequence per entity"
+  - id: BE-06
+    name: Security spec
+    required: true
+    must_include: [auth mechanism, login/logout/csrf/session, password hashing, role matrix per endpoint, CORS, audit]
+  - id: BE-07
+    name: Error catalog
+    required: true
+    must_include: [domain error code, http status, response body schema, field-error mapping]
+  - id: BE-08
+    name: Observability/config/build
+    required: true
+    must_include: [env vars, profiles, ports, logging, health checks, packaging, reproducible build]
+
+current_project_assessment:
+  deterministic_generation_ready: false
+  can_generate_scaffold_now: true
+  missing_for_100_percent:
+    - OpenAPI document with full schemas/examples/errors
+    - explicit DTO JSON schemas (separate create/update/read models)
+    - full SQL migrations (all tables: bookings, rooms, users, customer_types, booking_agencies, guest_count_options, settings if any)
+    - explicit auth/CSRF/session contract
+    - explicit error catalog (validation/conflict/not-found/permission)
+    - PDF report contract (layout/data/filter rules)
+    - explicit money/date wire-format rules across FE/BE/DB
+    - deterministic seed/bootstrap and environment config
+
+acceptance_for_100_percent:
+  - "All endpoints implemented from OpenAPI with contract tests passing."
+  - "All RUL/SCN scenarios pass as automated tests."
+  - "Migration from empty DB creates identical schema."
+  - "Same request fixtures produce same responses (except generated IDs/timestamps when specified)."
+  - "Security role matrix tests pass for every endpoint."

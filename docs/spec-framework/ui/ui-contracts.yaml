@@ -1,0 +1,85 @@
+ui:
+  version: 0.1.0
+  source: extracted-from-current-frontend
+
+screens:
+  - id: UI-SCR-LOGIN
+    route: /login
+    purpose: Authenticate user via Spring form login.
+    roles: [anonymous]
+    primary_actions: [submit_login]
+    states: [idle, submitting, error]
+
+  - id: UI-SCR-BOOKINGS
+    route: /?type=rooms
+    purpose: Create/update/delete bookings and view timelines.
+    roles_view: [ADMIN, OPERATOR, GUEST]
+    roles_edit: [ADMIN, OPERATOR]
+    states: [loading, ready, saving, error, success]
+    components:
+      - id: UI-CMP-BOOKING-FORM
+        type: form
+        bindings: [name, numOfGuests, agency, roomId, customerTypeId, country, startDate, endDate, status, charge, received, commission, dueDate, contact/notes]
+        validations: [RUL-BOOKING-001, RUL-BOOKING-002]
+        actions:
+          - { id: save_new, api: API-BOOKING-002, roles: [ADMIN, OPERATOR] }
+          - { id: update_selected, api: API-BOOKING-003, roles: [ADMIN, OPERATOR] }
+          - { id: delete_selected, api: API-BOOKING-004, roles: [ADMIN, OPERATOR] }
+      - id: UI-CMP-BOOKING-TIMELINES
+        type: timeline
+        data: bookings
+        behavior:
+          - show active/paid and cancelled timelines
+          - selecting timeline item loads booking into form
+          - search by name/phone/email
+      - id: UI-CMP-AVAILABILITY-FEEDBACK
+        type: inline-feedback
+        behavior:
+          - shows unavailable room options for selected dates
+          - shows conflict/error/success messages
+
+  - id: UI-SCR-DASHBOARD
+    route: /?page=dashboard&type=rooms
+    purpose: Operational overview for today.
+    roles_view: [ADMIN, OPERATOR, GUEST]
+    roles_manage_housekeeping: [ADMIN, OPERATOR]
+    states: [loading, ready, updating, error, success]
+    components:
+      - id: UI-CMP-TODAY-STATS
+        type: summary-cards
+        data: [arrivals_today, departures_today, stayovers, needs_attention]
+      - id: UI-CMP-HOUSEKEEPING
+        type: table+status-select
+        data: room turnover rows
+        actions:
+          - { id: update_room_housekeeping, api: API-ROOM-005, roles: [ADMIN, OPERATOR] }
+          - { id: mark_departed_dirty, api: API-ROOM-005, roles: [ADMIN, OPERATOR] }
+      - id: UI-CMP-OPEN-BOOKING
+        type: action-link
+        behavior: navigates to bookings page with bookingId
+
+  - id: UI-SCR-REPORTS
+    route: /?page=reports&type=rooms
+    purpose: Filter and export booking reports.
+    roles_view: [ADMIN]
+    states: [loading, ready, exporting, error]
+
+  - id: UI-SCR-OPTIONS
+    route: /?page=booking-options
+    purpose: Manage rooms/customer types/agencies/guest-count options.
+    roles_view: [ADMIN]
+    states: [loading, ready, saving, error, success]
+
+  - id: UI-SCR-USERS
+    route: /?page=users
+    purpose: Manage users/roles/active state/password.
+    roles_view: [ADMIN]
+    states: [loading, ready, saving, error, success]
+
+component_contract_rules:
+  - id: UI-RULE-001
+    statement: "UI shows permission-aware actions, but backend authorization is authoritative."
+  - id: UI-RULE-002
+    statement: "Money/availability calculations in UI are previews; backend recalculates and validates."
+  - id: UI-RULE-003
+    statement: "Every screen must define loading/ready/error/empty and mutation-success states."

@@ -1,0 +1,31 @@
+theme: UDML-STD-THEME-1
+version: 1.0
+status: standard
+note: "Standard theme tokens. Generator must not invent ad-hoc styling when tokens exist."
+
+tokens:
+  color:
+    bg: "#f6f7fb"
+    surface: "#ffffff"
+    text: "#1f2937"
+    muted: "#6b7280"
+    primary: "#0f766e"
+    danger: "#b91c1c"
+    success: "#166534"
+    border: "#d1d5db"
+  spacing:
+    xs: 4
+    sm: 8
+    md: 16
+    lg: 24
+  radius:
+    sm: 4
+    md: 8
+  typography:
+    font_family: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    body: 14
+    title: 20
+  layout:
+    max_width: 1400
+    form_columns_desktop: 3
+    form_columns_mobile: 1
