@@ -121,6 +121,16 @@ export async function updateResource(id, resource) {
   return response.json();
 }
 
+export async function updateRoomHousekeeping(id, housekeepingStatus) {
+  const csrf = await csrfHeaders();
+  const response = await request(`/api/v1/rooms/${id}/housekeeping`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...csrf },
+    body: JSON.stringify({ housekeepingStatus }),
+  });
+  return response.json();
+}
+
 export async function createCustomerType(payload) {
   const csrf = await csrfHeaders();
   const response = await request('/api/v1/customer-types', {

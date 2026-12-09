@@ -4,6 +4,7 @@ import com.leonsoft.models.Room;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
@@ -12,7 +13,8 @@ public record RoomRequest(
       @NotBlank @Size(max = 80) String name,
       @DecimalMin("0.0") BigDecimal rentalTaxPerNight,
       @Size(max = 2000) String notes,
-      @Min(1) Integer displayOrder) {
+      @Min(1) Integer displayOrder,
+      @Pattern(regexp = "CLEAN|DIRTY|INSPECTED") String housekeepingStatus) {
 
     public Room toResource(String id) {
         String resolvedType = (type == null || type.isBlank()) ? com.leonsoft.models.RoomType.ROOMS : type.trim();
@@ -20,6 +22,7 @@ public record RoomRequest(
         resource.setRentalTaxPerNight(rentalTaxPerNight == null ? BigDecimal.ZERO : rentalTaxPerNight);
         resource.setNotes(normalizeNotes(notes));
         resource.setDisplayOrder(displayOrder);
+        resource.setHousekeepingStatus(normalizeHousekeepingStatus(housekeepingStatus));
         return resource;
     }
 
@@ -29,5 +32,12 @@ public record RoomRequest(
         }
         String normalized = notes.trim();
         return normalized.isEmpty() ? null : normalized;
+    }
+
+    public static String normalizeHousekeepingStatus(String status) {
+        if (status == null || status.isBlank()) {
+            return "CLEAN";
+        }
+        return status.trim().toUpperCase(java.util.Locale.ROOT);
     }
 }

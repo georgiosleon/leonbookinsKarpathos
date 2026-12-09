@@ -88,15 +88,15 @@ export function CustomerTypesSection({ enabled = true }) {
         {loading ? <p className="feedback" role="status" style={{ marginTop: '1rem' }}>{t('Loading customer types…')}</p> : (
           <div className="report-table-wrap" role="region" style={{ marginTop: '1rem' }} aria-label={t('Customer types')} tabIndex="0">
             <table className="report-table">
-              <thead><tr><th>{t('Order')}</th><th>{t('Name')}</th><th>{t('Active')}</th><th>{t('Actions')}</th></tr></thead>
+              <thead><tr><th>{t('Actions')}</th><th>{t('Order')}</th><th>{t('Name')}</th><th>{t('Active')}</th></tr></thead>
               <tbody>
                 {items.map((item) => (
                   <tr key={item.id}>
-                    <td>{item.displayOrder ?? '—'}</td><td>{item.name}</td><td>{item.active ? t('Yes') : t('No')}</td>
                     <td><div className="form-actions" style={{ gap: '0.5rem' }}>
                       <button type="button" className="button button-muted" onClick={() => startEdit(item)} disabled={busy}>{t('Edit')}</button>
                       <button type="button" className="button button-muted" onClick={() => { clearFeedback(); setConfirmDelete(item); }} disabled={busy}>{t('Delete')}</button>
                     </div></td>
+                    <td>{item.displayOrder ?? '—'}</td><td>{item.name}</td><td>{item.active ? t('Yes') : t('No')}</td>
                   </tr>
                 ))}
                 {items.length === 0 && <tr><td colSpan="4" className="report-empty-row">{t('No customer types have been added.')}</td></tr>}

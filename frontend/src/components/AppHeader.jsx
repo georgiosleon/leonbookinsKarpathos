@@ -14,6 +14,7 @@ function buildNavItems(allowedResourceTypes) {
     return { key: type, emoji: meta.emoji, labelKey: meta.labelKey, href: () => `/?type=${type}`, resourceType: type };
   });
   return [
+    { key: 'dashboard', emoji: '🗓️', labelKey: 'Dashboard', href: (modeId) => `/?type=${modeId || allowedResourceTypes[0] || 'rooms'}&page=dashboard` },
     ...typeItems,
     { key: 'reports', emoji: '📊', labelKey: 'Reports', href: (modeId) => `/?type=${modeId || allowedResourceTypes[0] || 'rooms'}&page=reports`, reportsAccess: true },
     { key: 'booking-options', emoji: '⚙️', labelKey: 'Options', href: () => '/?page=booking-options', adminOnly: true },

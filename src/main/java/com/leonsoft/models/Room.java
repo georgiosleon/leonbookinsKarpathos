@@ -40,10 +40,22 @@ public class Room {
     @Column(name = "display_order")
     private Integer displayOrder;
 
+    @Column(name = "housekeeping_status")
+    private String housekeepingStatus;
+
     public Room(String id, String type, String name) {
         this.id = id;
         this.type = type;
         this.name = name;
         this.active = true;
+        this.housekeepingStatus = "CLEAN";
+    }
+
+    public String getHousekeepingStatus() {
+        return (housekeepingStatus == null || housekeepingStatus.isBlank()) ? "CLEAN" : housekeepingStatus;
+    }
+
+    public void setHousekeepingStatus(String housekeepingStatus) {
+        this.housekeepingStatus = housekeepingStatus;
     }
 }

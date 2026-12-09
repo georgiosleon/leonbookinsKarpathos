@@ -4,6 +4,8 @@ import { useLanguage } from '../i18n.jsx';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { useCrudFeedback } from '../useCrudFeedback.js';
 
+const housekeepingOptions = ['CLEAN', 'DIRTY', 'INSPECTED'];
+
 function sortResources(items) {
   return [...items].sort((left, right) => {
     const leftOrder = left.displayOrder ?? Number.MAX_SAFE_INTEGER;
@@ -12,7 +14,7 @@ function sortResources(items) {
     return String(left.name ?? '').localeCompare(String(right.name ?? ''));
   });
 }
-const emptyForm = () => ({ id: null, name: '', rentalTaxPerNight: '0', active: true, notes: '', displayOrder: '' });
+const emptyForm = () => ({ id: null, name: '', rentalTaxPerNight: '0', active: true, notes: '', displayOrder: '', housekeepingStatus: 'CLEAN' });
 
 export function RoomsSection({ enabled = true }) {
   const [resources, setResources] = useState([]);
@@ -35,7 +37,7 @@ export function RoomsSection({ enabled = true }) {
   }, [t, enabled]);
 
   function resetForm() { setForm(emptyForm()); clearFeedback(); }
-  function startEdit(resource) { clearFeedback(); setForm({ id: resource.id, name: resource.name ?? '', rentalTaxPerNight: resource.rentalTaxPerNight == null ? '0' : String(resource.rentalTaxPerNight), active: resource.active !== false, notes: resource.notes ?? '', displayOrder: resource.displayOrder == null ? '' : String(resource.displayOrder) }); }
+  function startEdit(resource) { clearFeedback(); setForm({ id: resource.id, name: resource.name ?? '', rentalTaxPerNight: resource.rentalTaxPerNight == null ? '0' : String(resource.rentalTaxPerNight), active: resource.active !== false, notes: resource.notes ?? '', displayOrder: resource.displayOrder == null ? '' : String(resource.displayOrder), housekeepingStatus: resource.housekeepingStatus || 'CLEAN' }); }
 
   async function handleSubmit(event) {
     event.preventDefault(); clearFeedback();
@@ -45,11 +47,11 @@ export function RoomsSection({ enabled = true }) {
     setBusy(true);
     try {
       if (isEditing) {
-        const updated = await updateResource(form.id, { name: form.name.trim(), rentalTaxPerNight: form.rentalTaxPerNight === '' ? 0 : Number(form.rentalTaxPerNight), active: Boolean(form.active), notes: (form.notes ?? '').trim(), displayOrder: parsedOrder });
+        const updated = await updateResource(form.id, { name: form.name.trim(), rentalTaxPerNight: form.rentalTaxPerNight === '' ? 0 : Number(form.rentalTaxPerNight), active: Boolean(form.active), notes: (form.notes ?? '').trim(), displayOrder: parsedOrder, housekeepingStatus: form.housekeepingStatus });
         setResources((cur) => sortResources(cur.map((item) => (item.id === form.id ? updated : item))));
         setNotice(t('Room updated.'));
       } else {
-        const created = await createResource({ type: 'rooms', name: form.name.trim(), rentalTaxPerNight: form.rentalTaxPerNight === '' ? 0 : Number(form.rentalTaxPerNight), notes: (form.notes ?? '').trim() });
+        const created = await createResource({ type: 'rooms', name: form.name.trim(), rentalTaxPerNight: form.rentalTaxPerNight === '' ? 0 : Number(form.rentalTaxPerNight), notes: (form.notes ?? '').trim(), housekeepingStatus: form.housekeepingStatus });
         setResources((cur) => sortResources([...cur, created]));
         setNotice(t('Room added.'));
       }
@@ -70,6 +72,12 @@ export function RoomsSection({ enabled = true }) {
     finally { setBusy(false); }
   }
 
+  function statusLabel(status) {
+    if (status === 'DIRTY') return t('Dirty');
+    if (status === 'INSPECTED') return t('Inspected');
+    return t('Clean');
+  }
+
   return (
     <>
       {error && <p className="feedback feedback-error" role="alert">{error}</p>}
@@ -80,6 +88,11 @@ export function RoomsSection({ enabled = true }) {
           <label className="field"><span>{t('Room name *')}</span><input required maxLength="80" value={form.name} onChange={(e) => setForm((c) => ({ ...c, name: e.target.value }))} /></label>
           <label className="field"><span>{t('Rental tax per night (€)')}</span><input type="number" min="0" step="0.01" value={form.rentalTaxPerNight} onChange={(e) => setForm((c) => ({ ...c, rentalTaxPerNight: e.target.value }))} /></label>
           <label className="field"><span>{t('Display order')}</span><input type="number" min="1" step="1" value={form.displayOrder} onChange={(e) => setForm((c) => ({ ...c, displayOrder: e.target.value }))} /></label>
+          <label className="field"><span>{t('Housekeeping status')}</span>
+            <select value={form.housekeepingStatus} onChange={(e) => setForm((c) => ({ ...c, housekeepingStatus: e.target.value }))}>
+              {housekeepingOptions.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
+            </select>
+          </label>
           {isEditing && <label className="field"><span>{t('Active')}</span><input type="checkbox" checked={Boolean(form.active)} onChange={(e) => setForm((c) => ({ ...c, active: e.target.checked }))} /></label>}
           <label className="field field-full"><span>{t('Notes')}</span><textarea rows="4" maxLength="2000" value={form.notes} onChange={(e) => setForm((c) => ({ ...c, notes: e.target.value }))} placeholder={t('Notes')} /></label>
           <div className="form-actions">
@@ -90,20 +103,21 @@ export function RoomsSection({ enabled = true }) {
         {loading ? <p className="feedback" role="status" style={{ marginTop: '1rem' }}>{t('Loading rooms…')}</p> : (
           <div className="report-table-wrap" role="region" style={{ marginTop: '1rem' }} aria-label={t('Rooms')} tabIndex="0">
             <table className="report-table">
-              <thead><tr><th>{t('Order')}</th><th>{t('Room name')}</th><th>{t('Rental tax per night (€)')}</th><th>{t('Notes')}</th><th>{t('Active')}</th><th>{t('Actions')}</th></tr></thead>
+              <thead><tr><th>{t('Actions')}</th><th>{t('Order')}</th><th>{t('Room name')}</th><th>{t('Rental tax per night (€)')}</th><th>{t('Housekeeping')}</th><th>{t('Notes')}</th><th>{t('Active')}</th></tr></thead>
               <tbody>
                 {resources.map((resource) => (
                   <tr key={resource.id}>
-                    <td>{resource.displayOrder ?? '—'}</td><td>{resource.name}</td><td>{Number(resource.rentalTaxPerNight ?? 0).toFixed(2)}</td>
-                    <td>{resource.notes ? <div className="notes-display">{resource.notes}</div> : '—'}</td>
-                    <td>{resource.active ? t('Yes') : t('No')}</td>
                     <td><div className="form-actions" style={{ gap: '0.5rem' }}>
                       <button type="button" className="button button-muted" onClick={() => startEdit(resource)} disabled={busy}>{t('Edit')}</button>
                       <button type="button" className="button button-muted" onClick={() => { clearFeedback(); setConfirmDelete(resource); }} disabled={busy}>{t('Delete')}</button>
                     </div></td>
+                    <td>{resource.displayOrder ?? '—'}</td><td>{resource.name}</td><td>{Number(resource.rentalTaxPerNight ?? 0).toFixed(2)}</td>
+                    <td>{statusLabel(resource.housekeepingStatus || 'CLEAN')}</td>
+                    <td>{resource.notes ? <div className="notes-display">{resource.notes}</div> : '—'}</td>
+                    <td>{resource.active ? t('Yes') : t('No')}</td>
                   </tr>
                 ))}
-                {resources.length === 0 && <tr><td colSpan="6" className="report-empty-row">{t('No rooms have been added.')}</td></tr>}
+                {resources.length === 0 && <tr><td colSpan="7" className="report-empty-row">{t('No rooms have been added.')}</td></tr>}
               </tbody>
             </table>
           </div>

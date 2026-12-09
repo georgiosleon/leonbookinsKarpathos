@@ -125,6 +125,14 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
           setCustomerTypes(loadedCustomerTypes);
           setAgencies(loadedAgencies);
           setGuestCountOptions(loadedGuestCounts);
+          const requestedBookingId = new URLSearchParams(window.location.search).get('bookingId');
+          if (requestedBookingId) {
+            const match = loadedBookings.find((booking) => booking.id === requestedBookingId);
+            if (match) {
+              setSelectedBooking(match);
+              setForm(bookingToForm(match));
+            }
+          }
         }
       })
       .catch((requestError) => {

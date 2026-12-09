@@ -82,6 +82,9 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.PUT,
                                      "/api/v1/booking/update")
                         .hasAnyRole("ADMIN", "OPERATOR")
+                    // Housekeeping status can be updated by admins and operators.
+                    .requestMatchers(HttpMethod.PUT, "/api/v1/rooms/*/housekeeping")
+                        .hasAnyRole("ADMIN", "OPERATOR")
                     // Resource management is admin-only.
                     .requestMatchers(HttpMethod.POST, "/api/v1/rooms", "/api/v1/rooms/**")
                         .hasRole("ADMIN")

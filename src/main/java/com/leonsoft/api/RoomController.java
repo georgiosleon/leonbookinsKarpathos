@@ -41,6 +41,11 @@ public class RoomController {
         return RoomResponse.from(resourceService.update(id, request));
     }
 
+    @PutMapping(path = "/{id}/housekeeping", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    RoomResponse updateHousekeeping(@PathVariable String id, @Valid @RequestBody RoomHousekeepingRequest request) {
+        return RoomResponse.from(resourceService.updateHousekeeping(id, request.housekeepingStatus()));
+    }
+
     @DeleteMapping(path = "/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable String id) {

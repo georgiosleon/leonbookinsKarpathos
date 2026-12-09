@@ -195,15 +195,10 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
             <input required type="email" value={form.email} onChange={updateForm('email')} />
           </label>
           <label className="field">
-            <span>{t('Role')}</span>
-            <select value={form.role} onChange={updateForm('role')}>
-              {roleOptions.map((role) => <option key={role} value={role}>{t(role)}</option>)}
-            </select>
-          </label>
-          <label className="field">
             <span>{t('Active')}</span>
             <input type="checkbox" checked={form.active} onChange={updateForm('active')} />
           </label>
+          <div className="field" aria-hidden="true" />
           <label className="field">
             <span>{isEditing ? t('New password (leave blank to keep)') : t('Password *')}</span>
             <input
@@ -214,6 +209,12 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
               onChange={updateForm('password')}
               autoComplete="new-password"
             />
+          </label>
+          <label className="field">
+            <span>{t('Role')}</span>
+            <select value={form.role} onChange={updateForm('role')}>
+              {roleOptions.map((role) => <option key={role} value={role}>{t(role)}</option>)}
+            </select>
           </label>
           <div className="form-actions field-full">
             <button type="submit" className="button button-primary" disabled={busy}>
@@ -236,20 +237,16 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
               <table className="report-table">
                 <thead>
                   <tr>
+                    <th>{t('Actions')}</th>
                     <th>{t('Username')}</th>
                     <th>{t('Email')}</th>
                     <th>{t('Role')}</th>
                     <th>{t('Active')}</th>
-                    <th>{t('Actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {users.map((user) => (
                     <tr key={user.id}>
-                      <td>{user.username}</td>
-                      <td>{user.email || '—'}</td>
-                      <td>{t(user.role)}</td>
-                      <td>{user.active ? t('Active') : t('Inactive')}</td>
                       <td>
                         <div className="form-actions" style={{ gap: '0.5rem' }}>
                           <button type="button" className="button button-muted" onClick={() => openEdit(user)} disabled={busy}>
@@ -260,6 +257,10 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
                           </button>
                         </div>
                       </td>
+                      <td>{user.username}</td>
+                      <td>{user.email || '—'}</td>
+                      <td>{t(user.role)}</td>
+                      <td>{user.active ? t('Active') : t('Inactive')}</td>
                     </tr>
                   ))}
                   {users.length === 0 && (

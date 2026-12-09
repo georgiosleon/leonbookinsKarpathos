@@ -66,8 +66,18 @@ public class RoomService {
         resource.setActive(Boolean.TRUE.equals(request.active()));
         resource.setNotes(RoomRequest.normalizeNotes(request.notes()));
         resource.setDisplayOrder(displayOrder);
+        if (request.housekeepingStatus() != null && !request.housekeepingStatus().isBlank()) {
+            resource.setHousekeepingStatus(RoomRequest.normalizeHousekeepingStatus(request.housekeepingStatus()));
+        }
         Room saved = resourceRepository.save(resource);
         return saved;
+    }
+
+    public Room updateHousekeeping(String id, String housekeepingStatus) {
+        Room resource = resourceRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Resource not found."));
+        resource.setHousekeepingStatus(RoomRequest.normalizeHousekeepingStatus(housekeepingStatus));
+        return resourceRepository.save(resource);
     }
 
     public void delete(String id) {

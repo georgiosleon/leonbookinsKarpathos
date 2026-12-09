@@ -1,0 +1,303 @@
+import { useEffect, useMemo, useState } from 'react';
+import { getBookingMode, resourcesForMode } from '../bookingConfig.js';
+import { europeanToIsoDate } from '../bookingLogic.js';
+import { fetchBookings, fetchResources, isAuthRedirectError, logout, updateRoomHousekeeping } from '../bookingApi.js';
+import { formatMoney, useLanguage } from '../i18n.jsx';
+import { AppHeader } from './AppHeader.jsx';
+import { useCurrentUser } from '../useCurrentUser.js';
+
+function todayIso() {
+  const now = new Date();
+  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+}
+
+function isBookable(booking) {
+  return booking?.status === 'active' || booking?.status === 'paid';
+}
+
+function paymentStatusOf(booking) {
+  const balance = Number(booking?.balance ?? 0);
+  const received = Number(booking?.received ?? 0);
+  if (balance <= 0) return 'paid';
+  if (received > 0) return 'partial';
+  return 'unpaid';
+}
+
+function isOverdue(booking, today) {
+  const due = europeanToIsoDate(booking?.dueDate);
+  return !!due && due < today && Number(booking?.balance ?? 0) > 0 && (booking?.status === 'active' || booking?.status === 'paid');
+}
+
+function missingContact(booking) {
+  return !String(booking?.tel ?? '').trim() && !String(booking?.email ?? '').trim();
+}
+
+const HOUSEKEEPING_OPTIONS = ['CLEAN', 'DIRTY', 'INSPECTED'];
+
+export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
+  const mode = useMemo(() => getBookingMode(new URLSearchParams(window.location.search).get('type'), allowedResourceTypes), [allowedResourceTypes]);
+  const [bookings, setBookings] = useState([]);
+  const [resources, setResources] = useState([]);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [busyRoomId, setBusyRoomId] = useState(null);
+  const { locale, t } = useLanguage();
+  const { currentUser } = useCurrentUser();
+  const isAdmin = currentUser?.role === 'ADMIN';
+  const isOperator = currentUser?.role === 'OPERATOR';
+  const canManageHousekeeping = isAdmin || isOperator;
+  const canAccessReports = isAdmin;
+  const today = todayIso();
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([fetchBookings(), fetchResources()])
+      .then(([b, r]) => { if (active) { setBookings(b); setResources(r); } })
+      .catch((e) => { if (active && !isAuthRedirectError(e)) setError(t('Could not load bookings: {error}', { error: e.message })); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [t]);
+
+  const modeWithResources = useMemo(() => ({ ...mode, resources: resourcesForMode(resources, mode) }), [mode, resources]);
+  const roomNameById = useMemo(() => new Map(modeWithResources.resources.map((r) => [r.id, r.text])), [modeWithResources]);
+
+  const activeBookings = useMemo(() => bookings.filter((b) => isBookable(b) && modeWithResources.resources.some((r) => r.id === b.roomId)), [bookings, modeWithResources]);
+
+  const arrivals = useMemo(() => activeBookings.filter((b) => europeanToIsoDate(b.startDate) === today)
+    .sort((a, b) => String(roomNameById.get(a.roomId) || '').localeCompare(String(roomNameById.get(b.roomId) || ''))), [activeBookings, today, roomNameById]);
+  const departures = useMemo(() => activeBookings.filter((b) => europeanToIsoDate(b.endDate) === today)
+    .sort((a, b) => String(roomNameById.get(a.roomId) || '').localeCompare(String(roomNameById.get(b.roomId) || ''))), [activeBookings, today, roomNameById]);
+  const stayovers = useMemo(() => activeBookings.filter((b) => {
+    const s = europeanToIsoDate(b.startDate); const e = europeanToIsoDate(b.endDate);
+    return s && e && s < today && today < e;
+  }).sort((a, b) => String(roomNameById.get(a.roomId) || '').localeCompare(String(roomNameById.get(b.roomId) || ''))), [activeBookings, today, roomNameById]);
+
+  const needsAttention = useMemo(() => activeBookings.flatMap((b) => {
+    const reasons = [];
+    const ps = paymentStatusOf(b);
+    if (ps !== 'paid') reasons.push(ps === 'partial' ? t('Partially paid') : t('Unpaid'));
+    if (isOverdue(b, today)) reasons.push(t('Overdue balance'));
+    if (missingContact(b)) reasons.push(t('Missing contact details'));
+    if (reasons.length === 0) return [];
+    return [{ booking: b, reasons, balance: Number(b.balance ?? 0), dueDate: b.dueDate || '' }];
+  }).sort((a, b) => b.balance - a.balance || String(a.booking.name || '').localeCompare(String(b.booking.name || ''))), [activeBookings, t, today]);
+
+  const turnoverRows = useMemo(() => {
+    const byRoom = new Map();
+    for (const room of modeWithResources.resources) {
+      byRoom.set(room.id, { room, departures: [], arrivals: [], stayovers: [] });
+    }
+    for (const b of activeBookings) {
+      const row = byRoom.get(b.roomId);
+      if (!row) continue;
+      const start = europeanToIsoDate(b.startDate);
+      const end = europeanToIsoDate(b.endDate);
+      if (end === today) row.departures.push(b);
+      if (start === today) row.arrivals.push(b);
+      if (start && end && start < today && today < end) row.stayovers.push(b);
+    }
+    return Array.from(byRoom.values())
+      .map((row) => {
+        const housekeepingStatus = row.room.housekeepingStatus || 'CLEAN';
+        const needsTurnover = row.departures.length > 0;
+        const hasArrival = row.arrivals.length > 0;
+        const backToBack = needsTurnover && hasArrival;
+        const notReady = hasArrival && housekeepingStatus !== 'CLEAN' && housekeepingStatus !== 'INSPECTED';
+        const dirtyAfterCheckout = needsTurnover && housekeepingStatus === 'CLEAN';
+        const priority = backToBack ? 3 : (notReady || needsTurnover ? 2 : (housekeepingStatus === 'DIRTY' ? 1 : 0));
+        return { ...row, housekeepingStatus, needsTurnover, hasArrival, backToBack, notReady, dirtyAfterCheckout, priority };
+      })
+      .filter((row) => row.needsTurnover || row.hasArrival || row.housekeepingStatus === 'DIRTY' || row.stayovers.length > 0)
+      .sort((a, b) => b.priority - a.priority || String(a.room.text || '').localeCompare(String(b.room.text || '')));
+  }, [modeWithResources, activeBookings, today]);
+
+  async function handleLogout() {
+    setError('');
+    try { await logout(); } catch (e) { setError(t('Could not sign out: {error}', { error: e.message })); }
+  }
+
+  async function handleHousekeepingChange(room, housekeepingStatus) {
+    setError('');
+    setNotice('');
+    setBusyRoomId(room.id);
+    try {
+      const updated = await updateRoomHousekeeping(room.id, housekeepingStatus);
+      setResources((current) => current.map((item) => item.id === updated.id ? updated : item));
+      setNotice(t('Housekeeping status updated for {room}.', { room: updated.name || room.text || room.name }));
+    } catch (e) {
+      setError(t('Could not update housekeeping status: {error}', { error: e.message }));
+    } finally {
+      setBusyRoomId(null);
+    }
+  }
+
+  async function markDepartedDirty() {
+    const targets = turnoverRows.filter((row) => row.needsTurnover && row.housekeepingStatus !== 'DIRTY');
+    if (targets.length === 0) { setNotice(t('No departed rooms need marking dirty.')); return; }
+    setError(''); setNotice(''); setBusyRoomId('__bulk__');
+    try {
+      const updatedRooms = await Promise.all(targets.map((row) => updateRoomHousekeeping(row.room.id, 'DIRTY')));
+      setResources((current) => {
+        const byId = new Map(updatedRooms.map((r) => [r.id, r]));
+        return current.map((item) => byId.get(item.id) || item);
+      });
+      setNotice(t('Marked {count} departed room(s) as dirty.', { count: updatedRooms.length }));
+    } catch (e) {
+      setError(t('Could not update housekeeping status: {error}', { error: e.message }));
+    } finally { setBusyRoomId(null); }
+  }
+
+  function statusLabel(status) {
+    if (status === 'DIRTY') return t('Dirty');
+    if (status === 'INSPECTED') return t('Inspected');
+    return t('Clean');
+  }
+
+  function BookingTable({ items, emptyLabel, showReason = false, guestLast = false }) {
+    if (loading) return <p className="feedback" role="status">{t('Loading booking data…')}</p>;
+    if (!items.length) return <p className="timeline-empty">{emptyLabel}</p>;
+    const guestHeader = <th>{t('Guest')}</th>;
+    const guestCell = (booking) => <td>{booking.name || '—'}</td>;
+    return (
+      <div className="report-table-wrap" role="region" tabIndex="0">
+        <table className="report-table">
+          <thead>
+            <tr>
+              <th>{t('Actions')}</th>
+              {!guestLast && guestHeader}
+              <th>{t('Room')}</th>
+              <th>{t('Dates')}</th>
+              <th>{t('Balance')}</th>
+              {showReason && <th>{t('Due date')}</th>}
+              {showReason && <th>{t('Reason')}</th>}
+              {guestLast && guestHeader}
+            </tr>
+          </thead>
+          <tbody>
+            {items.map(({ booking, reasons }) => (
+              <tr key={booking.id}>
+                <td><a className="button button-muted" href={`/?type=${mode.id}&bookingId=${encodeURIComponent(booking.id)}`}>{t('Open')}</a></td>
+                {!guestLast && guestCell(booking)}
+                <td>{roomNameById.get(booking.roomId) || booking.roomName || booking.roomId || '—'}</td>
+                <td>{booking.startDate} → {booking.endDate}</td>
+                <td>{formatMoney(Number(booking.balance ?? 0), locale)}</td>
+                {showReason && <td>{booking.dueDate || '—'}</td>}
+                {showReason && <td>{(reasons || []).join(', ')}</td>}
+                {guestLast && guestCell(booking)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
+  return (
+    <main className="app-shell">
+      <AppHeader currentPage="dashboard" modeId={mode.id} isAdmin={isAdmin} canAccessReports={canAccessReports} currentUser={currentUser} onLogout={handleLogout} allowedResourceTypes={allowedResourceTypes} />
+      {error && <p className="feedback feedback-error" role="alert">{error}</p>}
+      {notice && <p className="feedback feedback-success" role="status">{notice}</p>}
+
+      <section className="panel" aria-label={t('Dashboard')}>
+        <div className="panel-heading">
+          <div>
+            <h2>{t('Dashboard')}</h2>
+            <p>{t('Operations overview for today.')} ({today})</p>
+          </div>
+        </div>
+        <div className="report-summary-grid">
+          <div className="report-summary-card"><p className="report-summary-label">{t('Arrivals today')}</p><p className="report-summary-value">{arrivals.length}</p></div>
+          <div className="report-summary-card"><p className="report-summary-label">{t('Departures today')}</p><p className="report-summary-value">{departures.length}</p></div>
+          <div className="report-summary-card"><p className="report-summary-label">{t('Stayovers')}</p><p className="report-summary-value">{stayovers.length}</p></div>
+          <div className="report-summary-card"><p className="report-summary-label">{t('Needs attention')}</p><p className="report-summary-value">{needsAttention.length}</p></div>
+        </div>
+      </section>
+
+      <section className="panel" aria-label={t('Housekeeping / turnover today')}>
+        <div className="panel-heading">
+          <div>
+            <h2>{t('Housekeeping / turnover today')}</h2>
+            <p>{t('Track room cleaning status and today’s check-outs/check-ins.')}</p>
+          </div>
+          {canManageHousekeeping && (
+            <div className="report-actions">
+              <button type="button" className="button button-muted" onClick={markDepartedDirty} disabled={busyRoomId === '__bulk__'}>
+                {t('Mark departed rooms dirty')}
+              </button>
+            </div>
+          )}
+        </div>
+        {loading ? <p className="feedback" role="status">{t('Loading booking data…')}</p> : turnoverRows.length === 0 ? (
+          <p className="timeline-empty">{t('No housekeeping turnover items for today.')}</p>
+        ) : (
+          <div className="report-table-wrap" role="region" tabIndex="0">
+            <table className="report-table">
+              <thead>
+                <tr>
+                  <th>{t('Room')}</th>
+                  <th>{t('Housekeeping')}</th>
+                  <th>{t('Departures today')}</th>
+                  <th>{t('Arrivals today')}</th>
+                  <th>{t('Stayovers')}</th>
+                  <th>{t('Notes')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {turnoverRows.map((row) => {
+                  const notes = [];
+                  if (row.backToBack) notes.push(t('Back-to-back turnover'));
+                  else if (row.needsTurnover) notes.push(t('Checkout today'));
+                  if (row.hasArrival) notes.push(t('Arrival today'));
+                  if (row.notReady) notes.push(t('Not ready for arrival'));
+                  if (row.dirtyAfterCheckout) notes.push(t('Needs cleaning after checkout'));
+                  return (
+                    <tr key={row.room.id}>
+                      <td>{row.room.text}</td>
+                      <td>
+                        {canManageHousekeeping ? (
+                          <select
+                            aria-label={t('Housekeeping status for {room}', { room: row.room.text })}
+                            value={row.housekeepingStatus}
+                            disabled={busyRoomId === row.room.id}
+                            onChange={(e) => handleHousekeepingChange(row.room, e.target.value)}
+                          >
+                            {HOUSEKEEPING_OPTIONS.map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}
+                          </select>
+                        ) : statusLabel(row.housekeepingStatus)}
+                      </td>
+                      <td>{row.departures.length}</td>
+                      <td>{row.arrivals.length}</td>
+                      <td>{row.stayovers.length}</td>
+                      <td>{notes.join(' · ') || '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="panel" aria-label={t('Arrivals today')}>
+        <div className="panel-heading"><div><h2>{t('Arrivals today')}</h2></div></div>
+        <BookingTable items={arrivals.map((b) => ({ booking: b }))} emptyLabel={t('No arrivals today.')} />
+      </section>
+
+      <section className="panel" aria-label={t('Departures today')}>
+        <div className="panel-heading"><div><h2>{t('Departures today')}</h2></div></div>
+        <BookingTable items={departures.map((b) => ({ booking: b }))} emptyLabel={t('No departures today.')} />
+      </section>
+
+      <section className="panel" aria-label={t('Stayovers')}>
+        <div className="panel-heading"><div><h2>{t('Stayovers')}</h2></div></div>
+        <BookingTable items={stayovers.map((b) => ({ booking: b }))} emptyLabel={t('No stayovers.')} />
+      </section>
+
+      <section className="panel" aria-label={t('Needs attention')}>
+        <div className="panel-heading"><div><h2>{t('Needs attention')}</h2><p>{t('Unpaid / partial bookings')} · {t('Overdue balance')} · {t('Missing contact details')}</p></div></div>
+        <BookingTable items={needsAttention} emptyLabel={t('No issues found.')} showReason guestLast />
+      </section>
+    </main>
+  );
+}

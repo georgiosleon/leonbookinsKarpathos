@@ -246,6 +246,13 @@ export function BookingForm({
                   <span className="field-hint">{t('Amount already received.')}</span>
                 </label>
 
+
+                <label className="field">
+                  <span>{t('Balance due date')}</span>
+                  <input type="date" value={form.dueDate ?? ''} onChange={(event) => update('dueDate', event.target.value)} />
+                  <span className="field-hint">{t('Optional due date for outstanding balance.')}</span>
+                </label>
+
                 <label className="field">
                   <span>{t('Commission (€)')}</span>
                   <input type="number" min="0" step="0.01" value={form.commission} onChange={(event) => updateMoney('commission', event.target.value)} />

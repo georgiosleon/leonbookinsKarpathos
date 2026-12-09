@@ -179,15 +179,15 @@ export function BookingOptionsPage({ allowedResourceTypes = ['rooms'] } = {}) {
         {loading ? <p className="feedback" role="status" style={{ marginTop: '1rem' }}>{t('Loading booking options…')}</p> : (
           <div className="report-table-wrap" role="region" aria-label={t('Agencies')} tabIndex="0" style={{ marginTop: '1rem' }}>
             <table className="report-table">
-              <thead><tr><th>{t('Order')}</th><th>{t('Name')}</th><th>{t('Active')}</th><th>{t('Actions')}</th></tr></thead>
+              <thead><tr><th>{t('Actions')}</th><th>{t('Order')}</th><th>{t('Name')}</th><th>{t('Active')}</th></tr></thead>
               <tbody>
                 {agencies.map((item) => (
                   <tr key={item.id}>
-                    <td>{item.displayOrder ?? '—'}</td><td>{item.name}</td><td>{item.active ? t('Yes') : t('No')}</td>
                     <td><div className="form-actions" style={{ gap: '0.5rem' }}>
                       <button type="button" className="button button-muted" onClick={() => { clearFeedback(); setAgencyForm({ id: item.id, name: item.name ?? '', active: item.active !== false, displayOrder: item.displayOrder == null ? '' : String(item.displayOrder) }); }} disabled={busy}>{t('Edit')}</button>
                       <button type="button" className="button button-muted" onClick={() => { clearFeedback(); setConfirmDeleteAgency(item); }} disabled={busy}>{t('Delete')}</button>
                     </div></td>
+                    <td>{item.displayOrder ?? '—'}</td><td>{item.name}</td><td>{item.active ? t('Yes') : t('No')}</td>
                   </tr>
                 ))}
                 {agencies.length === 0 && <tr><td colSpan="4" className="report-empty-row">{t('No agencies have been added.')}</td></tr>}
@@ -212,15 +212,15 @@ export function BookingOptionsPage({ allowedResourceTypes = ['rooms'] } = {}) {
         {!loading && (
           <div className="report-table-wrap" role="region" aria-label={t('Guest counts')} tabIndex="0" style={{ marginTop: '1rem' }}>
             <table className="report-table">
-              <thead><tr><th>{t('Order')}</th><th>{t('Guests')}</th><th>{t('Label')}</th><th>{t('Active')}</th><th>{t('Actions')}</th></tr></thead>
+              <thead><tr><th>{t('Actions')}</th><th>{t('Order')}</th><th>{t('Guests')}</th><th>{t('Label')}</th><th>{t('Active')}</th></tr></thead>
               <tbody>
                 {guestCounts.map((item) => (
                   <tr key={item.id}>
-                    <td>{item.displayOrder ?? '—'}</td><td>{item.value}</td><td>{item.label || `${item.value}P`}</td><td>{item.active ? t('Yes') : t('No')}</td>
                     <td><div className="form-actions" style={{ gap: '0.5rem' }}>
                       <button type="button" className="button button-muted" onClick={() => { clearFeedback(); setGuestForm({ id: item.id, value: String(item.value ?? ''), label: item.label ?? '', active: item.active !== false, displayOrder: item.displayOrder == null ? '' : String(item.displayOrder) }); }} disabled={busy}>{t('Edit')}</button>
                       <button type="button" className="button button-muted" onClick={() => { clearFeedback(); setConfirmDeleteGuestCount(item); }} disabled={busy}>{t('Delete')}</button>
                     </div></td>
+                    <td>{item.displayOrder ?? '—'}</td><td>{item.value}</td><td>{item.label || `${item.value}P`}</td><td>{item.active ? t('Yes') : t('No')}</td>
                   </tr>
                 ))}
                 {guestCounts.length === 0 && <tr><td colSpan="5" className="report-empty-row">{t('No guest count options have been added.')}</td></tr>}

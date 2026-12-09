@@ -10,7 +10,8 @@ public record RoomResponse(
         boolean active,
         BigDecimal rentalTaxPerNight,
         String notes,
-        Integer displayOrder) {
+        Integer displayOrder,
+        String housekeepingStatus) {
 
     public static RoomResponse from(Room resource) {
         return new RoomResponse(
@@ -20,6 +21,7 @@ public record RoomResponse(
                 resource.isActive(),
                 resource.getRentalTaxPerNight(),
                 RoomRequest.normalizeNotes(resource.getNotes()),
-                resource.getDisplayOrder());
+                resource.getDisplayOrder(),
+                RoomRequest.normalizeHousekeepingStatus(resource.getHousekeepingStatus()));
     }
 }

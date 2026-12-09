@@ -36,6 +36,7 @@ class BookingsServiceTest {
     @Mock
     private BookingRepository bookingRepository;
 
+
     @Mock
     private RoomService resourceService;
 

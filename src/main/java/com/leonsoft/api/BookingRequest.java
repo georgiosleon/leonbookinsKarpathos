@@ -30,6 +30,7 @@ public record BookingRequest(
       @DecimalMin("0.0") BigDecimal charge,
       @DecimalMin("0.0") BigDecimal commission,
       @DecimalMin("0.0") BigDecimal received,
+      String dueDate,
       BigDecimal balance,
       @NotBlank @Pattern(regexp = "active|paid|cancelled") String status,
       @Size(max = 120) String identification,
@@ -57,9 +58,21 @@ public record BookingRequest(
         extraInfo = normalizeOptional(extraInfo);
         platformReservationId = normalizeOptional(platformReservationId);
         customerTypeId = normalizeOptional(customerTypeId);
+        dueDate = normalizeOptional(dueDate);
         agency = agency == null ? null : agency.trim();
         name = name == null ? null : name.trim();
         roomId = roomId == null ? null : roomId.trim();
+    }
+
+    @AssertTrue(message = "Due date must be a valid date.")
+    public boolean isDueDateValid() {
+        if (dueDate == null) return true;
+        try {
+            LocalDate.parse(dueDate, DATE_FORMAT);
+            return true;
+        } catch (DateTimeParseException exception) {
+            return false;
+        }
     }
 
     @AssertTrue(message = "Dates must be valid and departure must be after arrival.")
@@ -92,6 +105,7 @@ public record BookingRequest(
         booking.setCharge(charge);
         booking.setCommission(commission);
         booking.setReceived(received);
+        booking.setDueDate(dueDate == null ? null : com.leonsoft.services.BookingsUtils.parseEuroDate(dueDate));
         booking.setBalance(balance);
         booking.setStatus(com.leonsoft.models.BookingStatus.from(status));
         booking.setIdentification(identification);

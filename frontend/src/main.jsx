@@ -7,6 +7,7 @@ import { applyTheme, getStoredTheme } from './theme.js';
 
 applyTheme(getStoredTheme());
 
+const DashboardPage = lazy(() => import('./components/DashboardPage.jsx').then((m) => ({ default: m.DashboardPage })));
 const ReportsPage = lazy(() => import('./components/ReportsPage.jsx').then((m) => ({ default: m.ReportsPage })));
 const BookingOptionsPage = lazy(() => import('./components/BookingOptionsPage.jsx').then((m) => ({ default: m.BookingOptionsPage })));
 const UserManagement = lazy(() => import('./components/admin/UserManagement.jsx').then((m) => ({ default: m.UserManagement })));
@@ -32,6 +33,7 @@ function pageFromLocation() {
 }
 
 function resolveApp(page) {
+  if (page === 'dashboard') return DashboardPage;
   if (page === 'reports') return ReportsPage;
   if (page === 'resources' || page === 'customer-types' || page === 'booking-options') return BookingOptionsPage;
   if (page === 'users') return UserManagement;
@@ -54,7 +56,7 @@ function shouldHandleClientNavigation(event) {
 
 function ResourceTypeGuard({ allowedResourceTypes, location, setLocation }) {
   useEffect(() => {
-    if (location.page !== '' && location.page !== 'reports') return;
+    if (location.page !== '' && location.page !== 'reports' && location.page !== 'dashboard') return;
     const requestedType = location.type;
     const effectiveType = allowedResourceTypes.includes(requestedType) ? requestedType : allowedResourceTypes[0];
     if (requestedType === effectiveType) return;

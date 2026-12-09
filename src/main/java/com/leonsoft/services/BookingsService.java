@@ -2,7 +2,6 @@ package com.leonsoft.services;
 
 import com.leonsoft.models.Booking;
 import com.leonsoft.models.Room;
-import com.leonsoft.models.BookingStatus;
 import com.leonsoft.models.CustomerType;
 import com.leonsoft.models.User;
 import com.leonsoft.repositories.BookingRepository;
@@ -176,6 +175,9 @@ public class BookingsService {
             booking.setCharge(BookingsUtils.normalizeMoney(booking.getCharge()));
             booking.setCommission(BookingsUtils.normalizeMoney(booking.getCommission()));
             booking.setReceived(BookingsUtils.normalizeMoney(booking.getReceived()));
+            if (booking.getDueDate() == null && booking.getBalance() != null && booking.getBalance().compareTo(java.math.BigDecimal.ZERO) > 0) {
+                // keep null; due date is optional
+            }
             java.math.BigDecimal rentalTax = BookingsUtils.normalizeMoney(resource.getRentalTaxPerNight())
                     .multiply(java.math.BigDecimal.valueOf(booking.getNumOfNights()));
             booking.setRentalTax(BookingsUtils.normalizeMoney(rentalTax));

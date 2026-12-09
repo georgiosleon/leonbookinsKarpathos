@@ -35,7 +35,7 @@ class RoomServiceTest {
 
     @Test
     void createsNamedResourceWithGeneratedId() {
-        RoomRequest request = new RoomRequest("rooms", "  Suite 1  ", new java.math.BigDecimal("2.50"), "note", null);
+        RoomRequest request = new RoomRequest("rooms", "  Suite 1  ", new java.math.BigDecimal("2.50"), "note", null, "CLEAN");
         when(resourceRepository.save(any(Room.class)))
               .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -44,6 +44,7 @@ class RoomServiceTest {
         assertEquals("rooms", result.getType());
         assertEquals("Suite 1", result.getName());
         assertEquals(new java.math.BigDecimal("2.50"), result.getRentalTaxPerNight());
+        assertEquals("CLEAN", result.getHousekeepingStatus());
         assertEquals(1, result.getDisplayOrder());
         assertNotNull(result.getId());
         verify(resourceRepository).save(any(Room.class));
@@ -55,7 +56,7 @@ class RoomServiceTest {
 
         ResponseStatusException exception = assertThrows(
               ResponseStatusException.class,
-              () -> resourceService.create(new RoomRequest("rooms", "Room 1", java.math.BigDecimal.ZERO, null, null)));
+              () -> resourceService.create(new RoomRequest("rooms", "Room 1", java.math.BigDecimal.ZERO, null, null, null)));
 
         assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
     }
@@ -81,12 +82,13 @@ class RoomServiceTest {
         when(resourceRepository.save(any(Room.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Room updated = resourceService.update("r1",
-                new RoomUpdateRequest("  APT 2  ", new java.math.BigDecimal("2.50"), false, "note", 3));
+                new RoomUpdateRequest("  APT 2  ", new java.math.BigDecimal("2.50"), false, "note", 3, "DIRTY"));
 
         assertEquals("APT 2", updated.getName());
         assertEquals(new java.math.BigDecimal("2.50"), updated.getRentalTaxPerNight());
         assertEquals(false, updated.isActive());
         assertEquals(3, updated.getDisplayOrder());
+        assertEquals("DIRTY", updated.getHousekeepingStatus());
     }
 
     @Test
@@ -96,8 +98,19 @@ class RoomServiceTest {
         when(resourceRepository.existsByTypeAndNameIgnoreCaseAndIdNot("rooms", "APT 2", "r1")).thenReturn(true);
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> resourceService.update("r1", new RoomUpdateRequest("APT 2", java.math.BigDecimal.ZERO, true, null, null)));
+                () -> resourceService.update("r1", new RoomUpdateRequest("APT 2", java.math.BigDecimal.ZERO, true, null, null, null)));
 
         assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+    }
+
+    @Test
+    void updatesHousekeepingStatus() {
+        Room resource = new Room("r1", "rooms", "APT 1");
+        when(resourceRepository.findById("r1")).thenReturn(Optional.of(resource));
+        when(resourceRepository.save(any(Room.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Room updated = resourceService.updateHousekeeping("r1", "INSPECTED");
+
+        assertEquals("INSPECTED", updated.getHousekeepingStatus());
     }
 }

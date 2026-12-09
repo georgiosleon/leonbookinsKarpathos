@@ -49,6 +49,9 @@ public class Booking {
     @Column(name = "received", columnDefinition = INTEGER_COLUMN)
     private java.math.BigDecimal received;
 
+    @Column(name = "due_date")
+    private java.time.LocalDate dueDate;
+
     @Convert(converter = MoneyCentsConverter.class)
     @Column(name = "commission", columnDefinition = INTEGER_COLUMN)
     private java.math.BigDecimal commission;
