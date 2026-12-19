@@ -47,7 +47,8 @@ stateDiagram-v2
 ```text
 nights = days(endDate - startDate)
 rentalTax = normalize(room.rentalTaxPerNight) * nights
-balance = normalize(charge) - normalize(received) - normalize(commission) - normalize(rentalTax)
+balance = normalize(charge) - normalize(received) - normalize(commission)
+rentalSubTotal = normalize(charge) - normalize(rentalTax)
 ```
 
 ## 5) External rule-change model (future-safe)

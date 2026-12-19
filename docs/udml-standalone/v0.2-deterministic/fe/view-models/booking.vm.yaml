@@ -50,8 +50,11 @@ computed:
     formula: "room.rentalTaxPerNight * numOfNights"
     recalc_on: [startDate, endDate, roomId]
   balancePreview:
-    formula: "charge - (received + commission + rentalTaxPreview)"
-    recalc_on: [charge, received, commission, startDate, endDate, roomId]
+    formula: "charge - (received + commission)"
+    recalc_on: [charge, received, commission]
+  rentalSubTotalPreview:
+    formula: "charge - rentalTaxPreview"
+    recalc_on: [charge, startDate, endDate, roomId]
 
 formatting:
   moneyEUR:

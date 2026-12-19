@@ -43,8 +43,9 @@ export function estimateRentalTax(startDate, endDate, resource) {
   return Math.max(0, nightsBetween(startDate, endDate)) * (Number(resource?.rentalTaxPerNight) || 0);
 }
 
-export function estimateBalance(charge, received, commission, rentalTax = 0) {
-  return (Number(charge) || 0) - (Number(received) || 0) - (Number(commission) || 0) - (Number(rentalTax) || 0);
+// Balance excludes rental tax. Rental subtotal is shown separately (charge - rentalTax).
+export function estimateBalance(charge, received, commission) {
+  return (Number(charge) || 0) - (Number(received) || 0) - (Number(commission) || 0);
 }
 
 export function estimateRentalSubTotal(charge, rentalTax = 0) {

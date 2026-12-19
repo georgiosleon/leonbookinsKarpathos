@@ -62,7 +62,7 @@ rules:
 
   - id: RUL-BOOKING-004
     title: Financial calculations are backend authoritative
-    statement: "nights, rentalTax, balance, and money normalization are recalculated on save; rentalTax = rentalTaxPerNight * nights; balance = charge - (received + commission + rentalTax)."
+    statement: "nights, rentalTax, balance, rentalSubTotal, and money normalization are recalculated on save; rentalTax = rentalTaxPerNight * nights; balance = charge - (received + commission); rentalSubTotal = charge - rentalTax."
     source: [src/main/java/com/leonsoft/services/BookingsService.java, src/main/java/com/leonsoft/services/BookingsUtils.java]
 
   - id: RUL-BOOKING-005

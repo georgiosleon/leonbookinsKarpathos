@@ -1,5 +1,5 @@
 import yaml, json, pathlib
-root = pathlib.Path('/home/leon/dev/leonbookinsKarpathos/udml-standalone')
+root = pathlib.Path('/home/leon/dev/leonbookinsKarpathos/docs/udml-standalone')
 udml = yaml.safe_load((root/'leonbookinsKarpathos.udml.yaml').read_text())
 out = root/'simulations/sim-03-jsonforms-ui'
 

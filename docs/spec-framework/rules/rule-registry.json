@@ -44,7 +44,8 @@
       "approval": "internal",
       "formula": {
         "rentalTax": "rentalTaxPerNight * numOfNights",
-        "balance": "charge - (received + commission + rentalTax)"
+        "balance": "charge - (received + commission)",
+        "rentalSubTotal": "charge - rentalTax"
       }
     },
     {

@@ -83,7 +83,7 @@ $$
 \nexists a,b \in Bookings : Conflict(a,b)
 $$
 
-### T2. Balance formula
+### T2. Balance / rental-subtotal formulas
 $$
 nights = \max(0, days(end-start))
 $$
@@ -91,7 +91,10 @@ $$
 rentalTax = rentalTaxPerNight * nights
 $$
 $$
-balance = charge - (received + commission + rentalTax)
+balance = charge - (received + commission)
+$$
+$$
+rentalSubTotal = charge - rentalTax
 $$
 
 ### T3. Housekeeping state domain

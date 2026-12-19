@@ -24,7 +24,7 @@ entries:
     domain: Booking
     ui:
       screen: UI-SCR-BOOKINGS
-      components: [f_charge, f_received, f_commission, f_rentalTax, f_balance]
+      components: [f_charge, f_received, f_commission, f_rentalTax, f_rentalSubTotal, f_balance]
       view_model: fe/view-models/booking.vm.yaml
     api:
       rest: [API-BOOKING-002, API-BOOKING-003]

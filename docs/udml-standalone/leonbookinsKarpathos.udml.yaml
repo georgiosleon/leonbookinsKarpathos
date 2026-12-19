@@ -27,7 +27,8 @@ standards:
 
 glossary:
   bookable_status: "Booking status counted for overlap checks: active, paid."
-  balance: "charge - (received + commission + rentalTax)"
+  balance: "charge - (received + commission)"
+  rental_subtotal: "charge - rentalTax"
   rental_tax: "rentalTaxPerNight * numOfNights"
   housekeeping_status: "Room operational state: CLEAN, DIRTY, INSPECTED."
 
@@ -55,7 +56,7 @@ entities:
       commission: { type: money, currency: EUR, scale: 2, required: false, ui: NumberField }
       rentalTax: { type: money, currency: EUR, scale: 2, computed: true, ui: ReadOnlyField, rule: RUL-BOOKING-004 }
       balance: { type: money, currency: EUR, scale: 2, computed: true, ui: ReadOnlyField, rule: RUL-BOOKING-004 }
-      rentalSubTotal: { type: money, currency: EUR, scale: 2, computed: true, ui: ReadOnlyField }
+      rentalSubTotal: { type: money, currency: EUR, scale: 2, computed: true, ui: ReadOnlyField, rule: RUL-BOOKING-004 }
       dueDate: { type: date, required: false, ui: DateField, format_api: dd/MM/yyyy }
       identification: { type: string, required: false, maxLength: 120, ui: TextField }
       afm: { type: string, required: false, maxLength: 40, ui: TextField }
@@ -148,7 +149,7 @@ rules:
   - id: RUL-BOOKING-004
     type: calculation
     entity: Booking
-    text: "Backend recalculates nights, rentalTax=rentalTaxPerNight*nights, balance=charge-(received+commission+rentalTax), money normalized."
+    text: "Backend recalculates nights, rentalTax=rentalTaxPerNight*nights, balance=charge-(received+commission), rentalSubTotal=charge-rentalTax, money normalized."
     source: [src/main/java/com/leonsoft/services/BookingsService.java, src/main/java/com/leonsoft/services/BookingsUtils.java]
 
   - id: RUL-BOOKING-005

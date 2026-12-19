@@ -47,7 +47,8 @@ def rental_tax(b: Booking) -> int:
     return b.rentalTaxPerNight * nights(b)
 
 def balance(b: Booking) -> int:
-    return b.charge - (b.received + b.commission + rental_tax(b))
+    # Balance excludes rental tax (rental subtotal is charge - rental_tax).
+    return b.charge - (b.received + b.commission)
 
 # Reference "generated" API behavior (spec-derived)
 
@@ -169,7 +170,7 @@ def main():
     # T4 balance correctness
     t4_ok = True
     for b in B:
-        expected = b.charge - (b.received + b.commission + b.rentalTaxPerNight * max(0, b.end-b.start))
+        expected = b.charge - (b.received + b.commission)
         if balance(b) != expected:
             t4_ok = False
             add("T4_balance_correct", False, {"b":asdict(b), "got":balance(b), "expected":expected})

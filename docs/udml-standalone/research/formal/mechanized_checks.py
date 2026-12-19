@@ -2,7 +2,7 @@ import yaml, json, hashlib, pathlib, datetime, subprocess, sys
 from collections import Counter
 
 ROOT = pathlib.Path('/home/leon/dev/leonbookinsKarpathos')
-UDML_DIR = ROOT/'udml-standalone'
+UDML_DIR = ROOT/'docs/udml-standalone'
 UDML = UDML_DIR/'leonbookinsKarpathos.udml.yaml'
 OUT = UDML_DIR/'research/formal/mechanized-check-report.json'
 
@@ -131,9 +131,9 @@ add('P11','Balance/tax formula cases hold', ok, {'cases':out,'formula':'balance=
 # regenerate sim-01 and sim-02 outputs and compare hashes before/after
 def hash_file(p): return hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
 targets=[
-    (ROOT/'udml-standalone/simulations/sim-01-openapi-rest/generate.py', ROOT/'udml-standalone/simulations/sim-01-openapi-rest/openapi.generated.json'),
-    (ROOT/'udml-standalone/simulations/sim-02-sql-ddl/generate.py', ROOT/'udml-standalone/simulations/sim-02-sql-ddl/schema.generated.sql'),
-    (ROOT/'udml-standalone/simulations/sim-03-jsonforms-ui/generate.py', ROOT/'udml-standalone/simulations/sim-03-jsonforms-ui/booking.schema.json'),
+    (ROOT/'docs/udml-standalone/simulations/sim-01-openapi-rest/generate.py', ROOT/'docs/udml-standalone/simulations/sim-01-openapi-rest/openapi.generated.json'),
+    (ROOT/'docs/udml-standalone/simulations/sim-02-sql-ddl/generate.py', ROOT/'docs/udml-standalone/simulations/sim-02-sql-ddl/schema.generated.sql'),
+    (ROOT/'docs/udml-standalone/simulations/sim-03-jsonforms-ui/generate.py', ROOT/'docs/udml-standalone/simulations/sim-03-jsonforms-ui/booking.schema.json'),
 ]
 hashes_before={str(outp):hash_file(outp) for _,outp in targets}
 for gen,_ in targets:
@@ -144,14 +144,14 @@ add('P12','Regeneration deterministic (same bytes)', same, {'before':hashes_befo
 
 # P13 FE determinism artifacts present
 required=[
- 'udml-standalone/v0.2-deterministic/fe/screens/bookings.screen.yaml',
- 'udml-standalone/v0.2-deterministic/fe/state/bookings.state.yaml',
- 'udml-standalone/v0.2-deterministic/fe/interactions/bookings.interactions.yaml',
- 'udml-standalone/v0.2-deterministic/fe/view-models/booking.vm.yaml',
- 'udml-standalone/v0.2-deterministic/fe/validation/booking.validation.yaml',
- 'udml-standalone/v0.2-deterministic/fe/routes.yaml',
- 'udml-standalone/v0.2-deterministic/fe/complex-components/timeline.contract.yaml',
- 'udml-standalone/v0.2-deterministic/fe/complex-components/crud-table.contract.yaml',
+ 'docs/udml-standalone/v0.2-deterministic/fe/screens/bookings.screen.yaml',
+ 'docs/udml-standalone/v0.2-deterministic/fe/state/bookings.state.yaml',
+ 'docs/udml-standalone/v0.2-deterministic/fe/interactions/bookings.interactions.yaml',
+ 'docs/udml-standalone/v0.2-deterministic/fe/view-models/booking.vm.yaml',
+ 'docs/udml-standalone/v0.2-deterministic/fe/validation/booking.validation.yaml',
+ 'docs/udml-standalone/v0.2-deterministic/fe/routes.yaml',
+ 'docs/udml-standalone/v0.2-deterministic/fe/complex-components/timeline.contract.yaml',
+ 'docs/udml-standalone/v0.2-deterministic/fe/complex-components/crud-table.contract.yaml',
 ]
 missing=[p for p in required if not (ROOT/p).exists()]
 # parse present

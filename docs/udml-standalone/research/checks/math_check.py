@@ -1,7 +1,7 @@
 import json, yaml, pathlib, datetime, re
 from collections import Counter
 
-root = pathlib.Path('/home/leon/dev/leonbookinsKarpathos/udml-standalone')
+root = pathlib.Path('/home/leon/dev/leonbookinsKarpathos/docs/udml-standalone')
 udml_path = root/'leonbookinsKarpathos.udml.yaml'
 report = {
     'checked_at': datetime.datetime.now().isoformat(),

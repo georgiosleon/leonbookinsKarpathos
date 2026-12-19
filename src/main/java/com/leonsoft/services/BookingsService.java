@@ -181,8 +181,9 @@ public class BookingsService {
             java.math.BigDecimal rentalTax = BookingsUtils.normalizeMoney(resource.getRentalTaxPerNight())
                     .multiply(java.math.BigDecimal.valueOf(booking.getNumOfNights()));
             booking.setRentalTax(BookingsUtils.normalizeMoney(rentalTax));
+            // Balance excludes rental tax; rental subtotal is derived separately (charge - rentalTax).
             booking.setBalance(BookingsUtils.calculateBalance(
-                    booking.getCharge(), booking.getReceived(), booking.getCommission(), booking.getRentalTax()));
+                    booking.getCharge(), booking.getReceived(), booking.getCommission()));
 
             Booking saved = bookingRepository.save(booking);
             saved.setRoomName(resource.getName());

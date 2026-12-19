@@ -292,13 +292,16 @@ Invariant:
 \forall a,b \in Bookings,\ \neg conflict(a,b)
 \]
 
-Balance calculation:
+Balance / rental-subtotal calculation:
 
 \[
-balance = charge - (received + commission + rentalTax)
+rentalTax = rentalTaxPerNight \times nights
 \]
 \[
-rentalTax = rentalTaxPerNight \times nights
+balance = charge - (received + commission)
+\]
+\[
+rentalSubTotal = charge - rentalTax
 \]
 
 ### 6.3 FE determinism completeness score
@@ -369,7 +372,7 @@ External rules are never “silent code changes”. They require:
 
 ### 8.1 Input (example)
 
-“Active/paid bookings cannot overlap for the same room. Balance = charge - (received + commission + rentalTax). Admin/Operator can edit; Guest read-only. Housekeeping uses CLEAN/DIRTY/INSPECTED.”
+“Active/paid bookings cannot overlap for the same room. Balance = charge - (received + commission). Rental subtotal = charge - rentalTax. Admin/Operator can edit; Guest read-only. Housekeeping uses CLEAN/DIRTY/INSPECTED.”
 
 ### 8.2 UDML artifacts (saved)
 

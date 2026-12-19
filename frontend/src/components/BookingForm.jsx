@@ -57,7 +57,7 @@ export function BookingForm({
     onChange({ ...form, [name]: value });
   }
 
-  const balanceValue = estimateBalance(form.charge, form.received, form.commission, rentalTaxEstimate);
+  const balanceValue = estimateBalance(form.charge, form.received, form.commission);
   const rentalSubTotalValue = estimateRentalSubTotal(form.charge, rentalTaxEstimate);
   const balanceStatus = balanceValue === 0 ? 'paid' : balanceValue > 0 ? 'due' : 'overpaid';
   const balanceStatusText = balanceStatus === 'paid'
@@ -78,12 +78,16 @@ export function BookingForm({
   if (chargeNum === null && ((receivedNum ?? 0) > 0 || (commissionNum ?? 0) > 0)) {
     financeWarnings.push(t('Total charged is empty, but received or commission was entered.'));
   }
-  const financeSummary = t('Summary: {charge} − {received} − {commission} − {tax} = {balance}', {
+  const financeSummary = t('Summary: {charge} − {received} − {commission} = {balance}', {
     charge: formatMoney(chargeNum ?? 0, locale),
     received: formatMoney(receivedNum ?? 0, locale),
     commission: formatMoney(commissionNum ?? 0, locale),
-    tax: formatMoney(rentalTaxEstimate, locale),
     balance: formatMoney(balanceValue, locale),
+  });
+  const rentalSubTotalSummary = t('Summary: {charge} − {tax} = {rentalSubTotal}', {
+    charge: formatMoney(chargeNum ?? 0, locale),
+    tax: formatMoney(rentalTaxEstimate, locale),
+    rentalSubTotal: formatMoney(rentalSubTotalValue, locale),
   });
 
   return (
@@ -246,17 +250,17 @@ export function BookingForm({
                   <span className="field-hint">{t('Amount already received.')}</span>
                 </label>
 
-
-                <label className="field">
-                  <span>{t('Balance due date')}</span>
-                  <input type="date" value={form.dueDate ?? ''} onChange={(event) => update('dueDate', event.target.value)} />
-                  <span className="field-hint">{t('Optional due date for outstanding balance.')}</span>
-                </label>
-
                 <label className="field">
                   <span>{t('Commission (€)')}</span>
                   <input type="number" min="0" step="0.01" value={form.commission} onChange={(event) => updateMoney('commission', event.target.value)} />
                   <span className="field-hint">{t('If any.')}</span>
+                </label>
+              </div>
+              <div className="form-grid finance-grid finance-grid-single">
+                <label className="field">
+                  <span>{t('Balance due date')}</span>
+                  <input type="date" value={form.dueDate ?? ''} onChange={(event) => update('dueDate', event.target.value)} />
+                  <span className="field-hint">{t('Optional due date for outstanding balance.')}</span>
                 </label>
               </div>
             </div>
@@ -281,22 +285,33 @@ export function BookingForm({
             </div>
           </div>
 
-          <div className={`finance-balance-card finance-balance-${balanceStatus}`} aria-live="polite">
-            <div>
-              <p className="finance-balance-label">{t('Balance (€)')}</p>
-              <p className="finance-balance-value">{formatMoney(balanceValue, locale)}</p>
+          <div className={`finance-balance-card finance-balance-${balanceStatus}`} aria-live="polite" style={{ display: 'grid', gap: '12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap' }}>
+              <div>
+                <p className="finance-balance-label">{t('Balance (€)')}</p>
+                <p className="finance-balance-value">{formatMoney(balanceValue, locale)}</p>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <p className="finance-balance-status" style={{ fontSize: '14px', margin: 0 }}>{balanceStatusText}</p>
+                <p className="field-hint" style={{ fontSize: '14px', margin: '4px 0 0' }}>
+                  {balanceStatus === 'due'
+                    ? t('Customer owes this amount.')
+                    : balanceStatus === 'overpaid'
+                      ? t('Overpaid / credit balance.')
+                      : t('No amount due.')}
+                </p>
+              </div>
             </div>
-            <div className="finance-balance-meta">
-              <p className="finance-balance-status">{balanceStatusText}</p>
-              <p className="field-hint">
-                {balanceStatus === 'due'
-                  ? t('Customer owes this amount.')
-                  : balanceStatus === 'overpaid'
-                    ? t('Overpaid / credit balance.')
-                    : t('No amount due.')}
-              </p>
-              <p className="field-hint">{financeSummary}</p>
-              <p className="field-hint">{t('Balance = Total charged − Received − Commission − Rental tax')}</p>
+
+            <div style={{ display: 'grid', gap: '10px', fontSize: '14px' }}>
+              <div style={{ display: 'grid', gap: '2px' }}>
+                <p className="field-hint" style={{ fontSize: '14px', margin: 0 }}>{t('Balance = Total charged − Received − Commission')}</p>
+                <p className="field-hint" style={{ fontSize: '14px', margin: 0, fontWeight: 600 }}>{financeSummary}</p>
+              </div>
+              <div style={{ display: 'grid', gap: '2px' }}>
+                <p className="field-hint" style={{ fontSize: '14px', margin: 0 }}>{t('Rental subtotal = Total charged − Rental tax')}</p>
+                <p className="field-hint" style={{ fontSize: '14px', margin: 0, fontWeight: 600 }}>{rentalSubTotalSummary}</p>
+              </div>
             </div>
           </div>
 
