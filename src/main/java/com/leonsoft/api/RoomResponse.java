@@ -11,7 +11,12 @@ public record RoomResponse(
         BigDecimal rentalTaxPerNight,
         String notes,
         Integer displayOrder,
-        String housekeepingStatus) {
+        String housekeepingStatus,
+        String amaNumber,
+        String taxProfile,
+        String climateFeeType,
+        boolean vatApplicable,
+        boolean stayoverFeeApplicable) {
 
     public static RoomResponse from(Room resource) {
         return new RoomResponse(
@@ -22,6 +27,11 @@ public record RoomResponse(
                 resource.getRentalTaxPerNight(),
                 RoomRequest.normalizeNotes(resource.getNotes()),
                 resource.getDisplayOrder(),
-                RoomRequest.normalizeHousekeepingStatus(resource.getHousekeepingStatus()));
+                RoomRequest.normalizeHousekeepingStatus(resource.getHousekeepingStatus()),
+                RoomRequest.normalizeNotes(resource.getAmaNumber()),
+                resource.getTaxProfile(),
+                resource.getClimateFeeType(),
+                resource.isVatApplicable(),
+                resource.isStayoverFeeApplicable());
     }
 }

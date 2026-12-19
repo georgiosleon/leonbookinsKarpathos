@@ -8,6 +8,10 @@ import {
   bookingPdfUrl,
   isAuthRedirectError,
   logout,
+  fetchProfitReport,
+  fetchStrDeclarationReport,
+  fetchClimateFeeReport,
+  downloadReportPdf,
 } from '../bookingApi.js';
 import { selectBookingsForReport, summarizeBookings } from '../reportLogic.js';
 
@@ -50,6 +54,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [customerTypeFilter, setCustomerTypeFilter] = useState('');
   const [nameFilter, setNameFilter] = useState('');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('');
+  const [reportSection, setReportSection] = useState('bookings');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -180,6 +185,15 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
         allowedResourceTypes={allowedResourceTypes}
       />
 
+      <div className="toolbar" aria-label={t('Reports sections')} style={{ marginBottom: '1rem' }}>
+        {[{id:'bookings', label:t('Bookings report')}, {id:'profit', label:t('Profit reports')}, {id:'compliance', label:t('Compliance reports')}].map((item) => (
+          <button key={item.id} type="button" className={`button ${reportSection===item.id ? 'button-primary' : 'button-muted'}`} onClick={()=>setReportSection(item.id)} aria-pressed={reportSection===item.id}>
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {reportSection === 'bookings' && (<>
       <section className="panel" aria-label={t('Report period')}>
         <div className="panel-heading">
           <div />
@@ -193,7 +207,6 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
           </div>
         </div>
 
-        {error && <p className="feedback feedback-error" role="alert">{error}</p>}
         {reportRangeInvalid && <p className="feedback feedback-error" role="alert">{t('From date must be before or equal to To date.')}</p>}
         <div className="report-filters">
           <label className="field">
@@ -269,7 +282,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
             <SummaryCard label={t('Received')} value={formatMoney(summary.received, locale)} detail={t('Active and paid bookings')} />
             <SummaryCard label={t('Rental tax (€)')} value={formatMoney(summary.rentalTax, locale)} detail={t('Active and paid bookings')} />
             <SummaryCard label={t('Rental subtotal (€)')} value={formatMoney((Number(summary.charge)||0)-(Number(summary.rentalTax)||0), locale)} detail={t('Total charged less rental tax')} />
-            <SummaryCard label={t('Balance')} value={formatMoney(summary.balance, locale)} detail={t('Total charged less received, commission, and rental tax')} />
+            <SummaryCard label={t('Balance')} value={formatMoney(summary.balance, locale)} detail={t('Total charged less received and commission')} />
           </section>
 
           <SummaryTable
@@ -367,11 +380,129 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
       )}
 
 
+      </>)}
+
+      {reportSection === 'profit' && <FinancialReportsPanel locale={locale} t={t} mode="profit" />}
+      {reportSection === 'compliance' && <FinancialReportsPanel locale={locale} t={t} mode="compliance" />}
+
       {error && <p className="feedback feedback-error" role="alert">{error}</p>}
     </main>
   );
 }
 
+
+
+
+function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
+  const today = new Date();
+  const [month, setMonth] = useState(`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`);
+  const [from, setFrom] = useState(`${today.getFullYear()}-01-01`);
+  const [to, setTo] = useState(`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(new Date(today.getFullYear(), today.getMonth()+1, 0).getDate()).padStart(2,'0')}`);
+  const [profit, setProfit] = useState(null);
+  const [str, setStr] = useState(null);
+  const [climate, setClimate] = useState(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const isProfit = mode === 'profit';
+
+  async function load() {
+    // Cleared date/month inputs would otherwise be sent to the backend and
+    // rejected with a 400, blanking panels unrelated to the changed filter.
+    if (isProfit ? !from || !to : !month) {
+      setErr(isProfit ? t('Select a period.') : t('Select a month.'));
+      setProfit(null); setStr(null); setClimate(null);
+      return;
+    }
+    setBusy(true); setErr('');
+    // Only fetch the reports for the visible tab, and load each independently
+    // so one failing endpoint cannot hide the other's data.
+    const jobs = isProfit
+      ? [['profit', fetchProfitReport(from, to)]]
+      : [['str', fetchStrDeclarationReport(month)], ['climate', fetchClimateFeeReport(month)]];
+    const results = await Promise.allSettled(jobs.map(([, promise]) => promise));
+    const messages = [];
+    results.forEach((result, i) => {
+      const key = jobs[i][0];
+      const setter = key === 'profit' ? setProfit : key === 'str' ? setStr : setClimate;
+      if (result.status === 'fulfilled') setter(result.value);
+      else { setter(null); messages.push(result.reason?.message || String(result.reason)); }
+    });
+    if (messages.length) setErr(messages.join(' '));
+    setBusy(false);
+  }
+
+  async function exportPdf(url, filename) {
+    setErr('');
+    try { await downloadReportPdf(url, filename); }
+    catch (e) { setErr(e.message); }
+  }
+
+  useEffect(() => { load(); }, [from, to, month, mode]); // eslint-disable-line
+
+  const money = (v) => formatMoney(Number(v)||0, locale);
+  return (
+    <section className="panel" aria-label={isProfit ? t('Profit reports') : t('Compliance reports')}>
+      <div className="panel-heading"><div><h2>{isProfit ? t('Profit reports') : t('Compliance reports')}</h2><p>{isProfit ? t('Profit summary and profit estimate (estimates for accountant handoff).') : t('AADE STR declarations and climate resilience fee (estimates for accountant handoff).')}</p></div>
+        <div className="report-actions"><button type="button" className="button button-muted" onClick={load} disabled={busy}>{t('Refresh')}</button></div>
+      </div>
+      {busy && <p className="feedback" role="status">{t('Loading...')}</p>}
+      {err && <p className="feedback feedback-error" role="alert">{err}</p>}
+      <div className="report-filters">
+        {isProfit && (<>
+          <label className="field"><span>{t('Profit from')}</span><input type="date" value={from} onChange={(e)=>{ const v=e.target.value; setFrom(v); if (to && v && v>to) setTo(v); }} /></label>
+          <label className="field"><span>{t('Profit to')}</span><input type="date" min={from||undefined} value={to} onChange={(e)=>{ const v=e.target.value; setTo(v); if (from && v && v<from) setFrom(v); }} /></label>
+        </>)}
+        {!isProfit && (
+          <label className="field"><span>{t('Month (AADE / climate fee)')}</span><input type="month" value={month} onChange={(e)=>setMonth(e.target.value)} /></label>
+        )}
+      </div>
+
+      {isProfit && profit && (
+        <details open style={{marginTop:'1rem'}}>
+          <summary className="panel-heading" style={{cursor:'pointer', listStyle:'revert'}}><div><h3 style={{display:'inline'}}>{t('Profit summary')}</h3><p>{t('Gross rent minus commission and owner expenses. Climate fee shown separately as guest pass-through.')}</p></div></summary>
+          <div className="action-row" style={{marginTop:'0.5rem'}}><button type="button" className="button button-muted" onClick={() => exportPdf(`/api/v1/financial-reports/profit/pdf?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, `profit-${from}-${to}.pdf`)}>{t('Export PDF')}</button></div>
+          <div className="report-summary-grid" style={{marginTop:'0.5rem'}}>
+            <SummaryCard label={t('Gross rent')} value={money(profit.grossRent)} detail={t('Active/paid bookings')} />
+            <SummaryCard label={t('Commission')} value={money(profit.commission)} detail={t('Active/paid bookings')} />
+            <SummaryCard label={t('Climate fee (pass-through)')} value={money(profit.climateFeePassThrough)} detail={t('Collected/remitted separately')} />
+            <SummaryCard label={t('Owner expenses')} value={money(profit.ownerExpenses)} detail={t('Expense records')} />
+            <SummaryCard label={t('Net before owner tax')} value={money(profit.netBeforeOwnerTax)} detail={t('Gross − commission − expenses')} />
+          </div>
+          <div className="report-table-wrap" role="region" aria-label={t('Profit by property')} tabIndex="0">
+            <table className="report-table"><thead><tr><th>{t('Property')}</th><th>{t('Bookings')}</th><th>{t('Nights')}</th><th>{t('Gross rent')}</th><th>{t('Commission')}</th><th>{t('Climate fee')}</th><th>{t('Expenses')}</th><th>{t('Net before owner tax')}</th></tr></thead>
+            <tbody>{(profit.rows||[]).map((r)=>(<tr key={r.propertyId}><th scope="row">{r.propertyName}</th><td>{r.bookings}</td><td>{r.nights}</td><td>{money(r.grossRent)}</td><td>{money(r.commission)}</td><td>{money(r.climateFeePassThrough)}</td><td>{money(r.ownerExpenses)}</td><td>{money(r.netBeforeOwnerTax)}</td></tr>))}
+            {(!profit.rows||profit.rows.length===0) && <tr><td colSpan="8" className="report-empty-row">{t('No data for this period.')}</td></tr>}</tbody></table>
+          </div>
+        </details>
+      )}
+
+      {!isProfit && str && (
+        <details open style={{marginTop:'1rem'}}>
+          <summary className="panel-heading" style={{cursor:'pointer', listStyle:'revert'}}><div><h3 style={{display:'inline'}}>{t('AADE STR declarations (departure month)')}</h3><p>{t('Due by {date}. Total rent: {total}', { date: str.dueDate, total: money(str.totalGrossRent) })}</p></div></summary>
+          <div className="action-row" style={{marginTop:'0.5rem'}}><button type="button" className="button button-muted" onClick={() => exportPdf(`/api/v1/financial-reports/str-declarations/pdf?month=${encodeURIComponent(month)}`, `str-declarations-${month}.pdf`)}>{t('Export PDF')}</button></div>
+          <div className="report-table-wrap" role="region" aria-label={t('AADE STR declarations table')} tabIndex="0">
+            <table className="report-table"><thead><tr><th>{t('Property')}</th><th>{t('AMA')}</th><th>{t('Guest')}</th><th>{t('ID/Passport')}</th><th>{t('Arrival')}</th><th>{t('Departure')}</th><th>{t('Nights')}</th><th>{t('Gross rent')}</th><th>{t('Status')}</th><th>{t('Warnings')}</th></tr></thead>
+            <tbody>{(str.rows||[]).map((r)=>(<tr key={r.bookingId}><td>{r.propertyName}</td><td>{r.amaNumber||'—'}</td><td>{r.guestName}</td><td>{r.guestId||'—'}</td><td>{r.checkIn}</td><td>{r.checkOut}</td><td>{r.nights}</td><td>{money(r.grossRent)}</td><td>{r.status||'—'}</td><td>{r.warnings || '—'}</td></tr>))}
+            {(!str.rows||str.rows.length===0) && <tr><td colSpan="10" className="report-empty-row">{t('No departures in this month.')}</td></tr>}</tbody></table>
+          </div>
+        </details>
+      )}
+
+      {!isProfit && climate && (
+        <details open style={{marginTop:'1rem'}}>
+          <summary className="panel-heading" style={{cursor:'pointer', listStyle:'revert'}}><div><h3 style={{display:'inline'}}>{t('Climate resilience fee (monthly)')}</h3><p>{t('Due by {date}. Nights: {nights}. Total: {total}', { date: climate.dueDate, nights: climate.nightsInMonth, total: money(climate.totalFee) })}</p></div></summary>
+          <div className="action-row" style={{marginTop:'0.5rem'}}><button type="button" className="button button-muted" onClick={() => exportPdf(`/api/v1/financial-reports/climate-fee/pdf?month=${encodeURIComponent(month)}`, `climate-fee-${month}.pdf`)}>{t('Export PDF')}</button></div>
+          <div className="report-table-wrap" role="region" aria-label={t('Climate fee table')} tabIndex="0">
+            <table className="report-table"><thead><tr><th>{t('Property')}</th><th>{t('Type')}</th><th>{t('Arrival')}</th><th>{t('Departure')}</th><th>{t('Nights in month')}</th><th>{t('Nightly rate')}</th><th>{t('Fee amount')}</th></tr></thead>
+            <tbody>{(climate.rows||[]).map((r,i)=>(<tr key={r.bookingId+'-'+i}><td>{r.propertyName}</td><td>{r.climateFeeType}</td><td>{r.checkIn}</td><td>{r.checkOut}</td><td>{r.nightsInMonth}</td><td>{money(r.nightlyRate)}</td><td>{money(r.feeAmount)}</td></tr>))}
+            {(!climate.rows||climate.rows.length===0) && <tr><td colSpan="7" className="report-empty-row">{t('No climate-fee nights in this month.')}</td></tr>}</tbody></table>
+          </div>
+        </details>
+      )}
+
+    </section>
+  );
+}
 function SummaryCard({ label, value, detail }) {
   return (
     <article className="report-summary-card">

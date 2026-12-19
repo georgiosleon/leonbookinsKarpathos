@@ -69,6 +69,11 @@ public class RoomService {
         if (request.housekeepingStatus() != null && !request.housekeepingStatus().isBlank()) {
             resource.setHousekeepingStatus(RoomRequest.normalizeHousekeepingStatus(request.housekeepingStatus()));
         }
+        resource.setAmaNumber(RoomRequest.normalizeNotes(request.amaNumber()));
+        resource.setTaxProfile(RoomRequest.normalizeTaxProfile(request.taxProfile()));
+        resource.setClimateFeeType(RoomRequest.normalizeClimateFeeType(request.climateFeeType()));
+        resource.setVatApplicable(Boolean.TRUE.equals(request.vatApplicable()));
+        resource.setStayoverFeeApplicable(Boolean.TRUE.equals(request.stayoverFeeApplicable()));
         Room saved = resourceRepository.save(resource);
         return saved;
     }

@@ -89,7 +89,7 @@ test('calculates display-only night, tax, and balance estimates', () => {
   assert.equal(nightsBetween('2026-03-11', '2026-03-08'), -3);
   assert.equal(estimateRentalTax('2026-03-08', '2026-03-11', { rentalTaxPerNight: 12.5 }), 37.5);
   assert.equal(estimateRentalTax('2026-03-11', '2026-03-08', { rentalTaxPerNight: 12.5 }), 0);
-  assert.equal(estimateBalance('100.50', '20', '5.25', '2.00'), 73.25);
+  assert.equal(estimateBalance('100.50', '20', '5.25'), 75.25); // rental tax is excluded from the balance
 });
 
 test('availability conflicts only for overlapping bookable bookings in the same resource', () => {

@@ -43,12 +43,29 @@ public class Room {
     @Column(name = "housekeeping_status")
     private String housekeepingStatus;
 
+    @Column(name = "ama_number")
+    private String amaNumber;
+
+    @Column(name = "tax_profile")
+    private String taxProfile; // INDIVIDUAL_1_2 | BUSINESS_3PLUS_OR_COMPANY
+
+    @Column(name = "climate_fee_type")
+    private String climateFeeType; // APARTMENT_ROOM | DETACHED_LT_80 | DETACHED_GT_80
+
+    @Column(name = "vat_applicable", nullable = false)
+    private boolean vatApplicable;
+
+    @Column(name = "stayover_fee_applicable", nullable = false)
+    private boolean stayoverFeeApplicable;
+
     public Room(String id, String type, String name) {
         this.id = id;
         this.type = type;
         this.name = name;
         this.active = true;
         this.housekeepingStatus = "CLEAN";
+        this.taxProfile = "INDIVIDUAL_1_2";
+        this.climateFeeType = "APARTMENT_ROOM";
     }
 
     public String getHousekeepingStatus() {
@@ -57,5 +74,13 @@ public class Room {
 
     public void setHousekeepingStatus(String housekeepingStatus) {
         this.housekeepingStatus = housekeepingStatus;
+    }
+
+    public String getTaxProfile() {
+        return (taxProfile == null || taxProfile.isBlank()) ? "INDIVIDUAL_1_2" : taxProfile;
+    }
+
+    public String getClimateFeeType() {
+        return (climateFeeType == null || climateFeeType.isBlank()) ? "APARTMENT_ROOM" : climateFeeType;
     }
 }

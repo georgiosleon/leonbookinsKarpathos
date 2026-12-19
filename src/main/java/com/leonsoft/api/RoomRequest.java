@@ -14,7 +14,12 @@ public record RoomRequest(
       @DecimalMin("0.0") BigDecimal rentalTaxPerNight,
       @Size(max = 2000) String notes,
       @Min(1) Integer displayOrder,
-      @Pattern(regexp = "CLEAN|DIRTY|INSPECTED") String housekeepingStatus) {
+      @Pattern(regexp = "CLEAN|DIRTY|INSPECTED") String housekeepingStatus,
+      @Size(max = 60) String amaNumber,
+      @Pattern(regexp = "INDIVIDUAL_1_2|BUSINESS_3PLUS_OR_COMPANY") String taxProfile,
+      @Pattern(regexp = "APARTMENT_ROOM|DETACHED_LT_80|DETACHED_GT_80") String climateFeeType,
+      Boolean vatApplicable,
+      Boolean stayoverFeeApplicable) {
 
     public Room toResource(String id) {
         String resolvedType = (type == null || type.isBlank()) ? com.leonsoft.models.RoomType.ROOMS : type.trim();
@@ -23,6 +28,11 @@ public record RoomRequest(
         resource.setNotes(normalizeNotes(notes));
         resource.setDisplayOrder(displayOrder);
         resource.setHousekeepingStatus(normalizeHousekeepingStatus(housekeepingStatus));
+        resource.setAmaNumber(normalizeNotes(amaNumber));
+        resource.setTaxProfile(normalizeTaxProfile(taxProfile));
+        resource.setClimateFeeType(normalizeClimateFeeType(climateFeeType));
+        resource.setVatApplicable(Boolean.TRUE.equals(vatApplicable));
+        resource.setStayoverFeeApplicable(Boolean.TRUE.equals(stayoverFeeApplicable));
         return resource;
     }
 
@@ -39,5 +49,15 @@ public record RoomRequest(
             return "CLEAN";
         }
         return status.trim().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    public static String normalizeTaxProfile(String value) {
+        if (value == null || value.isBlank()) return "INDIVIDUAL_1_2";
+        return value.trim();
+    }
+
+    public static String normalizeClimateFeeType(String value) {
+        if (value == null || value.isBlank()) return "APARTMENT_ROOM";
+        return value.trim();
     }
 }

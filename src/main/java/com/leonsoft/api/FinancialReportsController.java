@@ -1,0 +1,201 @@
+package com.leonsoft.api;
+
+import com.leonsoft.models.Booking;
+import com.leonsoft.models.Expense;
+import com.leonsoft.models.Room;
+import com.leonsoft.repositories.BookingRepository;
+import com.leonsoft.repositories.ExpenseRepository;
+import com.leonsoft.repositories.RoomRepository;
+import com.leonsoft.services.BookingsUtils;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.*;
+import java.util.stream.Collectors;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/v1/financial-reports")
+public class FinancialReportsController {
+    private final BookingRepository bookingRepository;
+    private final RoomRepository roomRepository;
+    private final ExpenseRepository expenseRepository;
+    private final com.leonsoft.services.ClimateFeeRateService climateFeeRateService;
+
+    public FinancialReportsController(BookingRepository bookingRepository, RoomRepository roomRepository, ExpenseRepository expenseRepository, com.leonsoft.services.ClimateFeeRateService climateFeeRateService) {
+        this.bookingRepository = bookingRepository;
+        this.roomRepository = roomRepository;
+        this.expenseRepository = expenseRepository;
+        this.climateFeeRateService = climateFeeRateService;
+    }
+
+    public record ProfitRow(String propertyId, String propertyName, long bookings, long nights, BigDecimal grossRent, BigDecimal commission,
+                            BigDecimal climateFeePassThrough, BigDecimal ownerExpenses, BigDecimal netBeforeOwnerTax, BigDecimal received, BigDecimal balance) {}
+    public record ProfitReport(BigDecimal grossRent, BigDecimal commission, BigDecimal climateFeePassThrough, BigDecimal ownerExpenses,
+                               BigDecimal netBeforeOwnerTax, BigDecimal received, BigDecimal balance, List<ProfitRow> rows) {}
+
+    @GetMapping(path = "/profit", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ProfitReport profit(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                               @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                               @RequestParam(required = false) String propertyId) {
+        List<Booking> bookings = bookingRepository.findAllByOrderByStartDateAsc().stream()
+                .filter(b -> b.getStartDate() != null && !b.getStartDate().isBefore(from) && !b.getStartDate().isAfter(to))
+                .filter(b -> b.getStatus() == null || com.leonsoft.models.BookingStatus.isBookable(b.getStatus()))
+                .filter(b -> propertyId == null || propertyId.isBlank() || propertyId.equals(b.getRoomId()))
+                .toList();
+        List<Expense> expenses = expenseRepository.findByExpenseDateBetweenOrderByExpenseDateDesc(from, to).stream()
+                .filter(e -> propertyId == null || propertyId.isBlank() || propertyId.equals(e.getPropertyId()))
+                .toList();
+        Map<String, Room> rooms = roomRepository.findAllOrderedForDisplay().stream().collect(Collectors.toMap(Room::getId, r -> r, (a,b)->a));
+        Map<String, List<Booking>> byProp = bookings.stream().collect(Collectors.groupingBy(Booking::getRoomId));
+        Map<String, List<Expense>> expByProp = expenses.stream().collect(Collectors.groupingBy(Expense::getPropertyId));
+        Set<String> propIds = new TreeSet<>();
+        propIds.addAll(byProp.keySet());
+        propIds.addAll(expByProp.keySet());
+        if (propertyId != null && !propertyId.isBlank()) { propIds.clear(); propIds.add(propertyId); }
+        List<ProfitRow> rows = new ArrayList<>();
+        for (String pid : propIds) {
+            List<Booking> bs = byProp.getOrDefault(pid, List.of());
+            List<Expense> es = expByProp.getOrDefault(pid, List.of());
+            BigDecimal gross = sumBookings(bs, Booking::getCharge);
+            BigDecimal commission = sumBookings(bs, Booking::getCommission);
+            BigDecimal climate = sumBookings(bs, Booking::getRentalTax);
+            BigDecimal ownerExpenses = sumExp(es);
+            BigDecimal net = BookingsUtils.normalizeMoney(gross.subtract(commission).subtract(ownerExpenses));
+            BigDecimal received = sumBookings(bs, Booking::getReceived);
+            BigDecimal balance = sumBookings(bs, Booking::getBalance);
+            String name = rooms.containsKey(pid) ? rooms.get(pid).getName() : pid;
+            long nights = bs.stream().mapToLong(b -> b.getNumOfNights() == null ? 0 : b.getNumOfNights()).sum();
+            rows.add(new ProfitRow(pid, name, bs.size(), nights, gross, commission, climate, ownerExpenses, net, received, balance));
+        }
+        return new ProfitReport(sumRows(rows, ProfitRow::grossRent), sumRows(rows, ProfitRow::commission), sumRows(rows, ProfitRow::climateFeePassThrough),
+                sumRows(rows, ProfitRow::ownerExpenses), sumRows(rows, ProfitRow::netBeforeOwnerTax), sumRows(rows, ProfitRow::received), sumRows(rows, ProfitRow::balance), rows);
+    }
+
+    public record StrDeclarationRow(String bookingId, String propertyId, String propertyName, String amaNumber, String guestName, String guestId,
+                                    LocalDate checkIn, LocalDate checkOut, Integer nights, BigDecimal grossRent, String platform, String status, String warnings) {}
+    public record StrDeclarationReport(String month, LocalDate dueDate, long count, BigDecimal totalGrossRent, List<StrDeclarationRow> rows) {}
+
+    @GetMapping(path = "/str-declarations", produces = MediaType.APPLICATION_JSON_VALUE)
+    public StrDeclarationReport strDeclarations(@RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, @RequestParam(required = false) String propertyId) {
+        LocalDate start = month.atDay(1);
+        LocalDate end = month.atEndOfMonth();
+        Map<String, Room> rooms = roomRepository.findAllOrderedForDisplay().stream().collect(Collectors.toMap(Room::getId, r -> r, (a,b)->a));
+        List<StrDeclarationRow> rows = bookingRepository.findAllByOrderByStartDateAsc().stream()
+                .filter(b -> b.getEndDate() != null && !b.getEndDate().isBefore(start) && !b.getEndDate().isAfter(end))
+                .filter(b -> propertyId == null || propertyId.isBlank() || propertyId.equals(b.getRoomId()))
+                .map(b -> {
+                    Room r = rooms.get(b.getRoomId());
+                    String ama = r != null ? r.getAmaNumber() : null;
+                    String id = b.getIdentification();
+                    java.util.List<String> warns = new java.util.ArrayList<>();
+                    if (ama == null || ama.isBlank()) warns.add("MISSING_AMA");
+                    if (id == null || id.isBlank()) warns.add("MISSING_GUEST_ID");
+                    if (b.getCharge() == null) warns.add("MISSING_RENT");
+                    return new StrDeclarationRow(b.getId(), b.getRoomId(), r != null ? r.getName() : b.getRoomId(), ama,
+                            b.getName(), id, b.getStartDate(), b.getEndDate(), b.getNumOfNights(),
+                            BookingsUtils.normalizeMoney(b.getCharge()), b.getPlatformReservationId(), b.getStatus() == null ? null : b.getStatus().getValue(),
+                            String.join(",", warns));
+                }).toList();
+        BigDecimal total = rows.stream().map(StrDeclarationRow::grossRent).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new StrDeclarationReport(month.toString(), month.plusMonths(1).atDay(20), rows.size(), BookingsUtils.normalizeMoney(total), rows);
+    }
+
+    public record ClimateFeeRow(String bookingId, String propertyId, String propertyName, String climateFeeType, LocalDate checkIn, LocalDate checkOut,
+                                long nightsInMonth, BigDecimal nightlyRate, BigDecimal feeAmount) {}
+    public record ClimateFeeReport(String month, LocalDate dueDate, long nightsInMonth, BigDecimal totalFee, List<ClimateFeeRow> rows) {}
+
+    @GetMapping(path = "/climate-fee", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ClimateFeeReport climateFee(@RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, @RequestParam(required = false) String propertyId) {
+        LocalDate start = month.atDay(1);
+        LocalDate end = month.atEndOfMonth();
+        Map<String, Room> rooms = roomRepository.findAllOrderedForDisplay().stream().collect(Collectors.toMap(Room::getId, r -> r, (a,b)->a));
+        List<ClimateFeeRow> rows = new ArrayList<>();
+        for (Booking b : bookingRepository.findAllByOrderByStartDateAsc()) {
+            if (b.getStartDate() == null || b.getEndDate() == null) continue;
+            if (b.getStatus() != null && !com.leonsoft.models.BookingStatus.isBookable(b.getStatus())) continue;
+            if (propertyId != null && !propertyId.isBlank() && !propertyId.equals(b.getRoomId())) continue;
+            LocalDate overlapStart = b.getStartDate().isAfter(start) ? b.getStartDate() : start;
+            LocalDate overlapEnd = b.getEndDate().isBefore(end.plusDays(1)) ? b.getEndDate() : end.plusDays(1); // end exclusive
+            long nightsInMonth = java.time.temporal.ChronoUnit.DAYS.between(overlapStart, overlapEnd);
+            if (nightsInMonth <= 0) continue;
+            Room r = rooms.get(b.getRoomId());
+            String type = r != null ? r.getClimateFeeType() : "APARTMENT_ROOM";
+            // Prefer explicit room nightly rate; otherwise auto-calc from type+season (handles month split).
+            BigDecimal nightly = r != null && r.getRentalTaxPerNight() != null ? BookingsUtils.normalizeMoney(r.getRentalTaxPerNight()) : BigDecimal.ZERO;
+            BigDecimal fee;
+            if (nightly.compareTo(BigDecimal.ZERO) > 0) {
+                fee = BookingsUtils.normalizeMoney(nightly.multiply(BigDecimal.valueOf(nightsInMonth)));
+            } else {
+                fee = BigDecimal.ZERO;
+                for (LocalDate d = overlapStart; d.isBefore(overlapEnd); d = d.plusDays(1)) {
+                    fee = fee.add(climateFeeRateService.nightlyRate(type, d));
+                }
+                fee = BookingsUtils.normalizeMoney(fee);
+                nightly = nightsInMonth > 0 ? BookingsUtils.normalizeMoney(fee.divide(BigDecimal.valueOf(nightsInMonth), 2, java.math.RoundingMode.HALF_UP)) : BigDecimal.ZERO;
+            }
+            rows.add(new ClimateFeeRow(b.getId(), b.getRoomId(), r != null ? r.getName() : b.getRoomId(), type,
+                    b.getStartDate(), b.getEndDate(), nightsInMonth, nightly, fee));
+        }
+        BigDecimal total = rows.stream().map(ClimateFeeRow::feeAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        long nights = rows.stream().mapToLong(ClimateFeeRow::nightsInMonth).sum();
+        return new ClimateFeeReport(month.toString(), month.plusMonths(1).atEndOfMonth(), nights, BookingsUtils.normalizeMoney(total), rows);
+    }
+
+    private static BigDecimal sumBookings(List<Booking> bookings, java.util.function.Function<Booking, BigDecimal> fn) {
+        return BookingsUtils.normalizeMoney(bookings.stream().map(fn).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add));
+    }
+    private static BigDecimal sumExp(List<Expense> expenses) {
+        return BookingsUtils.normalizeMoney(expenses.stream().map(Expense::getAmount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add));
+    }
+
+    @GetMapping(path = "/profit/pdf")
+    public void profitPdf(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                          @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                          @RequestParam(required = false) String propertyId,
+                          jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
+        ProfitReport report = profit(from, to, propertyId);
+        response.setContentType("application/pdf");
+        response.setHeader("Content-Disposition", "attachment; filename=profit-" + from + "-" + to + ".pdf");
+        new com.leonsoft.services.SimpleTablePdfExporter(
+                "Profit summary " + from + " - " + to,
+                java.util.List.of("Property","Bookings","Nights","Gross rent","Commission","Climate fee","Expenses","Net before owner tax","Received","Balance"),
+                report.rows().stream().map(r -> java.util.List.of(s(r.propertyName()), s(r.bookings()), s(r.nights()), m(r.grossRent()), m(r.commission()), m(r.climateFeePassThrough()), m(r.ownerExpenses()), m(r.netBeforeOwnerTax()), m(r.received()), m(r.balance()))).toList()
+        ).export(response);
+    }
+
+    @GetMapping(path = "/str-declarations/pdf")
+    public void strDeclarationsPdf(@RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, @RequestParam(required = false) String propertyId,
+                                   jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
+        StrDeclarationReport report = strDeclarations(month, propertyId);
+        response.setContentType("application/pdf");
+        response.setHeader("Content-Disposition", "attachment; filename=str-declarations-" + month + ".pdf");
+        new com.leonsoft.services.SimpleTablePdfExporter(
+                "AADE STR declarations " + month + " (due " + report.dueDate() + ")",
+                java.util.List.of("Property","AMA","Guest","ID/Passport","Arrival","Departure","Nights","Gross rent","Status","Warnings"),
+                report.rows().stream().map(r -> java.util.List.of(s(r.propertyName()), s(r.amaNumber()), s(r.guestName()), s(r.guestId()), s(r.checkIn()), s(r.checkOut()), s(r.nights()), m(r.grossRent()), s(r.status()), s(r.warnings()))).toList()
+        ).export(response);
+    }
+
+    @GetMapping(path = "/climate-fee/pdf")
+    public void climateFeePdf(@RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth month, @RequestParam(required = false) String propertyId,
+                              jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
+        ClimateFeeReport report = climateFee(month, propertyId);
+        response.setContentType("application/pdf");
+        response.setHeader("Content-Disposition", "attachment; filename=climate-fee-" + month + ".pdf");
+        new com.leonsoft.services.SimpleTablePdfExporter(
+                "Climate resilience fee " + month + " (due " + report.dueDate() + ")",
+                java.util.List.of("Property","Type","Arrival","Departure","Nights in month","Nightly rate","Fee amount"),
+                report.rows().stream().map(r -> java.util.List.of(s(r.propertyName()), s(r.climateFeeType()), s(r.checkIn()), s(r.checkOut()), s(r.nightsInMonth()), m(r.nightlyRate()), m(r.feeAmount()))).toList()
+        ).export(response);
+    }
+
+    private static String s(Object v) { return v == null ? "" : String.valueOf(v); }
+    private static String m(java.math.BigDecimal v) { return v == null ? "0.00" : v.toPlainString(); }
+
+    private static BigDecimal sumRows(List<ProfitRow> rows, java.util.function.Function<ProfitRow, BigDecimal> fn) {
+        return BookingsUtils.normalizeMoney(rows.stream().map(fn).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add));
+    }
+}

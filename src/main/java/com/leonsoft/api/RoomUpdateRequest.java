@@ -14,5 +14,10 @@ public record RoomUpdateRequest(
         @NotNull Boolean active,
         @Size(max = 2000) String notes,
         @Min(1) Integer displayOrder,
-        @Pattern(regexp = "CLEAN|DIRTY|INSPECTED") String housekeepingStatus) {
+        @Pattern(regexp = "CLEAN|DIRTY|INSPECTED") String housekeepingStatus,
+        @Size(max = 60) String amaNumber,
+        @Pattern(regexp = "INDIVIDUAL_1_2|BUSINESS_3PLUS_OR_COMPANY") String taxProfile,
+        @Pattern(regexp = "APARTMENT_ROOM|DETACHED_LT_80|DETACHED_GT_80") String climateFeeType,
+        Boolean vatApplicable,
+        Boolean stayoverFeeApplicable) {
 }

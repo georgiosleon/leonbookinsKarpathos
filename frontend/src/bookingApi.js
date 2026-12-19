@@ -282,3 +282,35 @@ export async function deleteGuestCountOption(id) {
     headers: csrf,
   });
 }
+
+export async function fetchExpenseCategories() { return (await request('/api/v1/expense-categories')).json(); }
+export async function createExpenseCategory(payload) { const csrf = await csrfHeaders(); return (await request('/api/v1/expense-categories', { method:'POST', headers:{'Content-Type':'application/json', ...csrf}, body: JSON.stringify(payload)})).json(); }
+export async function updateExpenseCategory(id, payload) { const csrf = await csrfHeaders(); return (await request(`/api/v1/expense-categories/${encodeURIComponent(id)}`, { method:'PUT', headers:{'Content-Type':'application/json', ...csrf}, body: JSON.stringify(payload)})).json(); }
+export async function deleteExpenseCategory(id) { const csrf = await csrfHeaders(); await request(`/api/v1/expense-categories/${encodeURIComponent(id)}`, { method:'DELETE', headers:{...csrf} }); }
+
+export async function fetchExpenses() { return (await request('/api/v1/expenses')).json(); }
+export async function createExpense(payload) { const csrf = await csrfHeaders(); return (await request('/api/v1/expenses', { method:'POST', headers:{'Content-Type':'application/json', ...csrf}, body: JSON.stringify(payload)})).json(); }
+export async function updateExpense(id, payload) { const csrf = await csrfHeaders(); return (await request(`/api/v1/expenses/${encodeURIComponent(id)}`, { method:'PUT', headers:{'Content-Type':'application/json', ...csrf}, body: JSON.stringify(payload)})).json(); }
+export async function deleteExpense(id) { const csrf = await csrfHeaders(); await request(`/api/v1/expenses/${encodeURIComponent(id)}`, { method:'DELETE', headers:{...csrf} }); }
+
+export async function fetchProfitReport(from, to, propertyId='') { const q=new URLSearchParams({from,to}); if(propertyId) q.set('propertyId',propertyId); return (await request(`/api/v1/financial-reports/profit?${q}`)).json(); }
+export async function fetchStrDeclarationReport(month, propertyId='') { const q=new URLSearchParams({month}); if(propertyId) q.set('propertyId',propertyId); return (await request(`/api/v1/financial-reports/str-declarations?${q}`)).json(); }
+export async function fetchClimateFeeReport(month, propertyId='') { const q=new URLSearchParams({month}); if(propertyId) q.set('propertyId',propertyId); return (await request(`/api/v1/financial-reports/climate-fee?${q}`)).json(); }
+
+// Authenticated PDF download. Uses request() so 401/403 are handled consistently
+// instead of showing a raw browser error in a new tab, and avoids popup blockers.
+export async function downloadReportPdf(url, filename) {
+  const response = await request(url);
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
