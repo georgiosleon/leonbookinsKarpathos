@@ -1,5 +1,6 @@
 # B-LIVE Spec Framework (applied to Leon Bookings)
 
+
 This folder applies the **B-LIVE** framework to this project **without changing runtime behavior**. It turns the current code/UI/API into a predictable, reviewable source-of-truth model that can be used to build similar projects in other domains (bookings/resources, clinics, events, government services).
 
 ## What this is
