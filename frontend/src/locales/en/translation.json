@@ -88,7 +88,7 @@
   "Docker Compose": "Docker Compose",
   "Docker Compose is recommended for self-hosted use; direct JAR runs require JDK 25 and proper prod configuration.": "Docker Compose is recommended for self-hosted use; direct JAR runs require JDK 25 and proper prod configuration.",
   "Download support bundle": "Download support bundle",
-  "Dutch": "Nederlands",
+  "Dutch": "Dutch",
   "Edit": "Edit",
   "Edit user": "Edit user",
   "Email": "Email",
@@ -549,5 +549,13 @@
   "Profit summary and profit estimate (estimates for accountant handoff).": "Profit summary and profit estimate (estimates for accountant handoff).",
   "AADE STR declarations and climate resilience fee (estimates for accountant handoff).": "AADE STR declarations and climate resilience fee (estimates for accountant handoff).",
   "Booking summary": "Booking summary",
-  "Expenses by category": "Expenses by category"
+  "Expenses by category": "Expenses by category",
+  "Italian": "Italian",
+  "Polish": "Polish",
+  "Spanish": "Spanish",
+  "Romanian": "Romanian",
+  "Portuguese": "Portuguese",
+  "Czech": "Czech",
+  "Hungarian": "Hungarian",
+  "Swedish": "Swedish"
 }
