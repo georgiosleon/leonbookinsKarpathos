@@ -74,9 +74,9 @@ export function RoomsSection({ enabled = true }) {
   }
 
   function statusLabel(status) {
-    if (status === 'DIRTY') return t('Dirty');
-    if (status === 'INSPECTED') return t('Inspected');
-    return t('Clean');
+    if (status === 'DIRTY') return `🧹 ${t('Dirty')}`;
+    if (status === 'INSPECTED') return `🔍 ${t('Inspected')}`;
+    return `✅ ${t('Clean')}`;
   }
 
   return (
@@ -94,14 +94,28 @@ export function RoomsSection({ enabled = true }) {
           <label className="field"><span>{t('VAT applicable')}</span><select value={form.vatApplicable ? 'yes' : 'no'} onChange={(e) => setForm((c) => ({ ...c, vatApplicable: e.target.value === 'yes' }))}><option value="no">{t('No')}</option><option value="yes">{t('Yes (13%)')}</option></select></label>
           <label className="field"><span>{t('Stayover fee applicable')}</span><select value={form.stayoverFeeApplicable ? 'yes' : 'no'} onChange={(e) => setForm((c) => ({ ...c, stayoverFeeApplicable: e.target.value === 'yes' }))}><option value="no">{t('No')}</option><option value="yes">{t('Yes (0.5%)')}</option></select></label>
           <label className="field"><span>{t('Display order')}</span><input type="number" min="1" step="1" value={form.displayOrder} onChange={(e) => setForm((c) => ({ ...c, displayOrder: e.target.value }))} /></label>
-          <label className="field"><span>{t('Housekeeping status')}</span>
-            <select value={form.housekeepingStatus} onChange={(e) => setForm((c) => ({ ...c, housekeepingStatus: e.target.value }))}>
-              {housekeepingOptions.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
-            </select>
-          </label>
+          <div className="field">
+            <span>{t('Housekeeping status')}</span>
+            <div className="action-row">
+              {housekeepingOptions.map((s) => {
+                const isCurrent = form.housekeepingStatus === s;
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    className={`button ${isCurrent ? 'button-primary' : 'button-muted'}`}
+                    aria-pressed={isCurrent}
+                    onClick={() => setForm((c) => ({ ...c, housekeepingStatus: s }))}
+                  >
+                    {statusLabel(s)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           {isEditing && <label className="field"><span>{t('Active')}</span><input type="checkbox" checked={Boolean(form.active)} onChange={(e) => setForm((c) => ({ ...c, active: e.target.checked }))} /></label>}
           <label className="field field-full"><span>{t('Notes')}</span><textarea rows="4" maxLength="2000" value={form.notes} onChange={(e) => setForm((c) => ({ ...c, notes: e.target.value }))} placeholder={t('Notes')} /></label>
-          <div className="form-actions">
+          <div className="form-actions field-full">
             <button type="submit" className="button button-primary" disabled={busy}>{busy ? t('Saving…') : isEditing ? t('Save room') : t('Add')}</button>
             {isEditing && <button type="button" className="button button-muted" onClick={resetForm} disabled={busy}>{t('Cancel')}</button>}
           </div>

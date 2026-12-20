@@ -2,8 +2,10 @@ package com.leonsoft.api;
 
 import com.leonsoft.models.Booking;
 import com.leonsoft.models.Expense;
+import com.leonsoft.models.ExpenseCategory;
 import com.leonsoft.models.Room;
 import com.leonsoft.repositories.BookingRepository;
+import com.leonsoft.repositories.ExpenseCategoryRepository;
 import com.leonsoft.repositories.ExpenseRepository;
 import com.leonsoft.repositories.RoomRepository;
 import com.leonsoft.services.BookingsUtils;
@@ -23,18 +25,21 @@ public class FinancialReportsController {
     private final RoomRepository roomRepository;
     private final ExpenseRepository expenseRepository;
     private final com.leonsoft.services.ClimateFeeRateService climateFeeRateService;
+    private final ExpenseCategoryRepository expenseCategoryRepository;
 
-    public FinancialReportsController(BookingRepository bookingRepository, RoomRepository roomRepository, ExpenseRepository expenseRepository, com.leonsoft.services.ClimateFeeRateService climateFeeRateService) {
+    public FinancialReportsController(BookingRepository bookingRepository, RoomRepository roomRepository, ExpenseRepository expenseRepository, com.leonsoft.services.ClimateFeeRateService climateFeeRateService, ExpenseCategoryRepository expenseCategoryRepository) {
         this.bookingRepository = bookingRepository;
         this.roomRepository = roomRepository;
         this.expenseRepository = expenseRepository;
         this.climateFeeRateService = climateFeeRateService;
+        this.expenseCategoryRepository = expenseCategoryRepository;
     }
 
     public record ProfitRow(String propertyId, String propertyName, long bookings, long nights, BigDecimal grossRent, BigDecimal commission,
                             BigDecimal climateFeePassThrough, BigDecimal ownerExpenses, BigDecimal netBeforeOwnerTax, BigDecimal received, BigDecimal balance) {}
+    public record ExpenseCategoryTotal(String categoryId, String categoryName, BigDecimal amount) {}
     public record ProfitReport(BigDecimal grossRent, BigDecimal commission, BigDecimal climateFeePassThrough, BigDecimal ownerExpenses,
-                               BigDecimal netBeforeOwnerTax, BigDecimal received, BigDecimal balance, List<ProfitRow> rows) {}
+                               BigDecimal netBeforeOwnerTax, BigDecimal received, BigDecimal balance, List<ProfitRow> rows, List<ExpenseCategoryTotal> expensesByCategory) {}
 
     @GetMapping(path = "/profit", produces = MediaType.APPLICATION_JSON_VALUE)
     public ProfitReport profit(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -70,8 +75,22 @@ public class FinancialReportsController {
             long nights = bs.stream().mapToLong(b -> b.getNumOfNights() == null ? 0 : b.getNumOfNights()).sum();
             rows.add(new ProfitRow(pid, name, bs.size(), nights, gross, commission, climate, ownerExpenses, net, received, balance));
         }
+        Map<String, String> categoryNames = expenseCategoryRepository.findAllByOrderByDisplayOrderAscNameAsc().stream()
+                .collect(Collectors.toMap(ExpenseCategory::getId, ExpenseCategory::getName, (a,b)->a));
+        Map<String, BigDecimal> expByCat = new LinkedHashMap<>();
+        for (Expense e : expenses) {
+            String key = e.getCategoryId() == null || e.getCategoryId().isBlank() ? "__uncategorized__" : e.getCategoryId();
+            expByCat.merge(key, e.getAmount() == null ? BigDecimal.ZERO : e.getAmount(), BigDecimal::add);
+        }
+        List<ExpenseCategoryTotal> expensesByCategory = expByCat.entrySet().stream()
+                .map(entry -> new ExpenseCategoryTotal(
+                        "__uncategorized__".equals(entry.getKey()) ? null : entry.getKey(),
+                        "__uncategorized__".equals(entry.getKey()) ? "Uncategorized" : categoryNames.getOrDefault(entry.getKey(), entry.getKey()),
+                        BookingsUtils.normalizeMoney(entry.getValue())))
+                .sorted((a,b) -> b.amount().compareTo(a.amount()))
+                .toList();
         return new ProfitReport(sumRows(rows, ProfitRow::grossRent), sumRows(rows, ProfitRow::commission), sumRows(rows, ProfitRow::climateFeePassThrough),
-                sumRows(rows, ProfitRow::ownerExpenses), sumRows(rows, ProfitRow::netBeforeOwnerTax), sumRows(rows, ProfitRow::received), sumRows(rows, ProfitRow::balance), rows);
+                sumRows(rows, ProfitRow::ownerExpenses), sumRows(rows, ProfitRow::netBeforeOwnerTax), sumRows(rows, ProfitRow::received), sumRows(rows, ProfitRow::balance), rows, expensesByCategory);
     }
 
     public record StrDeclarationRow(String bookingId, String propertyId, String propertyName, String amaNumber, String guestName, String guestId,

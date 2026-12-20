@@ -5,6 +5,7 @@ import com.leonsoft.config.SecurityConfig;
 import com.leonsoft.models.Expense;
 import com.leonsoft.models.ExpenseCategory;
 import com.leonsoft.repositories.BookingRepository;
+import com.leonsoft.repositories.ExpenseCategoryRepository;
 import com.leonsoft.repositories.ExpenseRepository;
 import com.leonsoft.repositories.RoomRepository;
 import com.leonsoft.repositories.UserRepository;
@@ -72,6 +73,8 @@ class FinancialEndpointsSecurityTest {
     private ExpenseRepository expenseRepository;
     @MockitoBean
     private ClimateFeeRateService climateFeeRateService;
+    @MockitoBean
+    private ExpenseCategoryRepository expenseCategoryRepository;
 
     @Test
     void financialEndpointsRequireAuthentication() throws Exception {
@@ -210,6 +213,7 @@ class FinancialEndpointsSecurityTest {
     private void stubReports() {
         when(expenseService.getAll()).thenReturn(List.of());
         when(expenseCategoryService.getAll()).thenReturn(List.of());
+        when(expenseCategoryRepository.findAllByOrderByDisplayOrderAscNameAsc()).thenReturn(List.of());
         when(bookingRepository.findAllByOrderByStartDateAsc()).thenReturn(List.of());
         when(roomRepository.findAllOrderedForDisplay()).thenReturn(List.of());
         when(expenseRepository.findByExpenseDateBetweenOrderByExpenseDateDesc(any(LocalDate.class), any(LocalDate.class)))

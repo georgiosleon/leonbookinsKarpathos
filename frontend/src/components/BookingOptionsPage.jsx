@@ -11,7 +11,7 @@ import { useCurrentUser } from '../useCurrentUser.js';
 import { useCrudFeedback } from '../useCrudFeedback.js';
 import { RoomsSection } from './RoomsSection.jsx';
 import { CustomerTypesSection } from './CustomerTypesSection.jsx';
-import { ExpensesSection } from './ExpensesSection.jsx';
+import { ExpenseCategoriesSection } from './ExpenseCategoriesSection.jsx';
 
 function sortByOrderThen(items, keyFn) {
   return [...items].sort((l, r) => {
@@ -159,7 +159,7 @@ export function BookingOptionsPage({ allowedResourceTypes = ['rooms'] } = {}) {
       {notice && <p className="feedback feedback-success" role="status">{notice}</p>}
 
       <div className="toolbar" aria-label={t('Options sections')} style={{ marginBottom: '1rem' }}>
-        {[{id:'agencies',label:t('Agencies')},{id:'guest-counts',label:t('Guest counts')}, {id:'rooms',label:t('Rooms')},{id:'customer-types',label:t('Customer types')},{id:'expenses',label:t('Expenses')}].map((item) => (
+        {[{id:'agencies',label:t('Agencies')},{id:'guest-counts',label:t('Guest counts')}, {id:'rooms',label:t('Rooms')},{id:'customer-types',label:t('Customer types')},{id:'expense-categories',label:t('Expense categories')}].map((item) => (
           <button key={item.id} type="button" className={`button ${section === item.id ? 'button-primary' : 'button-muted'}`} onClick={() => setSection(item.id)} aria-pressed={section === item.id}>
             {item.label}
           </button>
@@ -237,7 +237,7 @@ export function BookingOptionsPage({ allowedResourceTypes = ['rooms'] } = {}) {
       {section === 'rooms' && <RoomsSection enabled={!loading && isAdmin} />}
       {section === 'customer-types' && <CustomerTypesSection enabled={!loading && isAdmin} />}
 
-      {section === 'expenses' && <ExpensesSection />}
+      {section === 'expense-categories' && <ExpenseCategoriesSection />}
     </main>
   );
 }

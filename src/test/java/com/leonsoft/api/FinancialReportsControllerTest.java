@@ -10,6 +10,7 @@ import com.leonsoft.models.BookingStatus;
 import com.leonsoft.models.Expense;
 import com.leonsoft.models.Room;
 import com.leonsoft.repositories.BookingRepository;
+import com.leonsoft.repositories.ExpenseCategoryRepository;
 import com.leonsoft.repositories.ExpenseRepository;
 import com.leonsoft.repositories.RoomRepository;
 import com.leonsoft.services.ClimateFeeRateService;
@@ -34,6 +35,8 @@ class FinancialReportsControllerTest {
     private ExpenseRepository expenseRepository;
     @Mock
     private ClimateFeeRateService climateFeeRateService;
+    @Mock
+    private ExpenseCategoryRepository expenseCategoryRepository;
     @InjectMocks
     private FinancialReportsController controller;
 
@@ -57,6 +60,7 @@ class FinancialReportsControllerTest {
         expense.setAmount(new BigDecimal("30.00"));
         when(expenseRepository.findByExpenseDateBetweenOrderByExpenseDateDesc(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)))
                 .thenReturn(List.of(expense));
+        when(expenseCategoryRepository.findAllByOrderByDisplayOrderAscNameAsc()).thenReturn(List.of());
 
         FinancialReportsController.ProfitReport report = controller.profit(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null);
 
@@ -72,6 +76,9 @@ class FinancialReportsControllerTest {
         assertEquals("APT 1", row.propertyName());
         assertEquals(1L, row.bookings());
         assertEquals(2L, row.nights());
+        assertEquals(1, report.expensesByCategory().size());
+        assertEquals("Uncategorized", report.expensesByCategory().get(0).categoryName());
+        assertEquals(new BigDecimal("30.00"), report.expensesByCategory().get(0).amount());
     }
 
     @Test

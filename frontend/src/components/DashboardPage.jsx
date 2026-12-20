@@ -149,9 +149,9 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
   }
 
   function statusLabel(status) {
-    if (status === 'DIRTY') return t('Dirty');
-    if (status === 'INSPECTED') return t('Inspected');
-    return t('Clean');
+    if (status === 'DIRTY') return `🧹 ${t('Dirty')}`;
+    if (status === 'INSPECTED') return `🔍 ${t('Inspected')}`;
+    return `✅ ${t('Clean')}`;
   }
 
   function BookingTable({ items, emptyLabel, showReason = false, guestLast = false }) {
@@ -217,7 +217,7 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
       <section className="panel" aria-label={t('Housekeeping / turnover today')}>
         <div className="panel-heading">
           <div>
-            <h2>{t('Housekeeping / turnover today')}</h2>
+            <h2>🧹 {t('Housekeeping / turnover today')}</h2>
             <p>{t('Track room cleaning status and today’s check-outs/check-ins.')}</p>
           </div>
           {canManageHousekeeping && (

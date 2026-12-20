@@ -473,6 +473,19 @@ function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
             <tbody>{(profit.rows||[]).map((r)=>(<tr key={r.propertyId}><th scope="row">{r.propertyName}</th><td>{r.bookings}</td><td>{r.nights}</td><td>{money(r.grossRent)}</td><td>{money(r.commission)}</td><td>{money(r.climateFeePassThrough)}</td><td>{money(r.ownerExpenses)}</td><td>{money(r.netBeforeOwnerTax)}</td></tr>))}
             {(!profit.rows||profit.rows.length===0) && <tr><td colSpan="8" className="report-empty-row">{t('No data for this period.')}</td></tr>}</tbody></table>
           </div>
+          {(profit.expensesByCategory || []).length > 0 && (
+            <div style={{marginTop:'1rem'}}>
+              <h4 style={{marginBottom:'0.5rem'}}>{t('Expenses by category')}</h4>
+              <div className="report-table-wrap" role="region" aria-label={t('Expenses')} tabIndex="0">
+                <table className="report-table">
+                  <thead><tr><th>{t('Category')}</th><th>{t('Amount')}</th></tr></thead>
+                  <tbody>{profit.expensesByCategory.map((r) => (
+                    <tr key={r.categoryId || 'uncategorized'}><td>{r.categoryName || t('Unspecified')}</td><td>{money(r.amount)}</td></tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </details>
       )}
 
