@@ -5,7 +5,7 @@
 ## Testing
 
 - [ ] `./mvnw -B verify`
-- [ ] `cd frontend && npm test -- --run && npm run build` (if frontend changed)
+- [ ] `cd frontend && npm test && npm run build` (if frontend changed)
 
 ## Release notes
 

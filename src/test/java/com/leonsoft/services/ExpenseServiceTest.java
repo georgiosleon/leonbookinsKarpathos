@@ -106,4 +106,61 @@ class ExpenseServiceTest {
 
         assertEquals("booking-1", saved.getBookingId());
     }
+
+    @Test
+    void rejectsUnknownProperty() {
+        when(roomRepository.existsById("room-1")).thenReturn(false);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.create(request(null, null)));
+
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertTrue(ex.getMessage().contains("Property not found."));
+    }
+
+    @Test
+    void normalizesBlankIdsAndRoundsAmount() {
+        when(roomRepository.existsById("room-1")).thenReturn(true);
+        when(repo.save(any(Expense.class))).thenAnswer(i -> i.getArgument(0));
+
+        ExpenseRequest req = new ExpenseRequest("room-1", "   ", "", LocalDate.of(2026, 1, 15),
+                new BigDecimal("12.499"), "  ACME  ", "  note  ");
+        Expense saved = service.create(req);
+
+        assertNull(saved.getBookingId());
+        assertNull(saved.getCategoryId());
+        assertEquals(new BigDecimal("12.50"), saved.getAmount());
+        assertEquals("ACME", saved.getVendor());
+        assertEquals("note", saved.getNote());
+        assertEquals("room-1", saved.getPropertyId());
+        assertEquals(LocalDate.of(2026, 1, 15), saved.getExpenseDate());
+    }
+
+    @Test
+    void updateRejectsMissingExpense() {
+        when(repo.findById("missing")).thenReturn(Optional.empty());
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.update("missing", request(null, null)));
+
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+    }
+
+    @Test
+    void deleteRejectsMissingExpense() {
+        when(repo.existsById("missing")).thenReturn(false);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.delete("missing"));
+
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+    }
+
+    @Test
+    void getAllDelegatesToRepositoryOrder() {
+        Expense expense = new Expense();
+        when(repo.findAllByOrderByExpenseDateDesc()).thenReturn(java.util.List.of(expense));
+
+        assertEquals(java.util.List.of(expense), service.getAll());
+    }
 }

@@ -44,8 +44,14 @@ class RoomServiceTest {
         assertEquals("rooms", result.getType());
         assertEquals("Suite 1", result.getName());
         assertEquals(new java.math.BigDecimal("2.50"), result.getRentalTaxPerNight());
+        assertEquals("note", result.getNotes());
         assertEquals("CLEAN", result.getHousekeepingStatus());
         assertEquals(1, result.getDisplayOrder());
+        assertEquals(null, result.getAmaNumber());
+        assertEquals("INDIVIDUAL_1_2", result.getTaxProfile());
+        assertEquals("APARTMENT_ROOM", result.getClimateFeeType());
+        assertEquals(false, result.isVatApplicable());
+        assertEquals(false, result.isStayoverFeeApplicable());
         assertNotNull(result.getId());
         verify(resourceRepository).save(any(Room.class));
     }

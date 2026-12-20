@@ -1,6 +1,8 @@
 package com.leonsoft.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -119,5 +121,39 @@ class DatabaseInitializerTest {
         verify(userRepository, times(3)).save(captor.capture());
         assertEquals(Set.of("root", "member", "visitor"),
                 captor.getAllValues().stream().map(User::getUsername).collect(Collectors.toSet()));
+    }
+
+    @Test
+    void rejectsShortSeedPassword() {
+        ReflectionTestUtils.setField(initializer, "adminPassword", "short");
+        when(userRepository.findByUsername("admin")).thenReturn(Optional.empty());
+
+        assertThrows(IllegalStateException.class, () -> initializer.init());
+        verify(userRepository, never()).save(org.mockito.ArgumentMatchers.any(User.class));
+    }
+
+    @Test
+    void rejectsDefaultSeedPasswordInProd() {
+        ReflectionTestUtils.setField(initializer, "adminPassword", "1qaz2wsx3edc");
+        when(userRepository.findByUsername("admin")).thenReturn(Optional.empty());
+        when(environment.getActiveProfiles()).thenReturn(new String[]{"prod"});
+
+        assertThrows(IllegalStateException.class, () -> initializer.init());
+        verify(userRepository, never()).save(org.mockito.ArgumentMatchers.any(User.class));
+    }
+
+    @Test
+    void allowsDefaultSeedPasswordOutsideProd() {
+        ReflectionTestUtils.setField(initializer, "adminPassword", "1qaz2wsx3edc");
+        ReflectionTestUtils.setField(initializer, "operatorPassword", "1qaz2wsx3edc");
+        ReflectionTestUtils.setField(initializer, "guestPassword", "1qaz2wsx3edc");
+        when(userRepository.findByUsername("admin")).thenReturn(Optional.empty());
+        when(userRepository.findByUsername("user")).thenReturn(Optional.empty());
+        when(userRepository.findByUsername("guest")).thenReturn(Optional.empty());
+        when(environment.getActiveProfiles()).thenReturn(new String[]{});
+
+        initializer.init();
+
+        verify(userRepository, times(3)).save(org.mockito.ArgumentMatchers.any(User.class));
     }
 }

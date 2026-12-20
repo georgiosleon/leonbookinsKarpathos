@@ -28,6 +28,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -339,8 +340,9 @@ class BookingSecurityTest {
                         .with(user("test-admin").roles("ADMIN"))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"bob\",\"role\":\"USER\",\"active\":true}"))
-                .andExpect(status().isBadRequest());
+                        .content("{\"username\":\"bob\",\"email\":\"alice@example.com\",\"role\":\"OPERATOR\",\"active\":true}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string("Username already exists: bob"));
     }
 
     @Test
@@ -357,8 +359,9 @@ class BookingSecurityTest {
                         .with(user("test-admin").roles("ADMIN"))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"admin\",\"role\":\"USER\",\"active\":true}"))
-                .andExpect(status().isBadRequest());
+                        .content("{\"username\":\"admin\",\"email\":\"admin@example.com\",\"role\":\"OPERATOR\",\"active\":true}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string("Cannot remove or deactivate the last active admin."));
     }
 
     @Test
@@ -401,7 +404,7 @@ class BookingSecurityTest {
     }
 
     @Test
-    void legacyHtmlReportEndpointIsRemoved() throws Exception {
+    void legacyHtmlReportEndpointIsDenied() throws Exception {
         mockMvc.perform(get("/api/v1/booking/report")
                         .with(user("test-admin").roles("ADMIN"))
                         .param("fromDate", "01/06/2026")

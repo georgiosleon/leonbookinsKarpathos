@@ -507,3 +507,45 @@ test('keeps a reported zero rental subtotal instead of recomputing it', () => {
   assert.equal(summary.rentalSubTotal, 0);
   assert.equal(summary.resources[0].rentalSubTotal, 0);
 });
+
+test('toBookingPayload normalizes trimmed fields, blank customerTypeId, and dueDate', () => {
+  const payload = toBookingPayload({
+    name: '  Alex  ',
+    numOfGuests: '2',
+    agency: 'walkin',
+    roomId: 'APT2',
+    customerTypeId: '   ',
+    country: '  GR  ',
+    startDate: '2026-03-08',
+    endDate: '2026-03-11',
+    charge: '',
+    commission: '',
+    received: '',
+    dueDate: '2026-03-15',
+    status: 'active',
+    identification: ' ID1 ',
+    afm: ' 123 ',
+    email: '  ',
+    tel: ' 210 ',
+    voucher: ' V1 ',
+    taxRefNumber: ' T1 ',
+    invoiceNumber: ' INV1 ',
+    platformReservationId: ' PLAT-9 ',
+    extraInfo: '  note  ',
+  });
+
+  assert.equal(payload.name, 'Alex');
+  assert.equal(payload.country, 'GR');
+  assert.equal(payload.customerTypeId, null);
+  assert.equal(payload.email, null);
+  assert.equal(payload.tel, '210');
+  assert.equal(payload.voucher, 'V1');
+  assert.equal(payload.taxRefNumber, 'T1');
+  assert.equal(payload.invoiceNumber, 'INV1');
+  assert.equal(payload.platformReservationId, 'PLAT-9');
+  assert.equal(payload.extraInfo, 'note');
+  assert.equal(payload.dueDate, '15/03/2026');
+
+  const noDueDate = toBookingPayload({ ...bookingToForm({}), startDate: '2026-03-08', endDate: '2026-03-09', name: 'A', numOfGuests: '1', agency: 'walkin', roomId: 'APT2', status: 'active', dueDate: '' });
+  assert.equal(noDueDate.dueDate, null);
+});
