@@ -41,15 +41,6 @@ function todayAsIsoDate() {
   ].join('-');
 }
 
-function formatHeadingDate(value, locale) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? '');
-  if (!match) return value ?? '';
-  const [, year, month, day] = match;
-  return new Intl.DateTimeFormat(locale).format(
-    new Date(Number(year), Number(month) - 1, Number(day)),
-  );
-}
-
 function emptyForm() {
   const today = todayAsIsoDate();
   return {
@@ -180,6 +171,53 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     cancelledTimelineRef.current?.clearSelection();
   }
 
+  const startNewBookingRef = useRef(() => {});
+  startNewBookingRef.current = () => {
+    if (!canManageBookings) return;
+    setSaveMode(storeBookingSaveMode('create'));
+    resetForm();
+    setFormVisible(true);
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (String(event.key).toLowerCase() !== 'a') return;
+      const target = event.target;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) return;
+      event.preventDefault();
+      startNewBookingRef.current();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (String(event.key).toLowerCase() !== 's') return;
+      if (event.target?.isContentEditable) return;
+      const formContainer = document.getElementById('booking-form');
+      if (!formContainer || formContainer.hidden) return;
+      event.preventDefault();
+      formContainer.querySelector('form')?.requestSubmit();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (String(event.key).toLowerCase() !== 'f') return;
+      event.preventDefault();
+      document.getElementById('timeline-search')?.focus();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   async function handleSubmit(event) {
     event.preventDefault();
     showError('');
@@ -282,6 +320,29 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     cancelledTimelineRef.current?.shiftDays(action);
   }
 
+  const handleDateNavigationRef = useRef(handleDateNavigation);
+  handleDateNavigationRef.current = handleDateNavigation;
+  const lastArrowNavRef = useRef({ key: null, time: 0 });
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      const target = event.target;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) return;
+      const now = Date.now();
+      const last = lastArrowNavRef.current;
+      const isDouble = last.key === event.key && (now - last.time) < 350;
+      lastArrowNavRef.current = isDouble ? { key: null, time: 0 } : { key: event.key, time: now };
+      event.preventDefault();
+      const direction = event.key === 'ArrowRight' ? 1 : -1;
+      handleDateNavigationRef.current(direction * (isDouble ? 60 : 30));
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   function handleSaveModeChange() {
     const nextMode = saveMode === 'edit' ? 'create' : 'edit';
     setSaveMode(storeBookingSaveMode(nextMode));
@@ -330,7 +391,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
       .map((b) => {
         const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(b.startDate ?? '');
         if (!m) return null;
-        return { id: b.id, date: new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), 12), name: String(b.name ?? '') };
+        return { id: b.id, booking: b, date: new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), 12), name: String(b.name ?? '') };
       })
       .filter(Boolean)
       .sort((a, b) => a.date.getTime() - b.date.getTime() || a.name.localeCompare(b.name));
@@ -344,6 +405,10 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     if (!target) return;
     bookableTimelineRef.current?.moveToDate(target.date);
     cancelledTimelineRef.current?.moveToDate(target.date);
+    if (target.booking) {
+      setSelectedBooking(target.booking);
+      setForm(bookingToForm(target.booking));
+    }
   }, [timelineNameFilter, timelineMatches, timelineMatchIndex]);
 
   function handleTimelineNameFilterChange(value) {
@@ -379,26 +444,9 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
       <section className="panel" aria-label={t('Booking details')}>
         <div className="panel-heading">
-          <div>
-            <p className="booking-details-summary" aria-live="polite">
-              {form.name.trim() && <span><strong>{t('Name')}:</strong> {form.name.trim()}</span>}
-              {form.startDate && <span><strong>{t('From')}:</strong> {formatHeadingDate(form.startDate, locale)}</span>}
-              {form.endDate && <span><strong>{t('To')}:</strong> {formatHeadingDate(form.endDate, locale)}</span>}
-              {form.tel.trim() && <span><strong>{t('Telephone')}:</strong> {form.tel.trim()}</span>}
-            </p>
-          </div>
+          <div />
           <div className="booking-form-heading-actions">
             <div className="booking-form-toggle-actions">
-              <button
-                type="button"
-                className="button button-muted icon-toggle"
-                aria-expanded={formVisible}
-                aria-controls="booking-form"
-                onClick={() => setFormVisible((visible) => !visible)}
-              >
-                <span aria-hidden="true">{formVisible ? '▾' : '▸'}</span>
-                <span>{formVisible ? t('Hide form') : t('Show form')}</span>
-              </button>
               {canManageBookings ? (
                 <button
                   type="button"
@@ -411,6 +459,16 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
                   <span>{saveMode === 'edit' ? t('Mode: update selected') : t('Mode: create new')}</span>
                 </button>
               ) : null}
+              <button
+                type="button"
+                className="button button-muted icon-toggle"
+                aria-expanded={formVisible}
+                aria-controls="booking-form"
+                onClick={() => setFormVisible((visible) => !visible)}
+              >
+                <span aria-hidden="true">{formVisible ? '▾' : '▸'}</span>
+                <span>{formVisible ? t('Hide form') : t('Show form')}</span>
+              </button>
             </div>
           </div>
         </div>
@@ -418,6 +476,53 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
         <div ref={feedbackRef} aria-live="polite">
           {error && <p className="feedback feedback-error" role="alert">{error}</p>}
           {notice && <p className="feedback feedback-success" role="status">{notice}</p>}
+        </div>
+
+        <div className="booking-quick-summary" aria-label={t('Booking summary')}>
+          <div className="booking-quick-summary-group">
+            <div className="booking-quick-summary-item">
+              <span className="booking-quick-summary-label">{t('Name')}</span>
+              <span className="booking-quick-summary-value">{form.name || '—'}</span>
+            </div>
+            <div className="booking-quick-summary-item">
+              <span className="booking-quick-summary-label">{t('From')}</span>
+              <span className="booking-quick-summary-value">{form.startDate ? form.startDate.split('-').reverse().join('/') : '—'}</span>
+            </div>
+            <div className="booking-quick-summary-item">
+              <span className="booking-quick-summary-label">{t('To')}</span>
+              <span className="booking-quick-summary-value">{form.endDate ? form.endDate.split('-').reverse().join('/') : '—'}</span>
+            </div>
+            <div className="booking-quick-summary-item">
+              <span className="booking-quick-summary-label">{t('Nights')}</span>
+              <span className="booking-quick-summary-value">{nightsBetween(form.startDate, form.endDate) || '—'}</span>
+            </div>
+            <div className="booking-quick-summary-item">
+              <span className="booking-quick-summary-label">{t(mode.resourceLabel)}</span>
+              <span className="booking-quick-summary-value">{mode.resources.find((r) => r.id === form.roomId)?.text || '—'}</span>
+            </div>
+            <div className="booking-quick-summary-item">
+              <span className="booking-quick-summary-label">{t('Status')}</span>
+              <span className="booking-quick-summary-value">{t(mode.statuses.find((s) => s.id === form.status)?.text || form.status || '—')}</span>
+            </div>
+            <div className="booking-quick-summary-item">
+              <span className="booking-quick-summary-label">{t('Guests')}</span>
+              <span className="booking-quick-summary-value">{form.numOfGuests || '—'}</span>
+            </div>
+          </div>
+          <div className="booking-quick-summary-group">
+            <div className="booking-quick-summary-item">
+              <span className="booking-quick-summary-label">{t('Agency')}</span>
+              <span className="booking-quick-summary-value">{t(mode.agencies.find((a) => a.id === form.agency)?.text || form.agency || '—')}</span>
+            </div>
+            <div className="booking-quick-summary-item">
+              <span className="booking-quick-summary-label">{t('Customer type')}</span>
+              <span className="booking-quick-summary-value">{customerTypes.find((ct) => ct.id === form.customerTypeId)?.name || '—'}</span>
+            </div>
+            <div className="booking-quick-summary-item">
+              <span className="booking-quick-summary-label">{t('Country')}</span>
+              <span className="booking-quick-summary-value">{form.country || '—'}</span>
+            </div>
+          </div>
         </div>
 
         <div id="booking-form" hidden={!formVisible}>
@@ -442,6 +547,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
             <span>{t('Search in list')}</span>
             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
               <input
+                id="timeline-search"
                 type="search"
                 value={timelineNameFilter}
                 onChange={(event) => handleTimelineNameFilterChange(event.target.value)}

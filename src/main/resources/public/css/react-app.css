@@ -251,6 +251,13 @@ textarea {
   line-height: 1;
 }
 
+.app-nav-shortcut {
+  margin-left: 0.35rem;
+  font-size: 0.72em;
+  opacity: 0.7;
+  font-weight: 500;
+}
+
 .app-utility-cluster {
   display: flex;
   flex-wrap: wrap;
@@ -290,8 +297,10 @@ textarea {
 
 .booking-form-toggle-actions {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -365,7 +374,8 @@ textarea {
 .field select:focus,
 .field textarea:focus {
   border-color: #3478c8;
-  outline: 3px solid rgb(52 120 200 / 15%);
+  outline: 3px solid rgb(52 120 200 / 18%);
+  box-shadow: 0 0 0 2px rgb(52 120 200 / 12%);
 }
 
 .field input[readonly] {
@@ -1556,4 +1566,36 @@ input::placeholder, textarea::placeholder { color: var(--app-muted); opacity: 0.
   background: #f3f5f7 !important;
   color: #5d6f82 !important;
   font-weight: 600;
+}
+
+.booking-quick-summary {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 0.75rem;
+}
+
+.booking-quick-summary-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  align-items: flex-start;
+}
+
+.booking-quick-summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 90px;
+}
+
+.booking-quick-summary-label {
+  font-size: 0.8rem;
+  color: var(--app-muted, #657187);
+  font-weight: 600;
+}
+
+.booking-quick-summary-value {
+  font-size: 2em;
+  font-weight: 700;
+  line-height: 1.2;
 }

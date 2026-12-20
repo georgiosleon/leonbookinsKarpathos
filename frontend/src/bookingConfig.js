@@ -39,6 +39,7 @@ export function resourcesForMode(resources, mode) {
       active: resource.active !== false,
       rentalTaxPerNight: Number(resource.rentalTaxPerNight) || 0,
       displayOrder: resource.displayOrder ?? null,
+      housekeepingStatus: resource.housekeepingStatus || 'CLEAN',
     }));
 
   return mapped.sort((left, right) => {

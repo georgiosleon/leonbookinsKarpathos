@@ -52,6 +52,24 @@ export function AppHeader({
 
   const resolvedCurrentDate = currentDate ?? formatHeaderDate(now, locale);
   const resolvedClock = clock ?? formatClock(now, locale);
+  const navItems = buildNavItems(allowedResourceTypes)
+    .filter((item) => (!item.adminOnly || isAdmin) && (!item.reportsAccess || canAccessReports));
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const index = Number(event.key);
+      if (!Number.isInteger(index) || index < 1 || index > navItems.length) return;
+      const target = event.target;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) return;
+      event.preventDefault();
+      const item = navItems[index - 1];
+      if (item) window.location.assign(item.href(modeId));
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [navItems, modeId]);
 
   return (
     <header className="app-header app-header-command-bar">
@@ -76,19 +94,20 @@ export function AppHeader({
 
       <div className="app-command-bar" role="navigation" aria-label={t('Main navigation')}>
         <nav className="app-nav-tabs">
-          {buildNavItems(allowedResourceTypes)
-            .filter((item) => (!item.adminOnly || isAdmin) && (!item.reportsAccess || canAccessReports))
-            .map((item) => {
+          {navItems.map((item, index) => {
             const current = item.key === currentPage;
+            const shortcut = `Alt+${index + 1}`;
             return (
               <a
                 key={item.key}
                 href={item.href(modeId)}
                 className={`app-nav-tab${current ? ' is-current' : ''}`}
                 aria-current={current ? 'page' : undefined}
+                title={shortcut}
               >
                 <span aria-hidden="true" className="app-nav-emoji">{item.emoji}</span>
                 <span>{t(item.labelKey)}</span>
+                <small className="app-nav-shortcut" aria-hidden="true">{shortcut}</small>
               </a>
             );
           })}

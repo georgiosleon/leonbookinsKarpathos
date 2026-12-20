@@ -158,7 +158,7 @@ test('creates safe timeline labels and maps managed resources to a mode', () => 
 
   assert.match(item.content, /&lt;img src=x&gt;/);
   assert.equal(item.group, 'APT2');
-  assert.deepEqual(roomMode.resources, [{ id: 'APT2', text: 'APT 2', color: '#A7A9AC', active: true, rentalTaxPerNight: 0, displayOrder: null }]);
+  assert.deepEqual(roomMode.resources, [{ id: 'APT2', text: 'APT 2', color: '#A7A9AC', active: true, rentalTaxPerNight: 0, displayOrder: null, housekeepingStatus: 'CLEAN' }]);
 });
 
 test('builds a hover tooltip with key booking details and escaped values', () => {

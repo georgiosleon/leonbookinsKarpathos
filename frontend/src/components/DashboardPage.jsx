@@ -235,8 +235,9 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
             <table className="report-table">
               <thead>
                 <tr>
+                  {canManageHousekeeping && <th>{t('Actions')}</th>}
                   <th>{t('Room')}</th>
-                  <th>{t('Housekeeping')}</th>
+                  <th>{t('Housekeeping status')}</th>
                   <th>{t('Departures today')}</th>
                   <th>{t('Arrivals today')}</th>
                   <th>{t('Stayovers')}</th>
@@ -253,19 +254,29 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
                   if (row.dirtyAfterCheckout) notes.push(t('Needs cleaning after checkout'));
                   return (
                     <tr key={row.room.id}>
+                      {canManageHousekeeping && (
+                        <td>
+                          <div className="action-row">
+                            {HOUSEKEEPING_OPTIONS.map((status) => {
+                              const isCurrent = row.housekeepingStatus === status;
+                              return (
+                                <button
+                                  key={status}
+                                  type="button"
+                                  className={`button ${isCurrent ? 'button-primary' : 'button-muted'}`}
+                                  disabled={busyRoomId === row.room.id || isCurrent}
+                                  aria-pressed={isCurrent}
+                                  onClick={() => handleHousekeepingChange(row.room, status)}
+                                >
+                                  {statusLabel(status)}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </td>
+                      )}
                       <td>{row.room.text}</td>
-                      <td>
-                        {canManageHousekeeping ? (
-                          <select
-                            aria-label={t('Housekeeping status for {room}', { room: row.room.text })}
-                            value={row.housekeepingStatus}
-                            disabled={busyRoomId === row.room.id}
-                            onChange={(e) => handleHousekeepingChange(row.room, e.target.value)}
-                          >
-                            {HOUSEKEEPING_OPTIONS.map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}
-                          </select>
-                        ) : statusLabel(row.housekeepingStatus)}
-                      </td>
+                      <td>{statusLabel(row.housekeepingStatus)}</td>
                       <td>{row.departures.length}</td>
                       <td>{row.arrivals.length}</td>
                       <td>{row.stayovers.length}</td>
