@@ -19,10 +19,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @RestController
 @RequestMapping("/api/v1/users")
 public class UserRestController {
+    private static final Logger log = LoggerFactory.getLogger(UserRestController.class);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -79,6 +82,10 @@ public class UserRestController {
         user.setRole(request.role() == null ? Role.OPERATOR.name() : request.role());
         user.setActive(request.active() == null || request.active());
         User savedUser = userRepository.save(user);
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String actor = auth != null ? auth.getName() : "unknown";
+        log.info("action=user_create status=success actor={} userId={} username={} role={} active={} durationMs=0",
+                actor, savedUser.getId(), savedUser.getUsername(), savedUser.getRole(), savedUser.isActive());
         return ResponseEntity.status(HttpStatus.CREATED).body(UserResponse.from(savedUser));
     }
 
@@ -127,6 +134,11 @@ public class UserRestController {
                 existingUser.setPasswordHash(passwordEncoder.encode(request.password()));
             }
             User updatedUser = userRepository.save(existingUser);
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            String actor = auth != null ? auth.getName() : "unknown";
+            log.info("action=user_update status=success actor={} userId={} username={} role={} active={} passwordChanged={}",
+                    actor, updatedUser.getId(), updatedUser.getUsername(), updatedUser.getRole(), updatedUser.isActive(),
+                    request.password() != null && !request.password().isBlank());
             return ResponseEntity.ok(UserResponse.from(updatedUser));
         }).orElse(ResponseEntity.notFound().build());
     }
@@ -148,7 +160,10 @@ public class UserRestController {
                     && userRepository.countByRoleAndActiveTrue(Role.OPERATOR.name()) <= 1) {
                 return ResponseEntity.badRequest().body("Cannot delete the last active operator account.");
             }
+            String actor = authentication != null ? authentication.getName() : "unknown";
             userRepository.delete(user);
+            log.info("action=user_delete status=success actor={} userId={} username={} role={}",
+                    actor, user.getId(), user.getUsername(), user.getRole());
             return ResponseEntity.ok().build();
         }).orElse(ResponseEntity.notFound().build());
     }

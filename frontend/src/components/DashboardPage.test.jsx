@@ -52,7 +52,7 @@ describe('DashboardPage', () => {
     render(<DashboardPage />);
 
     expect((await screen.findAllByText('APT 1')).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Clean' }));
+    fireEvent.click(screen.getByRole('button', { name: '✅ Clean' }));
 
     await waitFor(() => expect(updateRoomHousekeeping).toHaveBeenCalledWith('r1', 'CLEAN'));
     expect(await screen.findByRole('status')).toHaveTextContent('Housekeeping status updated for APT 1.');

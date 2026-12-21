@@ -1,13 +1,14 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ExpensesSection } from './ExpensesSection.jsx';
-import { createExpense, fetchExpenseCategories, fetchExpenses, fetchResources } from '../bookingApi.js';
+import { createExpense, fetchBookings, fetchExpenseCategories, fetchExpenses, fetchResources } from '../bookingApi.js';
 
 vi.mock('../bookingApi.js', () => ({
   createExpense: vi.fn(),
   createExpenseCategory: vi.fn(),
   deleteExpense: vi.fn(),
   deleteExpenseCategory: vi.fn(),
+  fetchBookings: vi.fn(),
   fetchExpenseCategories: vi.fn(),
   fetchExpenses: vi.fn(),
   fetchResources: vi.fn(),
@@ -26,6 +27,7 @@ describe('ExpensesSection', () => {
     fetchExpenses.mockResolvedValue([]);
     fetchExpenseCategories.mockResolvedValue([{ id: 'cat-1', name: 'Cleaning', type: 'OTHER', active: true }]);
     fetchResources.mockResolvedValue([{ id: 'room-1', name: 'APT 1' }]);
+    fetchBookings.mockResolvedValue([]);
     createExpense.mockResolvedValue({
       id: 'exp-1',
       propertyId: 'room-1',
@@ -44,6 +46,7 @@ describe('ExpensesSection', () => {
 
     fireEvent.change(screen.getByLabelText('Property'), { target: { value: 'room-1' } });
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-01-15' } });
+    fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'cat-1' } });
     fireEvent.change(screen.getByLabelText('Amount (€)'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add expense' }));
 

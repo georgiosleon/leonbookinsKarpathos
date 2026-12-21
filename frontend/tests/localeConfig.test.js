@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import i18next from 'i18next';
-import en from '../src/locales/en/translation.json' with { type: 'json' };
-import el from '../src/locales/el/translation.json' with { type: 'json' };
 import { interpolationOptions } from '../src/i18nConfig.js';
 import {
   defaultLanguage,
@@ -11,18 +12,33 @@ import {
   supportedLanguages,
 } from '../src/localeConfig.js';
 
-test('supports English and Greek locales', () => {
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const localesDir = path.resolve(__dirname, '../src/locales');
+
+function readLocale(code) {
+  return JSON.parse(fs.readFileSync(path.join(localesDir, code, 'translation.json'), 'utf8'));
+}
+
+test('supports configured locales and default language', () => {
   assert.deepEqual(
     supportedLanguages.map(({ code }) => code),
-    ['en', 'el'],
+    ['en', 'el', 'fr', 'de', 'it', 'pl', 'es', 'ro', 'nl', 'pt', 'cs', 'hu', 'sv'],
   );
   assert.equal(defaultLanguage, 'en');
+  // every supported language has a locale folder and translation file
+  for (const { code } of supportedLanguages) {
+    const data = readLocale(code);
+    assert.equal(typeof data, 'object');
+    assert.ok(Object.keys(data).length > 0, `${code} translations should not be empty`);
+  }
 });
 
 test('falls back to English for unsupported language codes', () => {
-  assert.equal(resolveLanguage('fr'), 'en');
+  assert.equal(resolveLanguage('xx'), 'en');
   assert.equal(resolveLanguage('unknown'), 'en');
   assert.equal(resolveLanguage(undefined), 'en');
+  assert.equal(resolveLanguage('en'), 'en');
+  assert.equal(resolveLanguage('el'), 'el');
 });
 
 test('maps language codes to locale-aware date and currency formats', () => {
@@ -32,14 +48,17 @@ test('maps language codes to locale-aware date and currency formats', () => {
 });
 
 test('interpolates every dynamic translation in all supported languages', async () => {
+  const resources = {};
+  for (const { code } of supportedLanguages) {
+    resources[code] = { translation: readLocale(code) };
+  }
+  const en = resources.en.translation;
+
   const instance = i18next.createInstance();
   await instance.init({
     lng: defaultLanguage,
     fallbackLng: 'en',
-    resources: {
-      en: { translation: en },
-      el: { translation: el },
-    },
+    resources,
     interpolation: interpolationOptions,
     initImmediate: false,
   });

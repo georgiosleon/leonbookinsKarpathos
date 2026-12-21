@@ -15,6 +15,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +24,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class BookingReportService {
+    private static final Logger log = LoggerFactory.getLogger(BookingReportService.class);
 
     private final BookingRepository bookingRepository;
     private final RoomService resourceService;
@@ -53,6 +56,8 @@ public class BookingReportService {
             String nameFilter,
             String paymentStatusFilter,
             Locale locale) throws DocumentException, IOException {
+        long started = System.nanoTime();
+        String username = currentUserProvider.getCurrentUser().map(u -> u.getUsername()).orElse("unknown");
 
         if (!com.leonsoft.models.RoomType.isSupported(resourceType)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid report resource type.");
@@ -100,6 +105,8 @@ public class BookingReportService {
                 .toList();
 
         pdfReportRenderer.export(bookings, resources, resourceType, startDate, endDate, agency, customerTypeId, name, paymentStatus, locale, response);
+        log.info("action=booking_report_export status=success user={} type={} from={} to={} rows={} durationMs={}",
+                username, resourceType, startDate, endDate, bookings.size(), (System.nanoTime() - started) / 1_000_000);
     }
 
 

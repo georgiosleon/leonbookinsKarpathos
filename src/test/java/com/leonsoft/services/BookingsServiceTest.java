@@ -28,6 +28,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
@@ -55,6 +56,9 @@ class BookingsServiceTest {
     @Mock
     private ClimateFeeRateService climateFeeRateService;
 
+    @Mock
+    private TransactionTemplate transactionTemplate;
+
 
     private BookingsService bookingsService;
 
@@ -65,7 +69,7 @@ class BookingsServiceTest {
 
         bookingsService = new BookingsService(
               bookingRepository, resourceService, customerTypeService, bookingAgencyService, guestCountOptionService,
-              new BookingAvailabilityPolicy(env), new BookingOverlapChecker(bookingRepository), new CurrentUserProvider(userRepository), climateFeeRateService);
+              new BookingAvailabilityPolicy(env), new BookingOverlapChecker(bookingRepository), new CurrentUserProvider(userRepository), climateFeeRateService, transactionTemplate);
         User admin = new User();
         admin.setId(1);
         admin.setUsername("admin");
@@ -81,6 +85,10 @@ class BookingsServiceTest {
             return a;
         });
         lenient().when(climateFeeRateService.totalForStay(any(), any(), any())).thenReturn(java.math.BigDecimal.ZERO);
+        lenient().when(transactionTemplate.execute(any())).thenAnswer(inv -> {
+            org.springframework.transaction.support.TransactionCallback<?> cb = inv.getArgument(0);
+            return cb.doInTransaction(null);
+        });
         lenient().when(guestCountOptionService.requireExistingByValue(any())).thenAnswer(inv -> {
             Integer v = inv.getArgument(0);
             com.leonsoft.models.GuestCountOption o = new com.leonsoft.models.GuestCountOption("g" + v, v, v + "P");

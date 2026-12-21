@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 import com.leonsoft.api.ExpenseRequest;
@@ -17,6 +18,7 @@ import com.leonsoft.repositories.RoomRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -36,8 +38,15 @@ class ExpenseServiceTest {
     private BookingRepository bookingRepository;
     @Mock
     private ExpenseCategoryRepository categoryRepository;
+    @Mock
+    private CurrentUserProvider currentUserProvider;
     @InjectMocks
     private ExpenseService service;
+
+    @BeforeEach
+    void setUp() {
+        lenient().when(currentUserProvider.getCurrentUser()).thenReturn(Optional.empty());
+    }
 
     private static ExpenseRequest request(String bookingId, String categoryId) {
         return new ExpenseRequest("room-1", bookingId, categoryId, LocalDate.of(2026, 1, 15),

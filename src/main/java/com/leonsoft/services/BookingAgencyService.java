@@ -9,12 +9,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class BookingAgencyService {
+    private static final Logger log = LoggerFactory.getLogger(BookingAgencyService.class);
 
     private final BookingAgencyRepository repository;
     private final BookingRepository bookingRepository;
@@ -39,7 +42,11 @@ public class BookingAgencyService {
         } else {
             ensureDisplayOrderUnique(agency.getDisplayOrder(), null);
         }
-        return repository.save(agency);
+        long started = System.nanoTime();
+        BookingAgency saved = repository.save(agency);
+        log.info("action=booking_agency_create status=success user={} id={} name={} durationMs={}",
+                BookingsUtils.currentUsername(), saved.getId(), saved.getName(), (System.nanoTime() - started) / 1_000_000);
+        return saved;
     }
 
     public BookingAgency update(String id, BookingAgencyUpdateRequest request) {
@@ -54,7 +61,11 @@ public class BookingAgencyService {
         agency.setName(name);
         agency.setActive(Boolean.TRUE.equals(request.active()));
         agency.setDisplayOrder(displayOrder);
-        return repository.save(agency);
+        long started = System.nanoTime();
+        BookingAgency saved = repository.save(agency);
+        log.info("action=booking_agency_update status=success user={} id={} name={} active={} durationMs={}",
+                BookingsUtils.currentUsername(), saved.getId(), saved.getName(), saved.isActive(), (System.nanoTime() - started) / 1_000_000);
+        return saved;
     }
 
     public void delete(String id) {
@@ -64,7 +75,10 @@ public class BookingAgencyService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Cannot delete agency because it is used by bookings. Deactivate it instead.");
         }
+        long started = System.nanoTime();
         repository.deleteById(agency.getId());
+        log.info("action=booking_agency_delete status=success user={} id={} name={} durationMs={}",
+                BookingsUtils.currentUsername(), agency.getId(), agency.getName(), (System.nanoTime() - started) / 1_000_000);
     }
 
     public BookingAgency requireExisting(String id) {

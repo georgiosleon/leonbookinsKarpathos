@@ -172,10 +172,26 @@ public class FinancialReportsController {
         ProfitReport report = profit(from, to, propertyId);
         response.setContentType("application/pdf");
         response.setHeader("Content-Disposition", "attachment; filename=profit-" + from + "-" + to + ".pdf");
+        java.util.List<java.util.List<String>> rows = report.rows().stream()
+                .map(r -> java.util.List.of(s(r.propertyName()), s(r.bookings()), s(r.nights()), m(r.grossRent()), m(r.commission()), m(r.climateFeePassThrough()), m(r.ownerExpenses()), m(r.netBeforeOwnerTax())))
+                .toList();
+        long totalBookings = report.rows().stream().mapToLong(ProfitRow::bookings).sum();
+        long totalNights = report.rows().stream().mapToLong(ProfitRow::nights).sum();
+        java.util.List<String> totals = java.util.List.of("Total", s(totalBookings), s(totalNights), m(report.grossRent()), m(report.commission()), m(report.climateFeePassThrough()), m(report.ownerExpenses()), m(report.netBeforeOwnerTax()));
+        java.util.List<com.leonsoft.services.SimpleTablePdfExporter.Section> extras = new java.util.ArrayList<>();
+        if (report.expensesByCategory() != null && !report.expensesByCategory().isEmpty()) {
+            extras.add(new com.leonsoft.services.SimpleTablePdfExporter.Section(
+                    "Expenses by category",
+                    java.util.List.of("Category", "Amount"),
+                    report.expensesByCategory().stream().map(c -> java.util.List.of(s(c.categoryName()), m(c.amount()))).toList()));
+        }
         new com.leonsoft.services.SimpleTablePdfExporter(
-                "Profit summary " + from + " - " + to + " (Net = Gross charged - Commission - Climate fee - Expenses)",
-                java.util.List.of("Property","Bookings","Nights","Gross charged (incl. climate fee)","Commission","Climate fee","Expenses","Net before owner tax","Received","Balance"),
-                report.rows().stream().map(r -> java.util.List.of(s(r.propertyName()), s(r.bookings()), s(r.nights()), m(r.grossRent()), m(r.commission()), m(r.climateFeePassThrough()), m(r.ownerExpenses()), m(r.netBeforeOwnerTax()), m(r.received()), m(r.balance()))).toList()
+                "Profit summary " + from + " - " + to,
+                "Money flow: Gross charged - Commission - Climate fee (pass-through) - Owner expenses = Net before owner tax. Climate fee is collected from guests and remitted separately (pass-through). ",
+                java.util.List.of("Property","Bookings","Nights","Gross charged (incl. climate fee)","Commission","Climate fee (pass-through)","Owner expenses","Net before owner tax"),
+                rows,
+                totals,
+                extras
         ).export(response);
     }
 
@@ -185,10 +201,19 @@ public class FinancialReportsController {
         StrDeclarationReport report = strDeclarations(month, propertyId);
         response.setContentType("application/pdf");
         response.setHeader("Content-Disposition", "attachment; filename=str-declarations-" + month + ".pdf");
+        java.util.List<java.util.List<String>> rows = report.rows().stream().map(r -> java.util.List.of(
+                s(r.propertyName()), s(r.amaNumber()), s(r.guestName()), s(r.guestId()), s(r.checkIn()), s(r.checkOut()), s(r.nights()), m(r.grossRent()), s(r.status()), friendlyWarnings(r.warnings())
+        )).toList();
+        long totalNights = report.rows().stream().mapToLong(r -> r.nights() == null ? 0 : r.nights()).sum();
+        long warningRows = report.rows().stream().filter(r -> r.warnings() != null && !r.warnings().isBlank()).count();
+        java.util.List<String> totals = java.util.List.of("Total", "", "", "", "", "", s(totalNights), m(report.totalGrossRent()), "", warningRows == 0 ? "No warnings" : warningRows + " warning row(s)");
         new com.leonsoft.services.SimpleTablePdfExporter(
                 "AADE STR declarations " + month + " (due " + report.dueDate() + ")",
+                "Departures in selected month. Review missing AMA / guest ID / rent before submission.",
                 java.util.List.of("Property","AMA","Guest","ID/Passport","Arrival","Departure","Nights","Gross charged (incl. climate fee)","Status","Warnings"),
-                report.rows().stream().map(r -> java.util.List.of(s(r.propertyName()), s(r.amaNumber()), s(r.guestName()), s(r.guestId()), s(r.checkIn()), s(r.checkOut()), s(r.nights()), m(r.grossRent()), s(r.status()), s(r.warnings()))).toList()
+                rows,
+                totals,
+                java.util.List.of()
         ).export(response);
     }
 
@@ -198,15 +223,48 @@ public class FinancialReportsController {
         ClimateFeeReport report = climateFee(month, propertyId);
         response.setContentType("application/pdf");
         response.setHeader("Content-Disposition", "attachment; filename=climate-fee-" + month + ".pdf");
+        java.util.List<java.util.List<String>> rows = report.rows().stream().map(r -> java.util.List.of(
+                s(r.propertyName()), friendlyClimateType(r.climateFeeType()), s(r.checkIn()), s(r.checkOut()), s(r.nightsInMonth()), m(r.nightlyRate()), m(r.feeAmount())
+        )).toList();
+        java.util.List<String> totals = java.util.List.of("Total", "", "", "", s(report.nightsInMonth()), "", m(report.totalFee()));
         new com.leonsoft.services.SimpleTablePdfExporter(
                 "Climate resilience fee " + month + " (due " + report.dueDate() + ")",
+                "Calculated by room climate-fee type and season, per night (season-crossing stays are handled).",
                 java.util.List.of("Property","Type","Arrival","Departure","Nights in month","Nightly rate","Fee amount"),
-                report.rows().stream().map(r -> java.util.List.of(s(r.propertyName()), s(r.climateFeeType()), s(r.checkIn()), s(r.checkOut()), s(r.nightsInMonth()), m(r.nightlyRate()), m(r.feeAmount()))).toList()
+                rows,
+                totals,
+                java.util.List.of()
         ).export(response);
     }
 
     private static String s(Object v) { return v == null ? "" : String.valueOf(v); }
     private static String m(java.math.BigDecimal v) { return v == null ? "0.00" : v.toPlainString(); }
+
+    private static String friendlyWarnings(String warnings) {
+        if (warnings == null || warnings.isBlank()) return "";
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String code : warnings.split(",")) {
+            String c = code == null ? "" : code.trim();
+            if (c.isEmpty()) continue;
+            out.add(switch (c) {
+                case "MISSING_AMA" -> "Missing AMA";
+                case "MISSING_GUEST_ID" -> "Missing guest ID";
+                case "MISSING_RENT" -> "Missing rent";
+                default -> c;
+            });
+        }
+        return String.join(", ", out);
+    }
+
+    private static String friendlyClimateType(String type) {
+        if (type == null || type.isBlank()) return "";
+        return switch (type) {
+            case "APARTMENT_ROOM" -> "Apartment / room";
+            case "DETACHED_LT_80" -> "Detached house <= 80 sqm";
+            case "DETACHED_GT_80" -> "Detached house > 80 sqm";
+            default -> type;
+        };
+    }
 
     private static BigDecimal sumRows(List<ProfitRow> rows, java.util.function.Function<ProfitRow, BigDecimal> fn) {
         return BookingsUtils.normalizeMoney(rows.stream().map(fn).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add));

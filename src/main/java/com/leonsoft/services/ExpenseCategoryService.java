@@ -5,12 +5,15 @@ import com.leonsoft.models.ExpenseCategory;
 import com.leonsoft.repositories.ExpenseCategoryRepository;
 import java.util.List;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ExpenseCategoryService {
+    private static final Logger log = LoggerFactory.getLogger(ExpenseCategoryService.class);
     private final ExpenseCategoryRepository repo;
     private final com.leonsoft.repositories.ExpenseRepository expenseRepository;
     public ExpenseCategoryService(ExpenseCategoryRepository repo, com.leonsoft.repositories.ExpenseRepository expenseRepository) { this.repo = repo; this.expenseRepository = expenseRepository; }
@@ -26,7 +29,11 @@ public class ExpenseCategoryService {
         c.setType(request.type() == null ? "OTHER" : request.type().trim());
         c.setActive(request.active() == null || request.active());
         c.setDisplayOrder(request.displayOrder());
-        return repo.save(c);
+        long started = System.nanoTime();
+        ExpenseCategory saved = repo.save(c);
+        log.info("action=expense_category_create status=success user={} id={} name={} durationMs={}",
+                BookingsUtils.currentUsername(), saved.getId(), saved.getName(), (System.nanoTime() - started) / 1_000_000);
+        return saved;
     }
 
     public ExpenseCategory update(String id, ExpenseCategoryRequest request) {
@@ -37,7 +44,11 @@ public class ExpenseCategoryService {
         c.setType(request.type() == null ? "OTHER" : request.type().trim());
         c.setActive(request.active() == null || request.active());
         c.setDisplayOrder(request.displayOrder());
-        return repo.save(c);
+        long started = System.nanoTime();
+        ExpenseCategory saved = repo.save(c);
+        log.info("action=expense_category_update status=success user={} id={} name={} active={} durationMs={}",
+                BookingsUtils.currentUsername(), saved.getId(), saved.getName(), saved.isActive(), (System.nanoTime() - started) / 1_000_000);
+        return saved;
     }
 
     public void delete(String id) {
@@ -45,6 +56,9 @@ public class ExpenseCategoryService {
         if (expenseRepository.existsByCategoryId(id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot delete category because it is used by expenses. Deactivate it instead.");
         }
+        long started = System.nanoTime();
         repo.deleteById(id);
+        log.info("action=expense_category_delete status=success user={} id={} durationMs={}",
+                BookingsUtils.currentUsername(), id, (System.nanoTime() - started) / 1_000_000);
     }
 }

@@ -486,7 +486,7 @@ function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
             <div className="month-picker">
               <select
                 aria-label={t('Month')}
-                value={month.slice(5, 7)}
+                value={month ? month.slice(5, 7) : '01'}
                 onChange={(e) => setMonth(`${month.slice(0, 4)}-${e.target.value}`)}
               >
                 {Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0')).map((m) => (
@@ -501,10 +501,12 @@ function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
                 min="2000"
                 max="2100"
                 step="1"
-                value={month.slice(0, 4)}
+                value={month ? month.slice(0, 4) : ''}
                 onChange={(e) => {
-                  const y = Number(e.target.value);
-                  if (Number.isInteger(y) && y >= 2000 && y <= 2100) setMonth(`${String(y)}-${month.slice(5, 7)}`);
+                  const raw = e.target.value;
+                  if (raw === '') { setMonth(''); return; }
+                  const y = Number(raw);
+                  if (Number.isInteger(y) && y >= 2000 && y <= 2100) setMonth(`${String(y)}-${(month && month.slice(5, 7)) || '01'}`);
                 }}
               />
             </div>

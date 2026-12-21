@@ -32,13 +32,18 @@ public class ClimateFeeRecalculator implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        long started = System.nanoTime();
         Map<String, Room> rooms = new HashMap<>();
         for (Room r : roomRepository.findAll()) {
             rooms.put(r.getId(), r);
         }
+        int scanned = 0;
         int updated = 0;
+        int skipped = 0;
         for (Booking booking : bookingRepository.findAll()) {
+            scanned++;
             if (booking.getStartDate() == null || booking.getEndDate() == null || booking.getRoomId() == null) {
+                skipped++;
                 continue;
             }
             Room room = rooms.get(booking.getRoomId());
@@ -52,8 +57,8 @@ public class ClimateFeeRecalculator implements ApplicationRunner {
                 updated++;
             }
         }
-        if (updated > 0) {
-            log.info("Recalculated climate fee for {} booking(s) using type+season rates.", updated);
-        }
+        long tookMs = (System.nanoTime() - started) / 1_000_000;
+        log.info("action=climate_fee_recalc status=complete actor=system scanned={} updated={} skipped={} durationMs={}",
+                scanned, updated, skipped, tookMs);
     }
 }

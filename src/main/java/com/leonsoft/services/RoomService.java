@@ -10,12 +10,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class RoomService {
+    private static final Logger log = LoggerFactory.getLogger(RoomService.class);
 
     private final RoomRepository resourceRepository;
     private final BookingRepository bookingRepository;
@@ -45,7 +48,11 @@ public class RoomService {
         } else {
             ensureDisplayOrderUnique(resolvedType, room.getDisplayOrder(), null);
         }
+        long started = System.nanoTime();
         Room saved = resourceRepository.save(room);
+        log.info("action=room_create status=success user={} roomId={} name={} type={} durationMs={}",
+                BookingsUtils.currentUsername(), saved.getId(), saved.getName(), saved.getType(),
+                (System.nanoTime() - started) / 1_000_000);
         return saved;
     }
 
@@ -74,15 +81,24 @@ public class RoomService {
         resource.setClimateFeeType(RoomRequest.normalizeClimateFeeType(request.climateFeeType()));
         resource.setVatApplicable(Boolean.TRUE.equals(request.vatApplicable()));
         resource.setStayoverFeeApplicable(Boolean.TRUE.equals(request.stayoverFeeApplicable()));
+        long started = System.nanoTime();
         Room saved = resourceRepository.save(resource);
+        log.info("action=room_update status=success user={} roomId={} name={} active={} durationMs={}",
+                BookingsUtils.currentUsername(), saved.getId(), saved.getName(), saved.isActive(),
+                (System.nanoTime() - started) / 1_000_000);
         return saved;
     }
 
     public Room updateHousekeeping(String id, String housekeepingStatus) {
         Room resource = resourceRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Resource not found."));
+        long started = System.nanoTime();
         resource.setHousekeepingStatus(RoomRequest.normalizeHousekeepingStatus(housekeepingStatus));
-        return resourceRepository.save(resource);
+        Room saved = resourceRepository.save(resource);
+        log.info("action=room_housekeeping_update status=success user={} roomId={} housekeepingStatus={} durationMs={}",
+                BookingsUtils.currentUsername(), saved.getId(), saved.getHousekeepingStatus(),
+                (System.nanoTime() - started) / 1_000_000);
+        return saved;
     }
 
     public void delete(String id) {
@@ -92,7 +108,11 @@ public class RoomService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Cannot delete room because it is used by bookings. Deactivate it instead.");
         }
+        long started = System.nanoTime();
         resourceRepository.deleteById(resource.getId());
+        log.info("action=room_delete status=success user={} roomId={} name={} durationMs={}",
+                BookingsUtils.currentUsername(), resource.getId(), resource.getName(),
+                (System.nanoTime() - started) / 1_000_000);
     }
 
     public Room requireExisting(String id) {

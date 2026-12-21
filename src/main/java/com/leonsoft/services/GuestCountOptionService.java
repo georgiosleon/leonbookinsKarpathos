@@ -7,12 +7,15 @@ import com.leonsoft.repositories.BookingRepository;
 import com.leonsoft.repositories.GuestCountOptionRepository;
 import java.util.List;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class GuestCountOptionService {
+    private static final Logger log = LoggerFactory.getLogger(GuestCountOptionService.class);
 
     private final GuestCountOptionRepository repository;
     private final BookingRepository bookingRepository;
@@ -37,7 +40,11 @@ public class GuestCountOptionService {
         } else {
             ensureDisplayOrderUnique(option.getDisplayOrder(), null);
         }
-        return repository.save(option);
+        long started = System.nanoTime();
+        GuestCountOption saved = repository.save(option);
+        log.info("action=guest_count_create status=success user={} id={} value={} durationMs={}",
+                BookingsUtils.currentUsername(), saved.getId(), saved.getValue(), (System.nanoTime() - started) / 1_000_000);
+        return saved;
     }
 
     public GuestCountOption update(String id, GuestCountOptionUpdateRequest request) {
@@ -52,7 +59,11 @@ public class GuestCountOptionService {
         option.setLabel(request.label().trim());
         option.setActive(Boolean.TRUE.equals(request.active()));
         option.setDisplayOrder(displayOrder);
-        return repository.save(option);
+        long started = System.nanoTime();
+        GuestCountOption saved = repository.save(option);
+        log.info("action=guest_count_update status=success user={} id={} value={} active={} durationMs={}",
+                BookingsUtils.currentUsername(), saved.getId(), saved.getValue(), saved.isActive(), (System.nanoTime() - started) / 1_000_000);
+        return saved;
     }
 
     public void delete(String id) {
@@ -62,7 +73,10 @@ public class GuestCountOptionService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Cannot delete guest count because it is used by bookings. Deactivate it instead.");
         }
+        long started = System.nanoTime();
         repository.deleteById(option.getId());
+        log.info("action=guest_count_delete status=success user={} id={} value={} durationMs={}",
+                BookingsUtils.currentUsername(), option.getId(), option.getValue(), (System.nanoTime() - started) / 1_000_000);
     }
 
     public GuestCountOption requireExistingByValue(Integer value) {

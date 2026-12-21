@@ -6,6 +6,9 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+
 public final class BookingsUtils {
 
     private BookingsUtils() {
@@ -44,5 +47,14 @@ public final class BookingsUtils {
         return normalizeMoney(charge)
                 .subtract(normalizeMoney(rentalTax))
                 .setScale(2, RoundingMode.HALF_UP);
+    }
+
+    public static String currentUsername() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            return "system";
+        }
+        String name = auth.getName();
+        return (name == null || name.isBlank() || "anonymousUser".equals(name)) ? "system" : name;
     }
 }

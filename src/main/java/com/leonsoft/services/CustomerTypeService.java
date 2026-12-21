@@ -9,12 +9,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class CustomerTypeService {
+    private static final Logger log = LoggerFactory.getLogger(CustomerTypeService.class);
 
     private final CustomerTypeRepository repository;
     private final BookingRepository bookingRepository;
@@ -39,7 +42,11 @@ public class CustomerTypeService {
         } else {
             ensureDisplayOrderUnique(ct.getDisplayOrder(), null);
         }
-        return repository.save(ct);
+        long started = System.nanoTime();
+        CustomerType saved = repository.save(ct);
+        log.info("action=customer_type_create status=success user={} id={} name={} durationMs={}",
+                BookingsUtils.currentUsername(), saved.getId(), saved.getName(), (System.nanoTime() - started) / 1_000_000);
+        return saved;
     }
 
     public CustomerType update(String id, CustomerTypeUpdateRequest request) {
@@ -54,7 +61,11 @@ public class CustomerTypeService {
         ct.setName(name);
         ct.setActive(Boolean.TRUE.equals(request.active()));
         ct.setDisplayOrder(displayOrder);
-        return repository.save(ct);
+        long started = System.nanoTime();
+        CustomerType saved = repository.save(ct);
+        log.info("action=customer_type_update status=success user={} id={} name={} active={} durationMs={}",
+                BookingsUtils.currentUsername(), saved.getId(), saved.getName(), saved.isActive(), (System.nanoTime() - started) / 1_000_000);
+        return saved;
     }
 
     public Map<String, String> namesById() {
@@ -69,7 +80,10 @@ public class CustomerTypeService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Cannot delete customer type because it is used by bookings. Deactivate it instead.");
         }
+        long started = System.nanoTime();
         repository.deleteById(ct.getId());
+        log.info("action=customer_type_delete status=success user={} id={} name={} durationMs={}",
+                BookingsUtils.currentUsername(), ct.getId(), ct.getName(), (System.nanoTime() - started) / 1_000_000);
     }
 
     public CustomerType requireExisting(String id) {

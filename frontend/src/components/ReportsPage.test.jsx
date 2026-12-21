@@ -117,7 +117,7 @@ describe('ReportsPage', () => {
     await waitFor(() => expect(fetchStrDeclarationReport).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(fetchClimateFeeReport).toHaveBeenCalledTimes(1));
 
-    fireEvent.change(screen.getByLabelText('Month (AADE / climate fee)'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Year'), { target: { value: '' } });
 
     expect(await screen.findByText('Select a month.')).toBeInTheDocument();
     expect(fetchStrDeclarationReport).toHaveBeenCalledTimes(1);
