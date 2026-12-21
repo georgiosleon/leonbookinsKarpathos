@@ -6,7 +6,7 @@ const STORAGE_PREFIX = 'assetflow.welcome.v2';
 export function WelcomeInfographic({ userKey }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
-  const [dontShowAgain, setDontShowAgain] = useState(true);
+  const [dontShowAgain, setDontShowAgain] = useState(false);
 
   const cards = [
     { icon: '📅', title: t('Bookings'), text: t('Create and manage reservations, dates, guests, and payments.') },

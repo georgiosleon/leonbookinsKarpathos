@@ -173,7 +173,7 @@ public class FinancialReportsController {
         response.setContentType("application/pdf");
         response.setHeader("Content-Disposition", "attachment; filename=profit-" + from + "-" + to + ".pdf");
         new com.leonsoft.services.SimpleTablePdfExporter(
-                "Profit summary " + from + " - " + to,
+                "Profit summary " + from + " - " + to + " (Net = Gross charged - Commission - Climate fee - Expenses)",
                 java.util.List.of("Property","Bookings","Nights","Gross charged (incl. climate fee)","Commission","Climate fee","Expenses","Net before owner tax","Received","Balance"),
                 report.rows().stream().map(r -> java.util.List.of(s(r.propertyName()), s(r.bookings()), s(r.nights()), m(r.grossRent()), m(r.commission()), m(r.climateFeePassThrough()), m(r.ownerExpenses()), m(r.netBeforeOwnerTax()), m(r.received()), m(r.balance()))).toList()
         ).export(response);
@@ -187,7 +187,7 @@ public class FinancialReportsController {
         response.setHeader("Content-Disposition", "attachment; filename=str-declarations-" + month + ".pdf");
         new com.leonsoft.services.SimpleTablePdfExporter(
                 "AADE STR declarations " + month + " (due " + report.dueDate() + ")",
-                java.util.List.of("Property","AMA","Guest","ID/Passport","Arrival","Departure","Nights","Gross rent","Status","Warnings"),
+                java.util.List.of("Property","AMA","Guest","ID/Passport","Arrival","Departure","Nights","Gross charged (incl. climate fee)","Status","Warnings"),
                 report.rows().stream().map(r -> java.util.List.of(s(r.propertyName()), s(r.amaNumber()), s(r.guestName()), s(r.guestId()), s(r.checkIn()), s(r.checkOut()), s(r.nights()), m(r.grossRent()), s(r.status()), s(r.warnings()))).toList()
         ).export(response);
     }

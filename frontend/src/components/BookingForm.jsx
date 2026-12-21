@@ -347,7 +347,7 @@ export function BookingForm({
                 </label>
 
                 <label className="field">
-                  <span>{t('Rental subtotal (€)')}</span>
+                  <span>{t('Accommodation subtotal (€)')}</span>
                   <input readOnly tabIndex={-1} value={formatMoney(rentalSubTotalValue, locale)} />
                 </label>
               </div>
@@ -379,7 +379,7 @@ export function BookingForm({
             <div className="finance-balance-card finance-breakdown-secondary">
               <div className="finance-breakdown-header">
                 <div>
-                  <p className="finance-balance-label">{t('Rental breakdown')}</p>
+                  <p className="finance-balance-label">{t('Accommodation breakdown')}</p>
                   <p className="finance-breakdown-subvalue">{formatMoney(rentalSubTotalValue, locale)}</p>
                 </div>
                 <span className="finance-status-pill finance-status-pill-neutral">{t('Climate fee')}</span>
