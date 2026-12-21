@@ -622,5 +622,10 @@
   "Soft Rose": "Soft Rose",
   "Classic Gray": "Classic Gray",
   "Dark Contrast": "Dark Contrast",
-  "Retro 95": "Retro 95"
+  "Retro 95": "Retro 95",
+  "Mark as fully paid": "Mark as fully paid",
+  "Mark booking \"{name}\" as fully paid? This will set Received = Charge - Commission and Balance = 0.": "Mark booking \"{name}\" as fully paid? This will set Received = Charge - Commission and Balance = 0.",
+  "Mark paid": "Mark paid",
+  "Booking marked as fully paid: {name}.": "Booking marked as fully paid: {name}.",
+  "Could not mark booking as paid: {error}": "Could not mark booking as paid: {error}"
 }

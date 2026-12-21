@@ -2077,8 +2077,14 @@ body {
 .button {
   border-radius: 8px !important;
   font-weight: 600;
-  min-height: 40px;
+  min-height: 36px;
+  padding: 7px 12px;
+  font-size: 0.92rem;
   transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .02s ease;
+  text-decoration: none !important;
+}
+.button:hover, .button:focus, .button:active, .button:visited {
+  text-decoration: none !important;
 }
 .button:hover:not(:disabled) { filter: none; }
 .button:active:not(:disabled) { transform: translateY(1px); }
@@ -2224,4 +2230,62 @@ dialog, .dialog-backdrop {
     margin-bottom: 2px;
   }
   .report-table-stack td[data-label="Actions"]::before { display: none; }
+}
+
+/* Dashboard operations overview cards centered */
+.report-summary-card, .report-summary-card-button {
+  text-align: center;
+}
+.report-summary-card .report-summary-label,
+.report-summary-card .report-summary-value {
+  text-align: center;
+  width: 100%;
+}
+
+.report-summary-label { font-size: 0.95rem; }
+.report-summary-value { font-size: 1.9rem; font-weight: 800; }
+
+/* General UI consistency pass */
+.app-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.app-nav a {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+}
+.panel-heading {
+  gap: 12px;
+  align-items: flex-start;
+}
+.panel-heading > div:first-child { min-width: 0; }
+.form-section + .form-section { margin-top: 18px; }
+.field-hint-warning { color: var(--app-warn-text) !important; }
+.report-empty-row, .timeline-empty {
+  padding: 18px 14px !important;
+  color: var(--app-muted);
+  background: var(--app-surface-2);
+}
+.timeline-empty {
+  border: 1px dashed var(--app-border);
+  border-radius: 10px;
+  text-align: center;
+}
+.report-table td .action-row { justify-content: flex-start; }
+.report-table td .button { min-height: 34px; padding: 6px 10px; }
+/* Focus/accessibility */
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--app-primary) 35%, transparent);
+  outline-offset: 2px;
+}
+[data-theme="windows-95"] .button,
+[data-theme="windows-95"] .field input,
+[data-theme="windows-95"] .field select,
+[data-theme="windows-95"] .field textarea {
+  border-radius: 0 !important;
+}
+[data-theme="hacker-blue"] .report-table tbody tr:hover {
+  background: #0d1a24;
 }

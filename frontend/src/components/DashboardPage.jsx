@@ -44,11 +44,15 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
   const [busyRoomId, setBusyRoomId] = useState(null);
+  const [markPaidBooking, setMarkPaidBooking] = useState(null);
+  const [markPaidBusy, setMarkPaidBusy] = useState(false);
   const { locale, t } = useLanguage();
   const { currentUser } = useCurrentUser();
   const isAdmin = currentUser?.role === 'ADMIN';
   const isOperator = currentUser?.role === 'OPERATOR';
   const canManageHousekeeping = isAdmin || isOperator;
+  const canManageBookings = isAdmin || isOperator;
+  const isCoarsePointer = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)')?.matches;
   const canAccessReports = isAdmin;
   const today = todayIso();
 
@@ -155,7 +159,7 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
     return `✅ ${t('Clean')}`;
   }
 
-  function BookingTable({ items, emptyLabel, showReason = false, guestLast = false }) {
+  function BookingTable({ items, emptyLabel, showReason = false, guestLast = false, allowMarkPaid = false }) {
     if (loading) return <p className="feedback" role="status">{t('Loading booking data…')}</p>;
     if (!items.length) return <p className="timeline-empty">{emptyLabel}</p>;
     const guestHeader = <th>{t('Guest')}</th>;
@@ -185,7 +189,27 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
               const balance = Number(booking.balance ?? 0);
               return (
               <tr key={booking.id}>
-                <td data-label={t('Actions')}><a className="button button-muted" href={`/?type=${mode.id}&bookingId=${encodeURIComponent(booking.id)}`}>{t('Open')}</a></td>
+                <td data-label={t('Actions')}>
+                  <div className="action-row">
+                    <a
+                      className="button button-muted"
+                      href={`/?type=${mode.id}&bookingId=${encodeURIComponent(booking.id)}`}
+                      title={isCoarsePointer ? undefined : [
+                        `${t('Guest')}: ${booking.name || '—'}`,
+                        `${t('Room')}: ${roomNameById.get(booking.roomId) || booking.roomName || booking.roomId || '—'}`,
+                        `${t('Dates')}: ${booking.startDate || '—'} → ${booking.endDate || '—'}`,
+                        `${t('Status')}: ${booking.status || '—'}`,
+                        `${t('Balance')}: ${formatMoney(Number(booking.balance ?? 0), locale)}`,
+                        showReason && reasons?.length ? `${t('Reason')}: ${reasons.join(', ')}` : null,
+                      ].filter(Boolean).join(' | ')}
+                    >{t('Open')}</a>
+                    {allowMarkPaid && canManageBookings && balance > 0 && (
+                      <button type="button" className="button button-primary" onClick={() => setMarkPaidBooking(booking)} disabled={markPaidBusy}>
+                        {t('Mark paid')}
+                      </button>
+                    )}
+                  </div>
+                </td>
                 {!guestLast && <td data-label={t('Guest')}>{booking.name || '—'}</td>}
                 <td data-label={t('Room')}>{roomNameById.get(booking.roomId) || booking.roomName || booking.roomId || '—'}</td>
                 <td data-label={t('Dates')}>{booking.startDate} → {booking.endDate}</td>
@@ -200,6 +224,51 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
         </table>
       </div>
     );
+  }
+
+  async function confirmMarkPaid() {
+    const booking = markPaidBooking;
+    if (!booking) return;
+    setMarkPaidBusy(true); setError(''); setNotice('');
+    try {
+      const charge = Number(booking.charge ?? 0);
+      const commission = Number(booking.commission ?? 0);
+      const received = Math.max(charge - commission, 0);
+      const payload = {
+        id: booking.id,
+        name: booking.name,
+        numOfGuests: booking.numOfGuests,
+        agency: booking.agency,
+        roomId: booking.roomId,
+        customerTypeId: booking.customerTypeId ?? null,
+        country: booking.country ?? null,
+        startDate: booking.startDate,
+        endDate: booking.endDate,
+        numOfNights: booking.numOfNights,
+        charge: booking.charge,
+        commission: booking.commission,
+        received: received.toFixed(2),
+        dueDate: booking.dueDate ?? null,
+        status: 'paid',
+        identification: booking.identification ?? null,
+        afm: booking.afm ?? null,
+        email: booking.email ?? null,
+        tel: booking.tel ?? null,
+        voucher: booking.voucher ?? null,
+        taxRefNumber: booking.taxRefNumber ?? null,
+        invoiceNumber: booking.invoiceNumber ?? null,
+        extraInfo: booking.extraInfo ?? null,
+        platformReservationId: booking.platformReservationId ?? null,
+      };
+      const updated = await updateBooking(payload);
+      setBookings((current) => current.map((b) => b.id === updated.id ? updated : b));
+      setNotice(t('Booking marked as fully paid: {name}.', { name: updated.name || booking.name || booking.id }));
+      setMarkPaidBooking(null);
+    } catch (e) {
+      setError(t('Could not mark booking as paid: {error}', { error: e.message }));
+    } finally {
+      setMarkPaidBusy(false);
+    }
   }
 
   function focusDashboardSection(id) {
@@ -267,7 +336,7 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
                 <tr>
                   {canManageHousekeeping && <th>{t('Actions')}</th>}
                   <th>{t('Room')}</th>
-                  <th>{t('Housekeeping status')}</th>
+                  <th>{t('Housekeeping')}</th>
                   <th>{t('Departures today')}</th>
                   <th>{t('Arrivals today')}</th>
                   <th>{t('Stayovers')}</th>
@@ -337,8 +406,18 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
       <section id="dashboard-attention" className="panel" aria-label={t('Needs attention')}>
         <div className="panel-heading"><div><h2>{t('Needs attention')}</h2><p>{t('Unpaid / partial bookings')} · {t('Overdue balance')} · {t('Missing contact details')}</p></div></div>
-        <BookingTable items={needsAttention} emptyLabel={t('No issues found.')} showReason guestLast />
+        <BookingTable items={needsAttention} emptyLabel={t('No issues found.')} showReason guestLast allowMarkPaid />
       </section>
+
+      <ConfirmDialog
+        title={t('Mark as fully paid')}
+        message={markPaidBooking ? t('Mark booking "{name}" as fully paid? This will set Received = Charge - Commission and Balance = 0.', { name: markPaidBooking.name || markPaidBooking.id }) : ''}
+        confirmLabel={markPaidBusy ? t('Saving…') : t('Mark paid')}
+        cancelLabel={t('Cancel')}
+        tone="primary"
+        onConfirm={confirmMarkPaid}
+        onCancel={() => { if (!markPaidBusy) setMarkPaidBooking(null); }}
+      />
     </main>
   );
 }
