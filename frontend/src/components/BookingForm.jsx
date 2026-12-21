@@ -139,6 +139,10 @@ export function BookingForm({
     ? t('Enter a valid email address.')
     : '';
 
+  const telError = form.tel && !/^[+()\d\s.\-]{7,20}$/.test(form.tel)
+    ? t('Enter a valid phone number.')
+    : '';
+
   const dateError = form.startDate && form.endDate && form.endDate <= form.startDate
     ? t('Departure must be after arrival.')
     : '';
@@ -469,6 +473,7 @@ export function BookingForm({
             <div className="details-grid">
               {detailFields.map(({ name, label, type = 'text', autoComplete }) => {
                 const showEmailError = name === 'email' && !!emailError;
+                const showTelError = name === 'tel' && !!telError;
                 return (
                   <label className="field" key={name}>
                     <span>{t(label)}</span>
@@ -477,9 +482,10 @@ export function BookingForm({
                       autoComplete={autoComplete}
                       value={form[name]}
                       onChange={(event) => update(name, event.target.value)}
-                      aria-invalid={showEmailError || undefined}
+                      aria-invalid={(showEmailError || showTelError) || undefined}
                     />
                     {showEmailError && <span className="field-hint field-hint-warning" role="status">{emailError}</span>}
+                    {showTelError && <span className="field-hint field-hint-warning" role="status">{telError}</span>}
                   </label>
                 );
               })}

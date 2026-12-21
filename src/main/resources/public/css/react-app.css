@@ -2322,3 +2322,30 @@ dialog, .dialog-backdrop {
   .form-actions-sticky { padding: 10px; }
   .finance-balance-card { padding: 12px; }
 }
+
+/* Guided help assistant (no AI) */
+.guided-help { position: relative; }
+.guided-help-launcher { white-space: nowrap; }
+.guided-help-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: min(420px, calc(100vw - 24px));
+  max-height: min(70vh, 640px);
+  overflow: auto;
+  z-index: 40;
+  padding: 14px;
+  box-shadow: var(--app-shadow-md);
+}
+.guided-help-header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.guided-help-section-title { margin: 12px 0 8px; font-size: 0.85rem; font-weight: 700; color: var(--app-muted); text-transform: uppercase; letter-spacing: .03em; }
+.guided-help-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.guided-help-chips .button { min-height: 32px; padding: 6px 10px; font-size: 0.85rem; }
+.guided-help-answer { margin-top: 12px; padding: 12px; background: var(--app-surface-2); border: 1px solid var(--app-border); border-radius: 10px; }
+.guided-help-answer-title { margin: 0 0 8px; font-weight: 700; }
+.guided-help-answer ol, .guided-help-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.guided-help-list li { line-height: 1.4; }
+@media (max-width: 700px) {
+  .guided-help { position: static; }
+  .guided-help-panel { position: fixed; right: 12px; left: 12px; top: 76px; width: auto; max-height: calc(100vh - 90px); }
+}

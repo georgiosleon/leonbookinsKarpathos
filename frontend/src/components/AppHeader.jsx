@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { LanguageSelector } from './LanguageSelector.jsx';
 import { ThemeSelector } from './ThemeSelector.jsx';
 import { AppSupportActions } from './AppSupportActions.jsx';
+import { GuidedHelpAssistant } from './GuidedHelpAssistant.jsx';
 import { useLanguage } from '../i18n.jsx';
 
 const TYPE_NAV = {
@@ -86,6 +87,7 @@ export function AppHeader({
         </div>
         <div className="app-header-top-meta">
           {extraControls}
+          <GuidedHelpAssistant currentPage={currentPage} />
           <ThemeSelector />
           <LanguageSelector />
           <button type="button" className="button button-muted" onClick={onLogout} title={currentUser ? `${currentUser.username} (${t(currentUser.role)})` : t('Sign out')}>
