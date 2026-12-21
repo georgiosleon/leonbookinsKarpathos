@@ -557,5 +557,16 @@
   "Portuguese": "Português",
   "Czech": "Checo",
   "Hungarian": "Húngaro",
-  "Swedish": "Sueco"
+  "Swedish": "Sueco",
+  "SAVE": "SALVAR",
+  "RESET": "REDEFINIR",
+  "DELETE": "EXCLUIR",
+  "Editing: {name}": "A editar: {name}",
+  "New booking": "Nova reserva",
+  "Reset form": "Redefinir formulário",
+  "Discard unsaved changes and reset the form?": "Descartar alterações não salvas e redefinir o formulário?",
+  "selected booking": "reserva selecionada",
+  "{charge} − {received} − {commission} = {balance}": "{charge} − {received} − {commission} = {balance}",
+  "{charge} − {tax} = {rentalSubTotal}": "{charge} − {tax} = {rentalSubTotal}",
+  "Reset": "Redefinir"
 }

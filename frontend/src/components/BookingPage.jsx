@@ -88,7 +88,9 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [confirmDeleteBooking, setConfirmDeleteBooking] = useState(null);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const feedbackRef = useRef(null);
+  const formTopRef = useRef(null);
   const [saveMode, setSaveMode] = useState(getInitialBookingSaveMode);
   const [formVisible, setFormVisible] = useState(true);
   const [timelineNameFilter, setTimelineNameFilter] = useState('');
@@ -167,8 +169,24 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     setSelectedBooking(null);
     showError('');
     setNotice('');
+    setSaveMode(storeBookingSaveMode('create'));
     bookableTimelineRef.current?.clearSelection();
     cancelledTimelineRef.current?.clearSelection();
+  }
+
+  function isFormDirty() {
+    const baseline = selectedBooking ? bookingToForm(selectedBooking) : emptyForm();
+    return Object.keys(baseline).some((key) => String(form[key] ?? '') !== String(baseline[key] ?? ''));
+  }
+
+  function requestReset() {
+    showError('');
+    setNotice('');
+    if (isFormDirty()) {
+      setConfirmResetOpen(true);
+      return;
+    }
+    resetForm();
   }
 
   const startNewBookingRef = useRef(() => {});
@@ -254,7 +272,9 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
           ? current.map((booking) => booking.id === savedBooking.id ? savedBooking : booking)
           : [...current, savedBooking]
       ));
-      if (isEditing) setSelectedBooking(savedBooking);
+      setSelectedBooking(savedBooking);
+      setForm(bookingToForm(savedBooking));
+      setSaveMode(storeBookingSaveMode('edit'));
       if (isBookableStatus(savedBooking.status)) {
         setNotice(t(isEditing ? 'Booking updated.' : 'Booking saved.'));
       } else {
@@ -301,6 +321,9 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
       bookableTimelineRef.current?.moveToDate(date);
       cancelledTimelineRef.current?.moveToDate(date);
     }
+    requestAnimationFrame(() => {
+      formTopRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    });
   }
 
   function handleDateNavigation(action) {
@@ -525,13 +548,13 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
           </div>
         </div>
 
-        <div id="booking-form" hidden={!formVisible}>
+        <div id="booking-form" ref={formTopRef} hidden={!formVisible}>
           <BookingForm
             mode={mode}
             form={form}
             onChange={setForm}
             onSubmit={handleSubmit}
-            onReset={resetForm}
+            onReset={requestReset}
             onDeleteSelected={requestDeleteBooking}
             selectedBooking={selectedBooking}
             saveMode={saveMode}
@@ -632,6 +655,19 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
         cancelLabel={t('Cancel')}
         onConfirm={confirmDeleteBookingAction}
         onCancel={() => setConfirmDeleteBooking(null)}
+      />
+
+      <ConfirmDialog
+        title={t('Reset form')}
+        message={confirmResetOpen ? t('Discard unsaved changes and reset the form?') : ''}
+        confirmLabel={t('Reset')}
+        cancelLabel={t('Cancel')}
+        tone="warning"
+        onConfirm={() => {
+          setConfirmResetOpen(false);
+          resetForm();
+        }}
+        onCancel={() => setConfirmResetOpen(false)}
       />
     </main>
   );

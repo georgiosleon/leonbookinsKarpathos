@@ -557,5 +557,16 @@
   "Portuguese": "Πορτογαλικά",
   "Czech": "Τσεχικά",
   "Hungarian": "Ουγγρικά",
-  "Swedish": "Σουηδικά"
+  "Swedish": "Σουηδικά",
+  "SAVE": "ΑΠΟΘΗΚΕΥΣΗ",
+  "RESET": "ΕΠΑΝΑΦΟΡΑ",
+  "DELETE": "ΔΙΑΓΡΑΦΗ",
+  "Editing: {name}": "Επεξεργασία: {name}",
+  "New booking": "Νέα κράτηση",
+  "Reset form": "Επαναφορά φόρμας",
+  "Discard unsaved changes and reset the form?": "Απόρριψη μη αποθηκευμένων αλλαγών και επαναφορά της φόρμας;",
+  "selected booking": "επιλεγμένη κράτηση",
+  "{charge} − {received} − {commission} = {balance}": "{charge} − {received} − {commission} = {balance}",
+  "{charge} − {tax} = {rentalSubTotal}": "{charge} − {tax} = {rentalSubTotal}",
+  "Reset": "Επαναφορά"
 }

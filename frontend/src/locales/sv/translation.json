@@ -557,5 +557,16 @@
   "Portuguese": "Portugisiska",
   "Czech": "Tjeckiska",
   "Hungarian": "Ungerska",
-  "Swedish": "Svenska"
+  "Swedish": "Svenska",
+  "SAVE": "SPARA",
+  "RESET": "ÅTERSTÄLL",
+  "DELETE": "TA BORT",
+  "Editing: {name}": "Redigerar: {name}",
+  "New booking": "Ny bokning",
+  "Reset form": "Återställ formulär",
+  "Discard unsaved changes and reset the form?": "Kassera osparade ändringar och återställa formuläret?",
+  "selected booking": "vald bokning",
+  "{charge} − {received} − {commission} = {balance}": "{charge} − {received} − {commission} = {balance}",
+  "{charge} − {tax} = {rentalSubTotal}": "{charge} − {tax} = {rentalSubTotal}",
+  "Reset": "Återställ"
 }

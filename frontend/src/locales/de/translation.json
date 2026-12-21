@@ -557,5 +557,16 @@
   "Portuguese": "Portugiesisch",
   "Czech": "Tschechisch",
   "Hungarian": "Ungarisch",
-  "Swedish": "Schwedisch"
+  "Swedish": "Schwedisch",
+  "SAVE": "SPEICHERN",
+  "RESET": "ZURÜCKSETZEN",
+  "DELETE": "LÖSCHEN",
+  "Editing: {name}": "Bearbeitung: {name}",
+  "New booking": "Neue Buchung",
+  "Reset form": "Formular zurücksetzen",
+  "Discard unsaved changes and reset the form?": "Nicht gespeicherte Änderungen verwerfen und das Formular zurücksetzen?",
+  "selected booking": "ausgewählte Buchung",
+  "{charge} − {received} − {commission} = {balance}": "{charge} − {received} − {commission} = {balance}",
+  "{charge} − {tax} = {rentalSubTotal}": "{charge} − {tax} = {rentalSubTotal}",
+  "Reset": "Zurücksetzen"
 }

@@ -557,5 +557,16 @@
   "Portuguese": "Portugheză",
   "Czech": "Cehă",
   "Hungarian": "Maghiară",
-  "Swedish": "Suedeză"
+  "Swedish": "Suedeză",
+  "SAVE": "SALVEAZĂ",
+  "RESET": "RESETEAZĂ",
+  "DELETE": "ȘTERGE",
+  "Editing: {name}": "Editare: {name}",
+  "New booking": "Rezervare nouă",
+  "Reset form": "Resetează formularul",
+  "Discard unsaved changes and reset the form?": "Renunți la modificările nesalvate și resetezi formularul?",
+  "selected booking": "rezervarea selectată",
+  "{charge} − {received} − {commission} = {balance}": "{charge} − {received} − {commission} = {balance}",
+  "{charge} − {tax} = {rentalSubTotal}": "{charge} − {tax} = {rentalSubTotal}",
+  "Reset": "Resetează"
 }

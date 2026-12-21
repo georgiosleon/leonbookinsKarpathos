@@ -20,6 +20,8 @@ const detailFields = [
   { name: 'platformReservationId', label: 'Platform reservation ID' },
 ];
 
+const DETAILS_OPEN_KEY = 'bookings.form.details.open';
+
 export function BookingForm({
   mode,
   form,
@@ -34,7 +36,14 @@ export function BookingForm({
   customerTypes = [],
   unavailableRoomIds = new Set(),
 }) {
-  const [showDetails, setShowDetails] = useState(true);
+  const [showDetails, setShowDetails] = useState(() => {
+    try {
+      const stored = window.localStorage.getItem(DETAILS_OPEN_KEY);
+      return stored == null ? false : stored === 'true';
+    } catch {
+      return false;
+    }
+  });
   const nights = nightsBetween(form.startDate, form.endDate);
   const { locale, t } = useLanguage();
   const readOnly = !canManage;
@@ -68,30 +77,66 @@ export function BookingForm({
   const chargeNum = form.charge === '' ? null : Number(form.charge);
   const receivedNum = form.received === '' ? null : Number(form.received);
   const commissionNum = form.commission === '' ? null : Number(form.commission);
-  const financeWarnings = [];
-  if (chargeNum !== null && receivedNum !== null && receivedNum > chargeNum) {
-    financeWarnings.push(t('Received amount is greater than total charged.'));
-  }
-  if (chargeNum !== null && commissionNum !== null && commissionNum > chargeNum) {
-    financeWarnings.push(t('Commission is greater than total charged.'));
-  }
-  if (chargeNum === null && ((receivedNum ?? 0) > 0 || (commissionNum ?? 0) > 0)) {
-    financeWarnings.push(t('Total charged is empty, but received or commission was entered.'));
-  }
-  const financeSummary = t('Summary: {charge} − {received} − {commission} = {balance}', {
+  const fieldWarnings = {
+    charge: chargeNum === null && ((receivedNum ?? 0) > 0 || (commissionNum ?? 0) > 0)
+      ? t('Total charged is empty, but received or commission was entered.')
+      : '',
+    received: chargeNum !== null && receivedNum !== null && receivedNum > chargeNum
+      ? t('Received amount is greater than total charged.')
+      : '',
+    commission: chargeNum !== null && commissionNum !== null && commissionNum > chargeNum
+      ? t('Commission is greater than total charged.')
+      : '',
+  };
+  const financeWarnings = [fieldWarnings.charge, fieldWarnings.received, fieldWarnings.commission].filter(Boolean);
+  const financeSummary = t('{charge} − {received} − {commission} = {balance}', {
     charge: formatMoney(chargeNum ?? 0, locale),
     received: formatMoney(receivedNum ?? 0, locale),
     commission: formatMoney(commissionNum ?? 0, locale),
     balance: formatMoney(balanceValue, locale),
   });
-  const rentalSubTotalSummary = t('Summary: {charge} − {tax} = {rentalSubTotal}', {
+  const rentalSubTotalSummary = t('{charge} − {tax} = {rentalSubTotal}', {
     charge: formatMoney(chargeNum ?? 0, locale),
     tax: formatMoney(rentalTaxEstimate, locale),
     rentalSubTotal: formatMoney(rentalSubTotalValue, locale),
   });
+  const emailError = form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)
+    ? t('Enter a valid email address.')
+    : '';
+
+  const isEditingSelected = saveMode === 'edit' && !!selectedBooking;
+  const formStateLabel = isEditingSelected
+    ? t('Editing: {name}', { name: selectedBooking?.name || t('selected booking') })
+    : t('New booking');
+
+  const renderFormActions = ({ sticky = false, showDelete = true, showState = false } = {}) => (canManage ? (
+    <div className={`form-actions form-actions-split${sticky ? ' form-actions-sticky' : ''}${showState ? ' form-actions-with-state' : ''}`}>
+      <div className="form-actions-primary">
+        {showState && (
+          <span className={`booking-edit-badge ${isEditingSelected ? 'is-editing' : 'is-new'}`} role="status">
+            {formStateLabel}
+          </span>
+        )}
+        <div className="form-actions" style={{ marginTop: 0 }}>
+          <button className="button button-primary" type="submit" disabled={busy || nights <= 0}>
+            {busy ? t('Saving…') : t('SAVE')}
+          </button>
+          <button className="button button-muted" type="button" onClick={onReset} disabled={busy}>
+            {t('RESET')}
+          </button>
+        </div>
+      </div>
+      {showDelete && selectedBooking && onDeleteSelected && (
+        <button className="button button-caution" type="button" onClick={() => onDeleteSelected(selectedBooking)} disabled={busy}>
+          {t('DELETE')}
+        </button>
+      )}
+    </div>
+  ) : null);
 
   return (
     <form className="booking-form" onSubmit={onSubmit}>
+      {renderFormActions({ sticky: false, showDelete: false, showState: true })}
       <fieldset disabled={readOnly} className="reset-fieldset">
         <section className="form-section" aria-labelledby="stay-section-heading">
           <div className="panel-heading">
@@ -242,18 +287,21 @@ export function BookingForm({
                   <span>{t('Total charged (€)')}</span>
                   <input type="number" min="0" step="0.01" value={form.charge} onChange={(event) => updateMoney('charge', event.target.value)} />
                   <span className="field-hint">{t('Agreed total price.')}</span>
+                  {fieldWarnings.charge && <span className="field-hint field-hint-warning" role="status">{fieldWarnings.charge}</span>}
                 </label>
 
                 <label className="field">
                   <span>{t('Received (€)')}</span>
                   <input type="number" min="0" step="0.01" value={form.received} onChange={(event) => updateMoney('received', event.target.value)} />
                   <span className="field-hint">{t('Amount already received.')}</span>
+                  {fieldWarnings.received && <span className="field-hint field-hint-warning" role="status">{fieldWarnings.received}</span>}
                 </label>
 
                 <label className="field">
                   <span>{t('Commission (€)')}</span>
                   <input type="number" min="0" step="0.01" value={form.commission} onChange={(event) => updateMoney('commission', event.target.value)} />
                   <span className="field-hint">{t('If any.')}</span>
+                  {fieldWarnings.commission && <span className="field-hint field-hint-warning" role="status">{fieldWarnings.commission}</span>}
                 </label>
               </div>
               <div className="form-grid finance-grid finance-grid-single">
@@ -285,7 +333,7 @@ export function BookingForm({
             </div>
           </div>
 
-          <div className={`finance-balance-card finance-balance-${balanceStatus}`} aria-live="polite" style={{ display: 'grid', gap: '12px' }}>
+          <div className={`finance-balance-card finance-balance-${balanceStatus}`} aria-live="polite" style={{ display: 'grid', gap: '8px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap' }}>
               <div>
                 <p className="finance-balance-label">{t('Balance (€)')}</p>
@@ -303,25 +351,11 @@ export function BookingForm({
               </div>
             </div>
 
-            <div style={{ display: 'grid', gap: '10px', fontSize: '14px' }}>
-              <div style={{ display: 'grid', gap: '2px' }}>
-                <p className="field-hint" style={{ fontSize: '14px', margin: 0 }}>{t('Balance = Total charged − Received − Commission')}</p>
-                <p className="field-hint" style={{ fontSize: '14px', margin: 0, fontWeight: 600 }}>{financeSummary}</p>
-              </div>
-              <div style={{ display: 'grid', gap: '2px' }}>
-                <p className="field-hint" style={{ fontSize: '14px', margin: 0 }}>{t('Rental subtotal = Total charged − Rental tax')}</p>
-                <p className="field-hint" style={{ fontSize: '14px', margin: 0, fontWeight: 600 }}>{rentalSubTotalSummary}</p>
-              </div>
+            <div className="finance-summary-compact" style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>
+              <p className="field-hint" style={{ margin: 0 }}><strong>{t('Balance')}:</strong> {financeSummary}</p>
+              <p className="field-hint" style={{ margin: 0 }}><strong>{t('Rental subtotal')}:</strong> {rentalSubTotalSummary}</p>
             </div>
           </div>
-
-          {financeWarnings.length > 0 && (
-            <div className="finance-warnings" role="status" aria-live="polite">
-              {financeWarnings.map((warning) => (
-                <p key={warning} className="finance-warning">{warning}</p>
-              ))}
-            </div>
-          )}
         </fieldset>
       </section>
 
@@ -330,7 +364,16 @@ export function BookingForm({
           <div>
             <h3 id="details-section-heading">{t('Details')}</h3>
           </div>
-          <button type="button" className="button button-muted icon-toggle" onClick={() => setShowDetails((value) => !value)} aria-expanded={showDetails}>
+          <button
+            type="button"
+            className="button button-muted icon-toggle"
+            onClick={() => setShowDetails((value) => {
+              const next = !value;
+              try { window.localStorage.setItem(DETAILS_OPEN_KEY, String(next)); } catch { /* ignore */ }
+              return next;
+            })}
+            aria-expanded={showDetails}
+          >
             <span aria-hidden="true">{showDetails ? '▾' : '▸'}</span>
             <span>{showDetails ? t('Hide details') : t('Show details')}</span>
           </button>
@@ -338,12 +381,22 @@ export function BookingForm({
         {showDetails && (
           <fieldset disabled={readOnly} className="reset-fieldset">
             <div className="details-grid">
-              {detailFields.map(({ name, label, type = 'text', autoComplete }) => (
-                <label className="field" key={name}>
-                  <span>{t(label)}</span>
-                  <input type={type} autoComplete={autoComplete} value={form[name]} onChange={(event) => update(name, event.target.value)} />
-                </label>
-              ))}
+              {detailFields.map(({ name, label, type = 'text', autoComplete }) => {
+                const showEmailError = name === 'email' && !!emailError;
+                return (
+                  <label className="field" key={name}>
+                    <span>{t(label)}</span>
+                    <input
+                      type={type}
+                      autoComplete={autoComplete}
+                      value={form[name]}
+                      onChange={(event) => update(name, event.target.value)}
+                      aria-invalid={showEmailError || undefined}
+                    />
+                    {showEmailError && <span className="field-hint field-hint-warning" role="status">{emailError}</span>}
+                  </label>
+                );
+              })}
               <label className="field field-notes">
                 <span>{t('Notes')}</span>
                 <textarea rows="3" value={form.extraInfo} onChange={(event) => update('extraInfo', event.target.value)} />
@@ -362,25 +415,7 @@ export function BookingForm({
         </p>
       )}
 
-      {canManage && (
-        <div className="form-actions form-actions-split">
-          <div className="form-actions" style={{ marginTop: 0 }}>
-            <button className="button button-primary" type="submit" disabled={busy || nights <= 0}>
-              {busy
-                ? (saveMode === 'edit' && selectedBooking ? t('Updating…') : t('Saving…'))
-                : (saveMode === 'edit' && selectedBooking ? t('Update booking') : t('Save as new booking'))}
-            </button>
-            <button className="button button-muted" type="button" onClick={onReset} disabled={busy}>
-              {t('New / reset')}
-            </button>
-          </div>
-          {selectedBooking && onDeleteSelected && (
-            <button className="button button-caution" type="button" onClick={() => onDeleteSelected(selectedBooking)} disabled={busy}>
-              {t('Delete selected booking')}
-            </button>
-          )}
-        </div>
-      )}
+      {renderFormActions({ sticky: true, showDelete: true, showState: false })}
     </form>
   );
 }

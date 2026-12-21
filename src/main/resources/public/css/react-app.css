@@ -499,6 +499,60 @@ textarea {
   margin-left: auto;
 }
 
+.form-actions-primary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.form-actions-with-state {
+  margin-top: 0;
+  margin-bottom: 10px;
+  padding: 6px 0;
+}
+
+.booking-edit-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border: 1px solid #d7e3f0;
+  background: var(--app-surface-2, #f5f8fc);
+  color: #334e68;
+}
+
+.booking-edit-badge.is-editing {
+  border-color: #f2d28a;
+  background: #fff8df;
+  color: #7a5a00;
+}
+
+.booking-edit-badge.is-new {
+  border-color: #cfe3d3;
+  background: #eef8f1;
+  color: #2f6b45;
+}
+
+.form-actions-sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin-top: 16px;
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--app-surface, #ffffff) 94%, transparent);
+  border-top: 1px solid #dbe5f0;
+  box-shadow: 0 -6px 12px rgba(15, 23, 42, 0.04);
+  backdrop-filter: blur(4px);
+}
+
+.booking-form {
+  padding-bottom: 8px;
+}
+
 .icon-toggle {
   display: inline-flex;
   align-items: center;

@@ -557,5 +557,16 @@
   "Portuguese": "Portugees",
   "Czech": "Tsjechisch",
   "Hungarian": "Hongaars",
-  "Swedish": "Zweeds"
+  "Swedish": "Zweeds",
+  "SAVE": "OPSLAAN",
+  "RESET": "RESETTEN",
+  "DELETE": "VERWIJDEREN",
+  "Editing: {name}": "Bewerken: {name}",
+  "New booking": "Nieuwe boeking",
+  "Reset form": "Formulier resetten",
+  "Discard unsaved changes and reset the form?": "Niet-opgeslagen wijzigingen negeren en het formulier resetten?",
+  "selected booking": "geselecteerde boeking",
+  "{charge} − {received} − {commission} = {balance}": "{charge} − {received} − {commission} = {balance}",
+  "{charge} − {tax} = {rentalSubTotal}": "{charge} − {tax} = {rentalSubTotal}",
+  "Reset": "Resetten"
 }

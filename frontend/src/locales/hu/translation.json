@@ -557,5 +557,16 @@
   "Portuguese": "Portugál",
   "Czech": "Cseh",
   "Hungarian": "Magyar",
-  "Swedish": "Svéd"
+  "Swedish": "Svéd",
+  "SAVE": "MENTÉS",
+  "RESET": "VISSZAÁLLÍTÁS",
+  "DELETE": "TÖRLÉS",
+  "Editing: {name}": "Szerkesztés: {name}",
+  "New booking": "Új foglalás",
+  "Reset form": "Űrlap visszaállítása",
+  "Discard unsaved changes and reset the form?": "Elveti a nem mentett módosításokat és visszaállítja az űrlapot?",
+  "selected booking": "kiválasztott foglalás",
+  "{charge} − {received} − {commission} = {balance}": "{charge} − {received} − {commission} = {balance}",
+  "{charge} − {tax} = {rentalSubTotal}": "{charge} − {tax} = {rentalSubTotal}",
+  "Reset": "Visszaállítás"
 }
