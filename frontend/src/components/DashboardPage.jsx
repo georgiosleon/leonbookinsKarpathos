@@ -46,6 +46,7 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [busyRoomId, setBusyRoomId] = useState(null);
   const [markPaidBooking, setMarkPaidBooking] = useState(null);
   const [markPaidBusy, setMarkPaidBusy] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
   const { locale, t } = useLanguage();
   const { currentUser } = useCurrentUser();
   const isAdmin = currentUser?.role === 'ADMIN';
@@ -59,7 +60,7 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
   useEffect(() => {
     let active = true;
     Promise.all([fetchBookings(), fetchResources()])
-      .then(([b, r]) => { if (active) { setBookings(b); setResources(r); } })
+      .then(([b, r]) => { if (active) { setBookings(b); setResources(r); setLastUpdated(new Date()); } })
       .catch((e) => { if (active && !isAuthRedirectError(e)) setError(t('Could not load bookings: {error}', { error: e.message })); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -292,6 +293,7 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
             <h2>{t('Dashboard')}</h2>
             <p>{t('Operations overview for today.')} ({today})</p>
           </div>
+          {lastUpdated && <p className="field-hint">{t('Last updated')}: {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>}
         </div>
         <div className="report-summary-grid">
           <button type="button" className="report-summary-card report-summary-card-button" onClick={() => focusDashboardSection('dashboard-arrivals')}>

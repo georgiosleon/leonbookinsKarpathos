@@ -2289,3 +2289,36 @@ dialog, .dialog-backdrop {
 [data-theme="hacker-blue"] .report-table tbody tr:hover {
   background: #0d1a24;
 }
+
+@media print {
+  body { background: #fff !important; }
+  .app-nav, .language-selector, .button, .report-actions, .dialog-backdrop, .feedback-dialog { display: none !important; }
+  .panel, .app-header { box-shadow: none !important; border: 1px solid #ccc !important; }
+  .report-table th { position: static !important; }
+  .app-shell { max-width: none; padding: 0; }
+}
+
+/* Timeline today marker */
+.vis-current-time {
+  background-color: #e11d48 !important;
+  width: 2px !important;
+  z-index: 2;
+}
+[data-theme="hacker-blue"] .vis-current-time { background-color: #5bb8ff !important; }
+[data-theme="windows-95"] .vis-current-time { background-color: #000080 !important; }
+.print-only { display: none; }
+@media print {
+  .print-only { display: block !important; }
+}
+.field input:user-invalid, .field select:user-invalid, .field textarea:user-invalid {
+  border-color: var(--app-danger-border) !important;
+  background: color-mix(in srgb, var(--app-danger-bg) 35%, var(--app-input-bg));
+}
+@media print {
+  .field-hint { display: none !important; }
+}
+@media (max-width: 700px) {
+  .finance-breakdown-grid, .finance-grid { gap: 10px; }
+  .form-actions-sticky { padding: 10px; }
+  .finance-balance-card { padding: 12px; }
+}

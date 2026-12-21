@@ -627,5 +627,7 @@
   "Mark booking \"{name}\" as fully paid? This will set Received = Charge - Commission and Balance = 0.": "Megjelöli a(z) \"{name}\" foglalást teljesen fizetettként? Ez beállítja: Beérkezett = Díj - Jutalék és Egyenleg = 0.",
   "Mark paid": "Megjelölés fizetettként",
   "Booking marked as fully paid: {name}.": "A foglalás teljesen fizetettként megjelölve: {name}.",
-  "Could not mark booking as paid: {error}": "Nem sikerült a foglalást fizetettként megjelölni: {error}"
+  "Could not mark booking as paid: {error}": "Nem sikerült a foglalást fizetettként megjelölni: {error}",
+  "Last updated": "Utoljára frissítve",
+  "Departure must be after arrival.": "A távozásnak az érkezés után kell lennie."
 }

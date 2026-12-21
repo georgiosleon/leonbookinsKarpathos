@@ -627,5 +627,7 @@
   "Mark booking \"{name}\" as fully paid? This will set Received = Charge - Commission and Balance = 0.": "Označit rezervaci \"{name}\" jako plně zaplacenou? Nastaví Přijato = Částka - Provize a Zůstatek = 0.",
   "Mark paid": "Označit jako zaplaceno",
   "Booking marked as fully paid: {name}.": "Rezervace označena jako plně zaplacená: {name}.",
-  "Could not mark booking as paid: {error}": "Rezervaci se nepodařilo označit jako zaplacenou: {error}"
+  "Could not mark booking as paid: {error}": "Rezervaci se nepodařilo označit jako zaplacenou: {error}",
+  "Last updated": "Naposledy aktualizováno",
+  "Departure must be after arrival.": "Odjezd musí být po příjezdu."
 }

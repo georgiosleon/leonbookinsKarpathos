@@ -627,5 +627,7 @@
   "Mark booking \"{name}\" as fully paid? This will set Received = Charge - Commission and Balance = 0.": "Oznaczyć rezerwację \"{name}\" jako w pełni opłaconą? Ustawi to Otrzymano = Opłata - Prowizja i Saldo = 0.",
   "Mark paid": "Oznacz jako opłacone",
   "Booking marked as fully paid: {name}.": "Rezerwacja oznaczona jako w pełni opłacona: {name}.",
-  "Could not mark booking as paid: {error}": "Nie udało się oznaczyć rezerwacji jako opłaconej: {error}"
+  "Could not mark booking as paid: {error}": "Nie udało się oznaczyć rezerwacji jako opłaconej: {error}",
+  "Last updated": "Ostatnia aktualizacja",
+  "Departure must be after arrival.": "Wyjazd musi być po przyjeździe."
 }

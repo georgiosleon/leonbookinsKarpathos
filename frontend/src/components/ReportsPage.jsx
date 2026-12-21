@@ -34,6 +34,13 @@ function currentMonthRange() {
   };
 }
 
+function stored(key, fallback) {
+  try { const v = window.localStorage.getItem(key); return v == null || v === '' ? fallback : v; } catch { return fallback; }
+}
+function store(key, value) {
+  try { if (value == null || value === '') window.localStorage.removeItem(key); else window.localStorage.setItem(key, value); } catch {}
+}
+
 function formatBookingDate(value, locale) {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value ?? '');
   if (!match) return value ?? '';
@@ -50,12 +57,17 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [resources, setResources] = useState([]);
   const [customerTypes, setCustomerTypes] = useState([]);
   const [agencies, setAgencies] = useState([]);
-  const [range, setRange] = useState(currentMonthRange);
+  const [range, setRange] = useState(() => {
+    const d = currentMonthRange();
+    return { startDate: stored('reports.range.start', d.startDate), endDate: stored('reports.range.end', d.endDate) };
+  });
   const [agencyFilter, setAgencyFilter] = useState('');
   const [customerTypeFilter, setCustomerTypeFilter] = useState('');
   const [nameFilter, setNameFilter] = useState('');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('');
-  const [reportSection, setReportSection] = useState('bookings');
+  const [reportSection, setReportSection] = useState(() => stored('reports.section', 'bookings'));
+  useEffect(() => { store('reports.section', reportSection); }, [reportSection]);
+  useEffect(() => { store('reports.range.start', range.startDate); store('reports.range.end', range.endDate); }, [range.startDate, range.endDate]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -187,6 +199,9 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
       />
 
       <PageHelp pageId="reports" />
+      <div className="print-only" style={{ marginBottom: '12px' }}>
+        <strong>{t('Reports')}</strong> — {t(reportSection === 'profit' ? 'Profit reports' : reportSection === 'compliance' ? 'Compliance reports' : 'Bookings report')} — {range.startDate} → {range.endDate}
+      </div>
 
       <div className="toolbar" aria-label={t('Reports sections')} style={{ marginBottom: '1rem' }}>
         {[{id:'bookings', label:t('Bookings report')}, {id:'profit', label:t('Profit reports')}, {id:'compliance', label:t('Compliance reports')}].map((item) => (
@@ -422,9 +437,12 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
 function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
   const today = new Date();
-  const [month, setMonth] = useState(`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`);
-  const [from, setFrom] = useState(`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-01`);
-  const [to, setTo] = useState(`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(new Date(today.getFullYear(), today.getMonth()+1, 0).getDate()).padStart(2,'0')}`);
+  const [month, setMonth] = useState(stored('reports.month', `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`));
+  const [from, setFrom] = useState(stored('reports.profit.from', `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-01`));
+  const [to, setTo] = useState(stored('reports.profit.to', `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(new Date(today.getFullYear(), today.getMonth()+1, 0).getDate()).padStart(2,'0')}`));
+
+  useEffect(() => { store('reports.month', month); }, [month]);
+  useEffect(() => { store('reports.profit.from', from); store('reports.profit.to', to); }, [from, to]);
   const [profit, setProfit] = useState(null);
   const [str, setStr] = useState(null);
   const [climate, setClimate] = useState(null);

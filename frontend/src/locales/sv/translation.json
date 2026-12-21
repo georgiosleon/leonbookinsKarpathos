@@ -627,5 +627,7 @@
   "Mark booking \"{name}\" as fully paid? This will set Received = Charge - Commission and Balance = 0.": "Markera bokningen \"{name}\" som helt betald? Detta sätter Mottaget = Debitering - Provision och Saldo = 0.",
   "Mark paid": "Markera som betald",
   "Booking marked as fully paid: {name}.": "Bokningen markerades som helt betald: {name}.",
-  "Could not mark booking as paid: {error}": "Det gick inte att markera bokningen som betald: {error}"
+  "Could not mark booking as paid: {error}": "Det gick inte att markera bokningen som betald: {error}",
+  "Last updated": "Senast uppdaterad",
+  "Departure must be after arrival.": "Avresa måste vara efter ankomst."
 }

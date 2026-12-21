@@ -627,5 +627,7 @@
   "Mark booking \"{name}\" as fully paid? This will set Received = Charge - Commission and Balance = 0.": "Boeking \"{name}\" als volledig betaald markeren? Dit stelt Ontvangen = Kosten - Commissie en Saldo = 0 in.",
   "Mark paid": "Markeer als betaald",
   "Booking marked as fully paid: {name}.": "Boeking gemarkeerd als volledig betaald: {name}.",
-  "Could not mark booking as paid: {error}": "Boeking kon niet als betaald worden gemarkeerd: {error}"
+  "Could not mark booking as paid: {error}": "Boeking kon niet als betaald worden gemarkeerd: {error}",
+  "Last updated": "Laatst bijgewerkt",
+  "Departure must be after arrival.": "Vertrek moet na aankomst zijn."
 }

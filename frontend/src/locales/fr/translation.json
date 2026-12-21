@@ -627,5 +627,7 @@
   "Mark booking \"{name}\" as fully paid? This will set Received = Charge - Commission and Balance = 0.": "Marquer la réservation \"{name}\" comme entièrement payée ? Cela définira Reçu = Montant - Commission et Solde = 0.",
   "Mark paid": "Marquer payé",
   "Booking marked as fully paid: {name}.": "Réservation marquée comme entièrement payée : {name}.",
-  "Could not mark booking as paid: {error}": "Impossible de marquer la réservation comme payée : {error}"
+  "Could not mark booking as paid: {error}": "Impossible de marquer la réservation comme payée : {error}",
+  "Last updated": "Dernière mise à jour",
+  "Departure must be after arrival.": "Le départ doit être après l’arrivée."
 }

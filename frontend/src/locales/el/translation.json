@@ -627,5 +627,7 @@
   "Mark booking \"{name}\" as fully paid? This will set Received = Charge - Commission and Balance = 0.": "Σήμανση της κράτησης \"{name}\" ως πλήρως πληρωμένη; Αυτό θα θέσει Είσπραξη = Χρέωση - Προμήθεια και Υπόλοιπο = 0.",
   "Mark paid": "Σήμανση ως πληρωμένο",
   "Booking marked as fully paid: {name}.": "Η κράτηση σημάνθηκε ως πλήρως πληρωμένη: {name}.",
-  "Could not mark booking as paid: {error}": "Δεν ήταν δυνατή η σήμανση της κράτησης ως πληρωμένη: {error}"
+  "Could not mark booking as paid: {error}": "Δεν ήταν δυνατή η σήμανση της κράτησης ως πληρωμένη: {error}",
+  "Last updated": "Τελευταία ενημέρωση",
+  "Departure must be after arrival.": "Η αναχώρηση πρέπει να είναι μετά την άφιξη."
 }

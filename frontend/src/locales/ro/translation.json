@@ -627,5 +627,7 @@
   "Mark booking \"{name}\" as fully paid? This will set Received = Charge - Commission and Balance = 0.": "Marchezi rezervarea \"{name}\" ca plătită integral? Aceasta va seta Încasat = Taxă - Comision și Sold = 0.",
   "Mark paid": "Marchează plătit",
   "Booking marked as fully paid: {name}.": "Rezervarea a fost marcată ca plătită integral: {name}.",
-  "Could not mark booking as paid: {error}": "Nu s-a putut marca rezervarea ca plătită: {error}"
+  "Could not mark booking as paid: {error}": "Nu s-a putut marca rezervarea ca plătită: {error}",
+  "Last updated": "Ultima actualizare",
+  "Departure must be after arrival.": "Plecare trebuie să fie după sosire."
 }

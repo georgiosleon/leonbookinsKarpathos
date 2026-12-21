@@ -126,20 +126,20 @@ export function AutofillRulesPage() {
           <h2>{t('Rules')}</h2>
           <div className="report-table-wrap" role="region" tabIndex="0" style={{ marginBottom: '1rem' }}>
             <table className="report-table">
-              <thead><tr><th>{t('Priority')}</th><th>{t('Name')}</th><th>{t('Source')}</th><th>{t('Enabled')}</th><th>{t('Actions')}</th></tr></thead>
+              <thead><tr><th>{t('Actions')}</th><th>{t('Priority')}</th><th>{t('Source')}</th><th>{t('Enabled')}</th><th>{t('Name')}</th></tr></thead>
               <tbody>
                 {rules.map((r) => (
                   <tr key={r.id}>
-                    <td>{r.priority}</td>
-                    <td>{r.name}</td>
-                    <td>{r.sourceHint || '—'}</td>
-                    <td>{r.enabled ? t('Yes') : t('No')}</td>
                     <td>
                       <div className="action-row">
                         <button type="button" className="button button-muted" onClick={() => selectRule(r)}>{t('Edit')}</button>
                         <button type="button" className="button button-caution" onClick={() => setConfirmDelete(r)}>{t('Delete')}</button>
                       </div>
                     </td>
+                    <td>{r.priority}</td>
+                    <td>{r.sourceHint || '—'}</td>
+                    <td>{r.enabled ? t('Yes') : t('No')}</td>
+                    <td>{r.name}</td>
                   </tr>
                 ))}
                 {rules.length === 0 && <tr><td colSpan="5" className="report-empty-row">{t('No rules yet.')}</td></tr>}

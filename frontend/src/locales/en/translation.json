@@ -627,5 +627,7 @@
   "Mark booking \"{name}\" as fully paid? This will set Received = Charge - Commission and Balance = 0.": "Mark booking \"{name}\" as fully paid? This will set Received = Charge - Commission and Balance = 0.",
   "Mark paid": "Mark paid",
   "Booking marked as fully paid: {name}.": "Booking marked as fully paid: {name}.",
-  "Could not mark booking as paid: {error}": "Could not mark booking as paid: {error}"
+  "Could not mark booking as paid: {error}": "Could not mark booking as paid: {error}",
+  "Last updated": "Last updated",
+  "Departure must be after arrival.": "Departure must be after arrival."
 }

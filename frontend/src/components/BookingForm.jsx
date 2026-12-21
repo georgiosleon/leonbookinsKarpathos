@@ -139,6 +139,10 @@ export function BookingForm({
     ? t('Enter a valid email address.')
     : '';
 
+  const dateError = form.startDate && form.endDate && form.endDate <= form.startDate
+    ? t('Departure must be after arrival.')
+    : '';
+
   const isEditingSelected = saveMode === 'edit' && !!selectedBooking;
   const formStateLabel = isEditingSelected
     ? t('Editing: {name}', { name: selectedBooking?.name || t('selected booking') })
@@ -197,7 +201,8 @@ export function BookingForm({
 
             <label className="field">
               <span>{t('To *')}</span>
-              <input required type="date" min={form.startDate || undefined} value={form.endDate} onChange={(event) => updateDate('endDate', event.target.value)} />
+              <input required type="date" min={form.startDate || undefined} value={form.endDate} onChange={(event) => updateDate('endDate', event.target.value)} aria-invalid={dateError ? true : undefined} />
+              {dateError && <span className="field-hint field-hint-warning" role="status">{dateError}</span>}
             </label>
 
             <label className="field">
@@ -385,7 +390,24 @@ export function BookingForm({
                   <p className="finance-balance-label">{t('Payment balance')}</p>
                   <p className="finance-balance-value">{formatMoney(balanceValue, locale)}</p>
                 </div>
-                <span className={`finance-status-pill finance-status-pill-${balanceStatus}`}>{balanceStatusText}</span>
+                <div style={{display:'flex', gap:'8px', alignItems:'center', flexWrap:'wrap'}}>
+                  <span className={`finance-status-pill finance-status-pill-${balanceStatus}`}>{balanceStatusText}</span>
+                  {canManage && Number(form.charge || 0) - Number(form.commission || 0) - Number(form.received || 0) > 0 && (
+                    <button
+                      type="button"
+                      className="button button-muted"
+                      onClick={() => {
+                        const charge = Number(form.charge || 0);
+                        const commission = Number(form.commission || 0);
+                        const received = Math.max(charge - commission, 0);
+                        updateMoney('received', received.toFixed(2));
+                        update('status', 'paid');
+                      }}
+                    >
+                      {t('Mark paid')}
+                    </button>
+                  )}
+                </div>
               </div>
               <p className="field-hint finance-breakdown-note">
                 {balanceStatus === 'due'
