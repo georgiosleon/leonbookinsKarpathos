@@ -6,6 +6,7 @@ import {
 } from '../appConfig.js';
 import {
   bookingToForm,
+  defaultDueDateForEndDate,
   getUnavailableRoomIds,
   hasAvailabilityConflict,
   nightsBetween,
@@ -55,6 +56,7 @@ function emptyForm() {
     charge: '',
     commission: '',
     received: '',
+    dueDate: defaultDueDateForEndDate(today),
     status: 'active',
     identification: '',
     afm: '',
@@ -89,6 +91,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [notice, setNotice] = useState('');
   const [confirmDeleteBooking, setConfirmDeleteBooking] = useState(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [confirmLoadBooking, setConfirmLoadBooking] = useState(null);
   const feedbackRef = useRef(null);
   const formTopRef = useRef(null);
   const [saveMode, setSaveMode] = useState(getInitialBookingSaveMode);
@@ -192,9 +195,12 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const startNewBookingRef = useRef(() => {});
   startNewBookingRef.current = () => {
     if (!canManageBookings) return;
-    setSaveMode(storeBookingSaveMode('create'));
-    resetForm();
     setFormVisible(true);
+    if (isFormDirty()) {
+      setConfirmResetOpen(true);
+      return;
+    }
+    resetForm();
   };
 
   useEffect(() => {
@@ -310,7 +316,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     }
   }
 
-  function handleSelect(booking) {
+  function applySelectedBooking(booking) {
     setSelectedBooking(booking);
     setForm(bookingToForm(booking));
     showError('');
@@ -324,6 +330,15 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     requestAnimationFrame(() => {
       formTopRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     });
+  }
+
+  function handleSelect(booking) {
+    if (!booking) return;
+    if (isFormDirty() && selectedBooking?.id !== booking.id) {
+      setConfirmLoadBooking(booking);
+      return;
+    }
+    applySelectedBooking(booking);
   }
 
   function handleDateNavigation(action) {
@@ -428,10 +443,6 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     if (!target) return;
     bookableTimelineRef.current?.moveToDate(target.date);
     cancelledTimelineRef.current?.moveToDate(target.date);
-    if (target.booking) {
-      setSelectedBooking(target.booking);
-      setForm(bookingToForm(target.booking));
-    }
   }, [timelineNameFilter, timelineMatches, timelineMatchIndex]);
 
   function handleTimelineNameFilterChange(value) {
@@ -501,7 +512,32 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
           {notice && <p className="feedback feedback-success" role="status">{notice}</p>}
         </div>
 
+        {canManageBookings && (
+          <div className="booking-top-actions" aria-label={t('Booking actions')}>
+            <div className="booking-top-actions-left">
+              <span className={`booking-edit-badge ${(saveMode === 'edit' && selectedBooking) ? 'is-editing' : 'is-new'}`} role="status">
+                {(saveMode === 'edit' && selectedBooking)
+                  ? t('Editing: {name}', { name: selectedBooking?.name || t('selected booking') })
+                  : t('New booking')}
+              </span>
+            </div>
+            <div className="form-actions" style={{ marginTop: 0 }}>
+              <button className="button button-primary" type="submit" form="booking-form-main" disabled={busy || nightsBetween(form.startDate, form.endDate) <= 0}>
+                <span aria-hidden="true">{busy ? '⏳ ' : '💾 '}</span>
+                {busy ? t('Saving…') : t('SAVE')}
+              </button>
+              <button className="button button-muted" type="button" onClick={requestReset} disabled={busy}>
+                <span aria-hidden="true">↺ </span>
+                {t('RESET')}
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="booking-quick-summary" aria-label={t('Booking summary')}>
+          <div className="booking-quick-summary-header">
+            <span className="booking-quick-summary-title">{t('Current booking')}</span>
+          </div>
           <div className="booking-quick-summary-group">
             <div className="booking-quick-summary-item">
               <span className="booking-quick-summary-label">{t('Name')}</span>
@@ -525,11 +561,20 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
             </div>
             <div className="booking-quick-summary-item">
               <span className="booking-quick-summary-label">{t('Status')}</span>
-              <span className="booking-quick-summary-value">{t(mode.statuses.find((s) => s.id === form.status)?.text || form.status || '—')}</span>
+              <span className={`booking-quick-summary-value booking-quick-summary-status status-${String(form.status || '').toLowerCase()}`}>
+                {t(mode.statuses.find((s) => s.id === form.status)?.text || form.status || '—')}
+              </span>
             </div>
             <div className="booking-quick-summary-item">
               <span className="booking-quick-summary-label">{t('Guests')}</span>
-              <span className="booking-quick-summary-value">{form.numOfGuests || '—'}</span>
+              <span className="booking-quick-summary-value">
+                {(() => {
+                  if (form.numOfGuests === '' || form.numOfGuests == null) return '—';
+                  const match = (mode.guestCounts || []).find((g) => String(g.value ?? g) === String(form.numOfGuests));
+                  if (!match) return `${form.numOfGuests}P`;
+                  return match.label || `${match.value ?? match}P`;
+                })()}
+              </span>
             </div>
           </div>
           <div className="booking-quick-summary-group">
@@ -544,6 +589,14 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
             <div className="booking-quick-summary-item">
               <span className="booking-quick-summary-label">{t('Country')}</span>
               <span className="booking-quick-summary-value">{form.country || '—'}</span>
+            </div>
+            <div className="booking-quick-summary-item">
+              <span className="booking-quick-summary-label">{t('Telephone')}</span>
+              <span className="booking-quick-summary-value">{form.tel || '—'}</span>
+            </div>
+            <div className="booking-quick-summary-item">
+              <span className="booking-quick-summary-label">{t('Email')}</span>
+              <span className="booking-quick-summary-value">{form.email || '—'}</span>
             </div>
           </div>
         </div>
@@ -668,6 +721,20 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
           resetForm();
         }}
         onCancel={() => setConfirmResetOpen(false)}
+      />
+
+      <ConfirmDialog
+        title={t('Open booking')}
+        message={confirmLoadBooking ? t('Discard unsaved changes and load booking for {name}?', { name: confirmLoadBooking.name || t('selected booking') }) : ''}
+        confirmLabel={t('Open booking')}
+        cancelLabel={t('Cancel')}
+        tone="warning"
+        onConfirm={() => {
+          const booking = confirmLoadBooking;
+          setConfirmLoadBooking(null);
+          if (booking) applySelectedBooking(booking);
+        }}
+        onCancel={() => setConfirmLoadBooking(null)}
       />
     </main>
   );

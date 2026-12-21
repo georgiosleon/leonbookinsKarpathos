@@ -13,7 +13,9 @@ import {
   shouldStackTimeline,
 } from '../src/bookingConfig.js';
 import {
+  addMonthsToIsoDate,
   bookingToForm,
+  defaultDueDateForEndDate,
   estimateBalance,
   estimateRentalTax,
   europeanToIsoDate,
@@ -82,6 +84,14 @@ test('converts and validates the API date format', () => {
   assert.equal(europeanToIsoDate('08/03/2026'), '2026-03-08');
   assert.equal(europeanToIsoDate('31/02/2026'), '');
   assert.equal(europeanToIsoDate('8/3/2026'), '');
+});
+
+test('defaults balance due date to end date plus one month', () => {
+  assert.equal(defaultDueDateForEndDate('2026-03-08'), '2026-04-08');
+  assert.equal(defaultDueDateForEndDate('2026-12-15'), '2027-01-15');
+  assert.equal(addMonthsToIsoDate('2026-01-31', 1), '2026-02-28');
+  assert.equal(addMonthsToIsoDate('2024-01-31', 1), '2024-02-29');
+  assert.equal(defaultDueDateForEndDate(''), '');
 });
 
 test('calculates display-only night, tax, and balance estimates', () => {

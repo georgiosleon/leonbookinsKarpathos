@@ -37,6 +37,28 @@ export function nightsBetween(startDate, endDate) {
   return Number.isInteger(days) ? days : 0;
 }
 
+export function addMonthsToIsoDate(value, months = 1) {
+  if (!value) return '';
+  const [yearText, monthText, dayText] = value.split('-');
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  if (!year || !month || !day) return '';
+  const totalMonths = (month - 1) + months;
+  const targetYear = year + Math.floor(totalMonths / 12);
+  const targetMonth = ((totalMonths % 12) + 12) % 12; // 0-based
+  const lastDayOfTargetMonth = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  const clampedDay = Math.min(day, lastDayOfTargetMonth);
+  const y = String(targetYear).padStart(4, '0');
+  const m = String(targetMonth + 1).padStart(2, '0');
+  const d = String(clampedDay).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function defaultDueDateForEndDate(endDate) {
+  return addMonthsToIsoDate(endDate, 1);
+}
+
 // Display-only estimates. The backend is authoritative and recalculates these
 // values from the selected resource when a booking is saved.
 export function estimateRentalTax(startDate, endDate, resource) {

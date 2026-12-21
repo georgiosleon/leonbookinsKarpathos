@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import countries from '../countries.json';
 import {
+  defaultDueDateForEndDate,
   estimateBalance,
   estimateRentalSubTotal,
   estimateRentalTax,
@@ -56,10 +57,27 @@ export function BookingForm({
 
   function updateDate(name, value) {
     if (name === 'startDate') {
-      onChange({ ...form, startDate: value, endDate: value });
+      const nextEndDate = value;
+      const prevAutoDue = defaultDueDateForEndDate(form.endDate);
+      const nextAutoDue = defaultDueDateForEndDate(nextEndDate);
+      const dueDateWasAuto = !form.dueDate || form.dueDate === prevAutoDue;
+      onChange({
+        ...form,
+        startDate: value,
+        endDate: nextEndDate,
+        dueDate: dueDateWasAuto ? nextAutoDue : (form.dueDate ?? ''),
+      });
       return;
     }
-    onChange({ ...form, endDate: value });
+    const nextEndDate = value;
+    const prevAutoDue = defaultDueDateForEndDate(form.endDate);
+    const nextAutoDue = defaultDueDateForEndDate(nextEndDate);
+    const dueDateWasAuto = !form.dueDate || form.dueDate === prevAutoDue;
+    onChange({
+      ...form,
+      endDate: nextEndDate,
+      dueDate: dueDateWasAuto ? nextAutoDue : (form.dueDate ?? ''),
+    });
   }
 
   function updateMoney(name, value) {
@@ -119,15 +137,18 @@ export function BookingForm({
         )}
         <div className="form-actions" style={{ marginTop: 0 }}>
           <button className="button button-primary" type="submit" disabled={busy || nights <= 0}>
+            <span aria-hidden="true">{busy ? '⏳ ' : '💾 '}</span>
             {busy ? t('Saving…') : t('SAVE')}
           </button>
           <button className="button button-muted" type="button" onClick={onReset} disabled={busy}>
+            <span aria-hidden="true">↺ </span>
             {t('RESET')}
           </button>
         </div>
       </div>
       {showDelete && selectedBooking && onDeleteSelected && (
         <button className="button button-caution" type="button" onClick={() => onDeleteSelected(selectedBooking)} disabled={busy}>
+          <span aria-hidden="true">🗑️ </span>
           {t('DELETE')}
         </button>
       )}
@@ -135,8 +156,7 @@ export function BookingForm({
   ) : null);
 
   return (
-    <form className="booking-form" onSubmit={onSubmit}>
-      {renderFormActions({ sticky: false, showDelete: false, showState: true })}
+    <form id="booking-form-main" className="booking-form" onSubmit={onSubmit}>
       <fieldset disabled={readOnly} className="reset-fieldset">
         <section className="form-section" aria-labelledby="stay-section-heading">
           <div className="panel-heading">
