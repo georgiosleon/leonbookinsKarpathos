@@ -2181,3 +2181,47 @@ dialog, .dialog-backdrop {
   color: var(--app-muted);
   border-color: var(--app-border);
 }
+
+/* Table UX polish */
+.report-table {
+  font-variant-numeric: tabular-nums;
+}
+.report-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.report-table td.num, .report-table th.num {
+  text-align: right;
+}
+
+@media (max-width: 760px) {
+  .report-table-stack thead { display: none; }
+  .report-table-stack, .report-table-stack tbody, .report-table-stack tr, .report-table-stack td {
+    display: block;
+    width: 100%;
+  }
+  .report-table-stack tr {
+    border: 1px solid var(--app-border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    background: var(--app-surface);
+  }
+  .report-table-stack td {
+    border: 0;
+    padding: 6px 0;
+    text-align: left !important;
+  }
+  .report-table-stack td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--app-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 2px;
+  }
+  .report-table-stack td[data-label="Actions"]::before { display: none; }
+}

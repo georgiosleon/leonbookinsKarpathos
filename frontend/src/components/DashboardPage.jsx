@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getBookingMode, resourcesForMode } from '../bookingConfig.js';
 import { europeanToIsoDate } from '../bookingLogic.js';
-import { fetchBookings, fetchResources, isAuthRedirectError, logout, updateRoomHousekeeping } from '../bookingApi.js';
+import { fetchBookings, fetchResources, isAuthRedirectError, logout, updateBooking, updateRoomHousekeeping } from '../bookingApi.js';
+import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { formatMoney, useLanguage } from '../i18n.jsx';
 import { AppHeader } from './AppHeader.jsx';
 import { PageHelp } from './PageHelp.jsx';
@@ -166,14 +167,14 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
     };
     return (
       <div className="report-table-wrap" role="region" tabIndex="0">
-        <table className="report-table">
+        <table className="report-table report-table-stack">
           <thead>
             <tr>
               <th>{t('Actions')}</th>
               {!guestLast && guestHeader}
               <th>{t('Room')}</th>
               <th>{t('Dates')}</th>
-              <th>{t('Balance')}</th>
+              <th className="num">{t('Balance')}</th>
               {showReason && <th>{t('Due date')}</th>}
               {showReason && <th>{t('Reason')}</th>}
               {guestLast && guestHeader}
@@ -184,14 +185,14 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
               const balance = Number(booking.balance ?? 0);
               return (
               <tr key={booking.id}>
-                <td><a className="button button-muted" href={`/?type=${mode.id}&bookingId=${encodeURIComponent(booking.id)}`}>{t('Open')}</a></td>
-                {!guestLast && guestCell(booking)}
-                <td>{roomNameById.get(booking.roomId) || booking.roomName || booking.roomId || '—'}</td>
-                <td>{booking.startDate} → {booking.endDate}</td>
-                <td>{balance > 0 ? <span className="status-badge status-badge-warn">{formatMoney(balance, locale)}</span> : <span className="status-badge status-badge-success">{formatMoney(balance, locale)}</span>}</td>
-                {showReason && <td>{booking.dueDate || '—'}</td>}
-                {showReason && <td><div className="badge-row">{(reasons || []).map((reason) => <span key={reason} className={`status-badge status-badge-${reasonTone(reason)}`}>{reason}</span>)}</div></td>}
-                {guestLast && guestCell(booking)}
+                <td data-label={t('Actions')}><a className="button button-muted" href={`/?type=${mode.id}&bookingId=${encodeURIComponent(booking.id)}`}>{t('Open')}</a></td>
+                {!guestLast && <td data-label={t('Guest')}>{booking.name || '—'}</td>}
+                <td data-label={t('Room')}>{roomNameById.get(booking.roomId) || booking.roomName || booking.roomId || '—'}</td>
+                <td data-label={t('Dates')}>{booking.startDate} → {booking.endDate}</td>
+                <td data-label={t('Balance')} className="num">{balance > 0 ? <span className="status-badge status-badge-warn">{formatMoney(balance, locale)}</span> : <span className="status-badge status-badge-success">{formatMoney(balance, locale)}</span>}</td>
+                {showReason && <td data-label={t('Due date')}>{booking.dueDate || '—'}</td>}
+                {showReason && <td data-label={t('Reason')}><div className="badge-row">{(reasons || []).map((reason) => <span key={reason} className={`status-badge status-badge-${reasonTone(reason)}`}>{reason}</span>)}</div></td>}
+                {guestLast && <td data-label={t('Guest')}>{booking.name || '—'}</td>}
               </tr>
               );
             })}

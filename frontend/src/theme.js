@@ -12,11 +12,11 @@ export const THEMES = [
 ];
 
 function normalizeTheme(themeId) {
-  return THEMES.some((t) => t.id === themeId) ? themeId : 'light';
+  return THEMES.some((t) => t.id === themeId) ? themeId : 'pro';
 }
 
 export function getStoredTheme() {
-  if (typeof window === 'undefined') return 'light';
+  if (typeof window === 'undefined') return 'pro';
   const value = window.localStorage.getItem(STORAGE_KEY);
   return normalizeTheme(value);
 }

@@ -541,19 +541,19 @@ function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
             <SummaryCard label={t('Net before owner tax')} value={money(profit.netBeforeOwnerTax)} detail={t('What remains for owner')} />
           </div>
           <div className="report-table-wrap" role="region" aria-label={t('Profit by property')} tabIndex="0">
-            <table className="report-table"><thead><tr><th>{t('Property')}</th><th>{t('Bookings')}</th><th>{t('Nights')}</th><th>{t('Gross charged (incl. climate fee)')}</th><th>{t('Commission')}</th><th>{t('Climate fee (pass-through)')}</th><th>{t('Owner expenses')}</th><th>{t('Net before owner tax')}</th></tr></thead>
+            <table className="report-table report-table-stack"><thead><tr><th>{t('Property')}</th><th className="num">{t('Bookings')}</th><th className="num">{t('Nights')}</th><th className="num">{t('Gross charged (incl. climate fee)')}</th><th className="num">{t('Commission')}</th><th className="num">{t('Climate fee (pass-through)')}</th><th className="num">{t('Owner expenses')}</th><th className="num">{t('Net before owner tax')}</th></tr></thead>
             <tbody>
-              {(profit.rows||[]).map((r)=>(<tr key={r.propertyId}><th scope="row">{r.propertyName}</th><td>{r.bookings}</td><td>{r.nights}</td><td>{money(r.grossRent)}</td><td>{money(r.commission)}</td><td>{money(r.climateFeePassThrough)}</td><td>{money(r.ownerExpenses)}</td><td>{money(r.netBeforeOwnerTax)}</td></tr>))}
+              {(profit.rows||[]).map((r)=>(<tr key={r.propertyId}><th scope="row" data-label={t('Property')}>{r.propertyName}</th><td data-label={t('Bookings')} className="num">{r.bookings}</td><td data-label={t('Nights')} className="num">{r.nights}</td><td data-label={t('Gross charged (incl. climate fee)')} className="num">{money(r.grossRent)}</td><td data-label={t('Commission')} className="num">{money(r.commission)}</td><td data-label={t('Climate fee (pass-through)')} className="num">{money(r.climateFeePassThrough)}</td><td data-label={t('Owner expenses')} className="num">{money(r.ownerExpenses)}</td><td data-label={t('Net before owner tax')} className="num">{money(r.netBeforeOwnerTax)}</td></tr>))}
               {(profit.rows||[]).length > 0 && (
                 <tr style={{fontWeight:700, borderTop:'2px solid #cbd5e1'}}>
-                  <th scope="row">{t('Total')}</th>
-                  <td>{(profit.rows||[]).reduce((s,r)=>s+Number(r.bookings||0),0)}</td>
-                  <td>{(profit.rows||[]).reduce((s,r)=>s+Number(r.nights||0),0)}</td>
-                  <td>{money(profit.grossRent)}</td>
-                  <td>{money(profit.commission)}</td>
-                  <td>{money(profit.climateFeePassThrough)}</td>
-                  <td>{money(profit.ownerExpenses)}</td>
-                  <td>{money(profit.netBeforeOwnerTax)}</td>
+                  <th scope="row" data-label={t('Property')}>{t('Total')}</th>
+                  <td data-label={t('Bookings')} className="num">{(profit.rows||[]).reduce((s,r)=>s+Number(r.bookings||0),0)}</td>
+                  <td data-label={t('Nights')} className="num">{(profit.rows||[]).reduce((s,r)=>s+Number(r.nights||0),0)}</td>
+                  <td data-label={t('Gross charged (incl. climate fee)')} className="num">{money(profit.grossRent)}</td>
+                  <td data-label={t('Commission')} className="num">{money(profit.commission)}</td>
+                  <td data-label={t('Climate fee (pass-through)')} className="num">{money(profit.climateFeePassThrough)}</td>
+                  <td data-label={t('Owner expenses')} className="num">{money(profit.ownerExpenses)}</td>
+                  <td data-label={t('Net before owner tax')} className="num">{money(profit.netBeforeOwnerTax)}</td>
                 </tr>
               )}
               {(!profit.rows||profit.rows.length===0) && <tr><td colSpan="8" className="report-empty-row">{t('No data for this period.')}</td></tr>}
@@ -603,28 +603,28 @@ function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
           {missingRent > 0 && <p className="feedback feedback-error" role="status" style={{marginTop:'0.75rem'}}>{t('Missing rent values: {count}', { count: missingRent })}</p>}
 
           <div className="report-table-wrap" role="region" aria-label={t('AADE STR declarations table')} tabIndex="0">
-            <table className="report-table"><thead><tr><th>{t('Property')}</th><th>{t('AMA')}</th><th>{t('Guest')}</th><th>{t('ID/Passport')}</th><th>{t('Arrival')}</th><th>{t('Departure')}</th><th>{t('Nights')}</th><th>{t('Gross charged (incl. climate fee)')}</th><th>{t('Status')}</th><th>{t('Warnings')}</th></tr></thead>
+            <table className="report-table report-table-stack"><thead><tr><th>{t('Property')}</th><th>{t('AMA')}</th><th>{t('Guest')}</th><th>{t('ID/Passport')}</th><th>{t('Arrival')}</th><th>{t('Departure')}</th><th className="num">{t('Nights')}</th><th className="num">{t('Gross charged (incl. climate fee)')}</th><th>{t('Status')}</th><th>{t('Warnings')}</th></tr></thead>
             <tbody>
               {visible.map((r)=>(
                 <tr key={r.bookingId}>
-                  <td>{r.propertyName}</td>
-                  <td>{r.amaNumber||'—'}</td>
-                  <td>{r.guestName}</td>
-                  <td>{r.guestId||'—'}</td>
-                  <td>{r.checkIn}</td>
-                  <td>{r.checkOut}</td>
-                  <td>{r.nights}</td>
-                  <td>{money(r.grossRent)}</td>
-                  <td>{r.status ? <span className={`status-badge ${r.status === 'confirmed' || r.status === 'completed' ? 'status-badge-success' : r.status === 'cancelled' ? 'status-badge-muted' : 'status-badge-warn'}`}>{r.status}</span> : '—'}</td>
-                  <td>{(r.warnings || '').split(',').filter(Boolean).map((w) => <span key={w} className="status-badge status-badge-warn">{warningLabel(w)}</span>)}{!(r.warnings||'').trim() && <span className="status-badge status-badge-success">{t('OK')}</span>}</td>
+                  <td data-label={t('Property')}>{r.propertyName}</td>
+                  <td data-label={t('AMA')}>{r.amaNumber||'—'}</td>
+                  <td data-label={t('Guest')}>{r.guestName}</td>
+                  <td data-label={t('ID/Passport')}>{r.guestId||'—'}</td>
+                  <td data-label={t('Arrival')}>{r.checkIn}</td>
+                  <td data-label={t('Departure')}>{r.checkOut}</td>
+                  <td data-label={t('Nights')} className="num">{r.nights}</td>
+                  <td data-label={t('Gross charged (incl. climate fee)')} className="num">{money(r.grossRent)}</td>
+                  <td data-label={t('Status')}>{r.status ? <span className={`status-badge ${r.status === 'confirmed' || r.status === 'completed' ? 'status-badge-success' : r.status === 'cancelled' ? 'status-badge-muted' : 'status-badge-warn'}`}>{r.status}</span> : '—'}</td>
+                  <td data-label={t('Warnings')}>{(r.warnings || '').split(',').filter(Boolean).map((w) => <span key={w} className="status-badge status-badge-warn">{warningLabel(w)}</span>)}{!(r.warnings||'').trim() && <span className="status-badge status-badge-success">{t('OK')}</span>}</td>
                 </tr>
               ))}
               {visible.length > 0 && (
                 <tr style={{fontWeight:700, borderTop:'2px solid #cbd5e1'}}>
-                  <td colSpan="6">{t('Total')}</td>
-                  <td>{rows.reduce((s,r)=>s+Number(r.nights||0),0)}</td>
-                  <td>{money(str.totalGrossRent)}</td>
-                  <td colSpan="2">{warningRows.length === 0 ? t('No warnings') : t('{count} warning rows', { count: warningRows.length })}</td>
+                  <td colSpan="6" data-label={t('Total')}>{t('Total')}</td>
+                  <td data-label={t('Nights')} className="num">{rows.reduce((s,r)=>s+Number(r.nights||0),0)}</td>
+                  <td data-label={t('Gross charged (incl. climate fee)')} className="num">{money(str.totalGrossRent)}</td>
+                  <td colSpan="2" data-label={t('Warnings')}>{warningRows.length === 0 ? t('No warnings') : t('{count} warning rows', { count: warningRows.length })}</td>
                 </tr>
               )}
               {visible.length === 0 && <tr><td colSpan="10" className="report-empty-row">{warningsOnly ? t('No warnings for this month.') : t('No departures in this month.')}</td></tr>}
@@ -650,15 +650,15 @@ function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
             <SummaryCard label={t('Bookings')} value={rows.length} detail={t('Rows in this report')} />
           </div>
           <div className="report-table-wrap" role="region" aria-label={t('Climate fee table')} tabIndex="0">
-            <table className="report-table"><thead><tr><th>{t('Property')}</th><th>{t('Type')}</th><th>{t('Arrival')}</th><th>{t('Departure')}</th><th>{t('Nights in month')}</th><th>{t('Nightly rate')}</th><th>{t('Fee amount')}</th></tr></thead>
+            <table className="report-table report-table-stack"><thead><tr><th>{t('Property')}</th><th>{t('Type')}</th><th>{t('Arrival')}</th><th>{t('Departure')}</th><th className="num">{t('Nights in month')}</th><th className="num">{t('Nightly rate')}</th><th className="num">{t('Fee amount')}</th></tr></thead>
             <tbody>
-              {rows.map((r,i)=>(<tr key={r.bookingId+'-'+i}><td>{r.propertyName}</td><td>{typeLabel(r.climateFeeType)}</td><td>{r.checkIn}</td><td>{r.checkOut}</td><td>{r.nightsInMonth}</td><td>{money(r.nightlyRate)}</td><td>{money(r.feeAmount)}</td></tr>))}
+              {rows.map((r,i)=>(<tr key={r.bookingId+'-'+i}><td data-label={t('Property')}>{r.propertyName}</td><td data-label={t('Type')}>{typeLabel(r.climateFeeType)}</td><td data-label={t('Arrival')}>{r.checkIn}</td><td data-label={t('Departure')}>{r.checkOut}</td><td data-label={t('Nights in month')} className="num">{r.nightsInMonth}</td><td data-label={t('Nightly rate')} className="num">{money(r.nightlyRate)}</td><td data-label={t('Fee amount')} className="num">{money(r.feeAmount)}</td></tr>))}
               {rows.length > 0 && (
                 <tr style={{fontWeight:700, borderTop:'2px solid #cbd5e1'}}>
-                  <td colSpan="4">{t('Total')}</td>
-                  <td>{climate.nightsInMonth}</td>
-                  <td>—</td>
-                  <td>{money(climate.totalFee)}</td>
+                  <td colSpan="4" data-label={t('Total')}>{t('Total')}</td>
+                  <td data-label={t('Nights in month')} className="num">{climate.nightsInMonth}</td>
+                  <td data-label={t('Nightly rate')} className="num">—</td>
+                  <td data-label={t('Fee amount')} className="num">{money(climate.totalFee)}</td>
                 </tr>
               )}
               {rows.length === 0 && <tr><td colSpan="7" className="report-empty-row">{t('No climate-fee nights in this month.')}</td></tr>}

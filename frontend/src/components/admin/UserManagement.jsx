@@ -236,7 +236,7 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
           ? <p className="feedback" role="status">{t('Loading users…')}</p>
           : (
             <div className="report-table-wrap" role="region" aria-label={t('Users')} tabIndex="0">
-              <table className="report-table">
+              <table className="report-table report-table-stack">
                 <thead>
                   <tr>
                     <th>{t('Actions')}</th>
@@ -249,7 +249,7 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
                 <tbody>
                   {users.map((user) => (
                     <tr key={user.id}>
-                      <td>
+                      <td data-label={t('Actions')}>
                         <div className="form-actions" style={{ gap: '0.5rem' }}>
                           <button type="button" className="button button-muted" onClick={() => openEdit(user)} disabled={busy}>
                             {t('Edit')}
@@ -259,10 +259,10 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
                           </button>
                         </div>
                       </td>
-                      <td>{user.username}</td>
-                      <td>{user.email || '—'}</td>
-                      <td>{t(user.role)}</td>
-                      <td>{user.active ? t('Active') : t('Inactive')}</td>
+                      <td data-label={t('Username')}>{user.username}</td>
+                      <td data-label={t('Email')}>{user.email || '—'}</td>
+                      <td data-label={t('Role')}>{t(user.role)}</td>
+                      <td data-label={t('Active')}>{user.active ? <span className="status-badge status-badge-success">{t('Active')}</span> : <span className="status-badge status-badge-muted">{t('Inactive')}</span>}</td>
                     </tr>
                   ))}
                   {users.length === 0 && (
