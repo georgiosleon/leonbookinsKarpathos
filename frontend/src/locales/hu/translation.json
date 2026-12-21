@@ -124,7 +124,6 @@
   "Installation ID": "Telepítési azonosító",
   "Installation ID copied.": "Telepítési azonosító másolva.",
   "Invoice number": "Számlaszám",
-  "Karpathos booking planner": "Karpathos foglalási tervező",
   "LAN access uses the same host database and user accounts. The app does not provide HTTPS; do not expose it directly to the internet. Use encrypted backups to share data, not a live database file over a network share.": "A LAN-hozzáférés ugyanazt a gazda adatbázist és felhasználói fiókokat használja. Az app nem biztosít HTTPS-t; ne tegye ki közvetlenül az internetre. Adatmegosztáshoz titkosított mentést használjon, ne élő adatbázisfájlt hálózati megosztáson.",
   "Leon Bookings": "Leon Bookings",
   "Loading booking data…": "Foglalási adatok betöltése…",
@@ -562,5 +561,18 @@
   "Reset": "Visszaállítás",
   "Discard unsaved changes and load booking for {name}?": "Elveti a nem mentett módosításokat és betölti {name} foglalását?",
   "Current booking": "Jelenlegi foglalás",
-  "Booking actions": "Foglalási műveletek"
+  "Booking actions": "Foglalási műveletek",
+  "Linked booking (optional)": "Kapcsolt foglalás (opcionális)",
+  "No booking": "Nincs foglalás",
+  "Matching bookings for selected date/property.": "A kiválasztott dátumhoz/szálláshoz illő foglalások.",
+  "Selected booking is outside the selected date/property.": "A kiválasztott foglalás a kiválasztott dátumon/szálláson kívül esik.",
+  "Booking": "Foglalás",
+  "Showing expenses for {property}.": "Kiadások megjelenítése: {property}.",
+  "Show all": "Összes megjelenítése",
+  "No expenses for this property.": "Nincs kiadás ehhez a szálláshoz.",
+  "Select category": "Kategória kiválasztása",
+  "Select a category.": "Válasszon kategóriát.",
+  "Month": "Hónap",
+  "Year": "Év",
+  "AssetFlow": "AssetFlow"
 }

@@ -14,7 +14,7 @@ public record RoomRequest(
       @DecimalMin("0.0") BigDecimal rentalTaxPerNight,
       @Size(max = 2000) String notes,
       @Min(1) Integer displayOrder,
-      @Pattern(regexp = "CLEAN|DIRTY|INSPECTED") String housekeepingStatus,
+      @Pattern(regexp = "CLEAN|DIRTY") String housekeepingStatus,
       @Size(max = 60) String amaNumber,
       @Pattern(regexp = "INDIVIDUAL_1_2|BUSINESS_3PLUS_OR_COMPANY") String taxProfile,
       @Pattern(regexp = "APARTMENT_ROOM|DETACHED_LT_80|DETACHED_GT_80") String climateFeeType,
@@ -48,7 +48,11 @@ public record RoomRequest(
         if (status == null || status.isBlank()) {
             return "CLEAN";
         }
-        return status.trim().toUpperCase(java.util.Locale.ROOT);
+        String normalized = status.trim().toUpperCase(java.util.Locale.ROOT);
+        if ("INSPECTED".equals(normalized)) {
+            return "CLEAN";
+        }
+        return "DIRTY".equals(normalized) ? "DIRTY" : "CLEAN";
     }
 
     public static String normalizeTaxProfile(String value) {

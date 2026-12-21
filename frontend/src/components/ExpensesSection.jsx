@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { createExpense, deleteExpense, fetchExpenseCategories, fetchExpenses, fetchResources, updateExpense } from '../bookingApi.js';
+import { createExpense, deleteExpense, fetchBookings, fetchExpenseCategories, fetchExpenses, fetchResources, updateExpense } from '../bookingApi.js';
+import { bookingsForExpenseDate } from '../bookingLogic.js';
 import { formatMoney, useLanguage } from '../i18n.jsx';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { useCrudFeedback } from '../useCrudFeedback.js';
@@ -12,14 +13,15 @@ export function ExpensesSection() {
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [properties, setProperties] = useState([]);
+  const [bookings, setBookings] = useState([]);
   const [form, setForm] = useState(empty());
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const editing = form.id != null;
 
   async function load() {
-    const [e,c,r] = await Promise.all([fetchExpenses(), fetchExpenseCategories(), fetchResources()]);
-    setItems(e); setCategories(c); setProperties(r);
+    const [e,c,r,b] = await Promise.all([fetchExpenses(), fetchExpenseCategories(), fetchResources(), fetchBookings()]);
+    setItems(e); setCategories(c); setProperties(r); setBookings(b);
   }
   useEffect(() => { load().catch((err) => showError(err.message)); }, []); // eslint-disable-line
 
@@ -27,6 +29,7 @@ export function ExpensesSection() {
     ev.preventDefault(); clearFeedback();
     if (!form.propertyId) return showError(t('Select a property.'));
     if (!form.expenseDate) return showError(t('Select a date.'));
+    if (!form.categoryId) return showError(t('Select a category.'));
     const amount = Number(form.amount);
     if (form.amount === '' || !Number.isFinite(amount) || amount < 0) return showError(t('Enter a valid amount.'));
     setBusy(true);
@@ -47,6 +50,19 @@ export function ExpensesSection() {
 
   const propName = (id) => properties.find((p) => p.id === id)?.name || id || '—';
   const catName = (id) => categories.find((c) => c.id === id)?.name || '—';
+  const bookingOptions = bookingsForExpenseDate(bookings, {
+    date: form.expenseDate,
+    propertyId: form.propertyId,
+    selectedBookingId: form.bookingId,
+  });
+  const bookingLabel = (booking) => {
+    const room = booking.roomName || propName(booking.roomId);
+    const guest = booking.name || t('Booking');
+    const dates = [booking.startDate, booking.endDate].filter(Boolean).join('–');
+    return `${guest} — ${room} — ${dates}`;
+  };
+  const filteredItems = form.propertyId ? items.filter((item) => item.propertyId === form.propertyId) : items;
+  const selectedPropertyName = form.propertyId ? propName(form.propertyId) : '';
 
   return (
     <section className="panel" aria-label={t('Expenses')}>
@@ -57,10 +73,25 @@ export function ExpensesSection() {
       <form className="form-grid" onSubmit={submit}>
         <label className="field"><span>{t('Property')}</span><select value={form.propertyId} onChange={(e)=>setForm((c)=>({...c,propertyId:e.target.value}))}><option value="">{t('Select')}</option>{properties.map((p)=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         <label className="field"><span>{t('Date')}</span><input type="date" value={form.expenseDate} onChange={(e)=>setForm((c)=>({...c,expenseDate:e.target.value}))} /></label>
-        <label className="field"><span>{t('Category')}</span><select value={form.categoryId} onChange={(e)=>setForm((c)=>({...c,categoryId:e.target.value}))}><option value="">{t('Unspecified')}</option>{categories.filter((c)=>c.active!==false || c.id===form.categoryId).map((c)=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <label className="field"><span>{t('Category')}</span><select value={form.categoryId} onChange={(e)=>setForm((c)=>({...c,categoryId:e.target.value}))}><option value="">{t('Select category')}</option>{categories.filter((c)=>c.active!==false || c.id===form.categoryId).map((c)=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <label className="field"><span>{t('Amount (€)')}</span><input type="number" min="0" step="0.01" value={form.amount} onChange={(e)=>setForm((c)=>({...c,amount:e.target.value}))} /></label>
         <label className="field"><span>{t('Vendor')}</span><input value={form.vendor} onChange={(e)=>setForm((c)=>({...c,vendor:e.target.value}))} /></label>
-        <label className="field"><span>{t('Booking ID (optional)')}</span><input value={form.bookingId} onChange={(e)=>setForm((c)=>({...c,bookingId:e.target.value}))} placeholder={t('Link to booking')} /></label>
+        <label className="field">
+          <span>{t('Linked booking (optional)')}</span>
+          <select value={form.bookingId} onChange={(e)=>setForm((c)=>({...c,bookingId:e.target.value}))}>
+            <option value="">{t('No booking')}</option>
+            {bookingOptions.map((booking) => (
+              <option key={booking.id} value={booking.id}>{bookingLabel(booking)}</option>
+            ))}
+          </select>
+          {form.bookingId && (
+            <span className="field-hint">
+              {bookingOptions.some((b) => b.id === form.bookingId)
+                ? t('Matching bookings for selected date/property.')
+                : t('Selected booking is outside the selected date/property.')}
+            </span>
+          )}
+        </label>
         <label className="field"><span>{t('Note')}</span><input value={form.note} onChange={(e)=>setForm((c)=>({...c,note:e.target.value}))} /></label>
         <div className="field" style={{alignSelf:'end'}}>
           <span>&nbsp;</span>
@@ -69,10 +100,22 @@ export function ExpensesSection() {
       </form>
 
       <div style={{marginTop:'1rem'}} />
+      {form.propertyId && (
+        <div className="action-row" style={{ marginBottom: '0.75rem', alignItems: 'center' }}>
+          <p className="feedback" role="status" style={{ margin: 0 }}>
+            {t('Showing expenses for {property}.', { property: selectedPropertyName })}
+          </p>
+          {!editing && (
+            <button type="button" className="button button-muted" onClick={() => setForm((c) => ({ ...c, propertyId: '' }))}>
+              {t('Show all')}
+            </button>
+          )}
+        </div>
+      )}
       <div className="report-table-wrap" role="region" aria-label={t('Expenses table')} tabIndex="0">
         <table className="report-table"><thead><tr><th>{t('Date')}</th><th>{t('Property')}</th><th>{t('Category')}</th><th>{t('Amount')}</th><th>{t('Vendor')}</th><th>{t('Note')}</th><th>{t('Actions')}</th></tr></thead>
-        <tbody>{items.map((item)=>(<tr key={item.id}><td>{item.expenseDate}</td><td>{propName(item.propertyId)}</td><td>{catName(item.categoryId)}</td><td>{formatMoney(Number(item.amount)||0, locale)}</td><td>{item.vendor||'—'}</td><td>{item.note||'—'}</td><td><div className="action-row"><button type="button" className="button button-muted" onClick={()=>{clearFeedback(); setForm({ ...item, amount: item.amount ?? '', vendor:item.vendor||'', note:item.note||'', categoryId:item.categoryId||'', bookingId:item.bookingId||'' });}}>{t('Edit')}</button><button type="button" className="button button-danger" onClick={()=>setConfirmDelete(item)}>{t('Delete')}</button></div></td></tr>))}
-        {items.length===0 && <tr><td colSpan="7" className="report-empty-row">{t('No expenses yet.')}</td></tr>}</tbody></table>
+        <tbody>{filteredItems.map((item)=>(<tr key={item.id}><td>{item.expenseDate}</td><td>{propName(item.propertyId)}</td><td>{catName(item.categoryId)}</td><td>{formatMoney(Number(item.amount)||0, locale)}</td><td>{item.vendor||'—'}</td><td>{item.note||'—'}</td><td><div className="action-row"><button type="button" className="button button-muted" onClick={()=>{clearFeedback(); setForm({ ...item, amount: item.amount ?? '', vendor:item.vendor||'', note:item.note||'', categoryId:item.categoryId||'', bookingId:item.bookingId||'' });}}>{t('Edit')}</button><button type="button" className="button button-danger" onClick={()=>setConfirmDelete(item)}>{t('Delete')}</button></div></td></tr>))}
+        {filteredItems.length===0 && <tr><td colSpan="7" className="report-empty-row">{items.length === 0 ? t('No expenses yet.') : t('No expenses for this property.')}</td></tr>}</tbody></table>
       </div>
       <ConfirmDialog title={t('Delete expense')} message={confirmDelete ? t('Delete this expense?') : ''} confirmLabel={t('Delete')} cancelLabel={t('Cancel')} onConfirm={doDelete} onCancel={()=>setConfirmDelete(null)} />
     </section>

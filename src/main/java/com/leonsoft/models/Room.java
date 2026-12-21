@@ -69,11 +69,23 @@ public class Room {
     }
 
     public String getHousekeepingStatus() {
-        return (housekeepingStatus == null || housekeepingStatus.isBlank()) ? "CLEAN" : housekeepingStatus;
+        if (housekeepingStatus == null || housekeepingStatus.isBlank()) {
+            return "CLEAN";
+        }
+        String normalized = housekeepingStatus.trim().toUpperCase(java.util.Locale.ROOT);
+        if ("INSPECTED".equals(normalized)) {
+            return "CLEAN";
+        }
+        return "DIRTY".equals(normalized) ? "DIRTY" : "CLEAN";
     }
 
     public void setHousekeepingStatus(String housekeepingStatus) {
-        this.housekeepingStatus = housekeepingStatus;
+        if (housekeepingStatus == null || housekeepingStatus.isBlank()) {
+            this.housekeepingStatus = "CLEAN";
+            return;
+        }
+        String normalized = housekeepingStatus.trim().toUpperCase(java.util.Locale.ROOT);
+        this.housekeepingStatus = "INSPECTED".equals(normalized) ? "CLEAN" : ("DIRTY".equals(normalized) ? "DIRTY" : "CLEAN");
     }
 
     public String getTaxProfile() {

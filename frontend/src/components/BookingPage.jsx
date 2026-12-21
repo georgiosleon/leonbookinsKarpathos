@@ -685,6 +685,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
         onError={showError}
         canDelete={canManageBookings}
         emptyMessage={timelineEmptyMessage}
+        highlightRange={{ start: form.startDate, end: form.endDate }}
       />
 
       <BookingTimeline
@@ -699,6 +700,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
         onError={showError}
         canDelete={canManageBookings}
         emptyMessage={timelineEmptyMessage}
+        highlightRange={{ start: form.startDate, end: form.endDate }}
       />
 
       <ConfirmDialog

@@ -77,7 +77,7 @@ export function AppHeader({
       <div className="app-header-top">
         <div>
           <div className="app-brand-row">
-            <p className="eyebrow">{t('Karpathos booking planner')}</p>
+            <p className="eyebrow">{t('AssetFlow')}</p>
             <AppSupportActions showDiagnostics={false} className="app-brand-version" />
             <time className="header-date"><span aria-hidden="true">📅 </span>{resolvedCurrentDate}</time>
             <time className="header-clock"><span aria-hidden="true">🕒 </span>{resolvedClock}</time>

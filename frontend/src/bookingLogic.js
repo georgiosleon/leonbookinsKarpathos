@@ -108,6 +108,22 @@ export function getUnavailableRoomIds({ startDate, endDate, bookings, roomIds, i
   return unavailable;
 }
 
+export function bookingsForExpenseDate(bookings, { date, propertyId = '', selectedBookingId = '' } = {}) {
+  if (!date) return [];
+  const matches = (bookings || []).filter((booking) => {
+    if (propertyId && booking.roomId !== propertyId) return false;
+    const start = europeanToIsoDate(booking.startDate);
+    const end = europeanToIsoDate(booking.endDate);
+    if (!start || !end) return false;
+    return date >= start && date < end;
+  });
+  if (selectedBookingId && !matches.some((booking) => booking.id === selectedBookingId)) {
+    const selected = (bookings || []).find((booking) => booking.id === selectedBookingId);
+    if (selected) return [selected, ...matches];
+  }
+  return matches;
+}
+
 export function toBookingPayload(form) {
   return {
     name: form.name.trim(),

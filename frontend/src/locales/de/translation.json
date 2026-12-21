@@ -124,7 +124,6 @@
   "Installation ID": "Installations-ID",
   "Installation ID copied.": "Installations-ID kopiert.",
   "Invoice number": "Rechnungsnummer",
-  "Karpathos booking planner": "Karpathos Buchungsplaner",
   "LAN access uses the same host database and user accounts. The app does not provide HTTPS; do not expose it directly to the internet. Use encrypted backups to share data, not a live database file over a network share.": "LAN-Zugriff nutzt dieselbe Host-Datenbank und dieselben Benutzerkonten. Die App bietet kein HTTPS; setzen Sie sie nicht direkt dem Internet aus. Nutzen Sie verschlüsselte Backups zum Teilen von Daten, keine Live-Datenbankdatei über eine Netzwerkfreigabe.",
   "Leon Bookings": "Leon Bookings",
   "Loading booking data…": "Buchungsdaten werden geladen…",
@@ -562,5 +561,18 @@
   "Reset": "Zurücksetzen",
   "Discard unsaved changes and load booking for {name}?": "Nicht gespeicherte Änderungen verwerfen und Buchung für {name} laden?",
   "Current booking": "Aktuelle Buchung",
-  "Booking actions": "Buchungsaktionen"
+  "Booking actions": "Buchungsaktionen",
+  "Linked booking (optional)": "Verknüpfte Buchung (optional)",
+  "No booking": "Keine Buchung",
+  "Matching bookings for selected date/property.": "Passende Buchungen für ausgewähltes Datum/Unterkunft.",
+  "Selected booking is outside the selected date/property.": "Die ausgewählte Buchung liegt außerhalb des ausgewählten Datums/der Unterkunft.",
+  "Booking": "Buchung",
+  "Showing expenses for {property}.": "Ausgaben für {property} werden angezeigt.",
+  "Show all": "Alle anzeigen",
+  "No expenses for this property.": "Keine Ausgaben für diese Unterkunft.",
+  "Select category": "Kategorie auswählen",
+  "Select a category.": "Wählen Sie eine Kategorie aus.",
+  "Month": "Monat",
+  "Year": "Jahr",
+  "AssetFlow": "AssetFlow"
 }

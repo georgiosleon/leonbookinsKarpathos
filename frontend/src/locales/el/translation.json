@@ -124,7 +124,6 @@
   "Installation ID": "Αναγνωριστικό εγκατάστασης",
   "Installation ID copied.": "Το αναγνωριστικό εγκατάστασης αντιγράφηκε.",
   "Invoice number": "Αριθμός τιμολογίου",
-  "Karpathos booking planner": "Σύστημα κρατήσεων Καρπάθου",
   "LAN access uses the same host database and user accounts. The app does not provide HTTPS; do not expose it directly to the internet. Use encrypted backups to share data, not a live database file over a network share.": "Η πρόσβαση LAN χρησιμοποιεί την ίδια βάση και τους ίδιους λογαριασμούς χρηστών στον κεντρικό υπολογιστή. Η εφαρμογή δεν παρέχει HTTPS· μην την εκθέτετε απευθείας στο διαδίκτυο. Χρησιμοποιήστε κρυπτογραφημένα αντίγραφα για την κοινοποίηση δεδομένων, όχι ενεργό αρχείο βάσης σε κοινόχρηστο δίκτυο.",
   "Leon Bookings": "Leon Bookings",
   "Loading booking data…": "Φόρτωση δεδομένων κρατήσεων…",
@@ -562,5 +561,18 @@
   "Reset": "Επαναφορά",
   "Discard unsaved changes and load booking for {name}?": "Απόρριψη μη αποθηκευμένων αλλαγών και φόρτωση της κράτησης για {name};",
   "Current booking": "Τρέχουσα κράτηση",
-  "Booking actions": "Ενέργειες κράτησης"
+  "Booking actions": "Ενέργειες κράτησης",
+  "Linked booking (optional)": "Συνδεδεμένη κράτηση (προαιρετικό)",
+  "No booking": "Χωρίς κράτηση",
+  "Matching bookings for selected date/property.": "Κρατήσεις που ταιριάζουν στην επιλεγμένη ημερομηνία/κατάλυμα.",
+  "Selected booking is outside the selected date/property.": "Η επιλεγμένη κράτηση είναι εκτός της επιλεγμένης ημερομηνίας/καταλύματος.",
+  "Booking": "Κράτηση",
+  "Showing expenses for {property}.": "Εμφάνιση εξόδων για {property}.",
+  "Show all": "Εμφάνιση όλων",
+  "No expenses for this property.": "Δεν υπάρχουν έξοδα για αυτό το κατάλυμα.",
+  "Select category": "Επιλογή κατηγορίας",
+  "Select a category.": "Επιλέξτε κατηγορία.",
+  "Month": "Μήνας",
+  "Year": "Έτος",
+  "AssetFlow": "AssetFlow"
 }

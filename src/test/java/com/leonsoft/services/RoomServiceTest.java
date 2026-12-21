@@ -115,8 +115,19 @@ class RoomServiceTest {
         when(resourceRepository.findById("r1")).thenReturn(Optional.of(resource));
         when(resourceRepository.save(any(Room.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
+        Room updated = resourceService.updateHousekeeping("r1", "DIRTY");
+
+        assertEquals("DIRTY", updated.getHousekeepingStatus());
+    }
+
+    @Test
+    void normalizesLegacyInspectedStatusToClean() {
+        Room resource = new Room("r1", "rooms", "APT 1");
+        when(resourceRepository.findById("r1")).thenReturn(Optional.of(resource));
+        when(resourceRepository.save(any(Room.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
         Room updated = resourceService.updateHousekeeping("r1", "INSPECTED");
 
-        assertEquals("INSPECTED", updated.getHousekeepingStatus());
+        assertEquals("CLEAN", updated.getHousekeepingStatus());
     }
 }

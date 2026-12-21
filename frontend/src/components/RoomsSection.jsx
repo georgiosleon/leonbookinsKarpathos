@@ -4,7 +4,7 @@ import { useLanguage } from '../i18n.jsx';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { useCrudFeedback } from '../useCrudFeedback.js';
 
-const housekeepingOptions = ['CLEAN', 'DIRTY', 'INSPECTED'];
+const housekeepingOptions = ['CLEAN', 'DIRTY'];
 
 function sortResources(items) {
   return [...items].sort((left, right) => {
@@ -75,7 +75,6 @@ export function RoomsSection({ enabled = true }) {
 
   function statusLabel(status) {
     if (status === 'DIRTY') return `🧹 ${t('Dirty')}`;
-    if (status === 'INSPECTED') return `🔍 ${t('Inspected')}`;
     return `✅ ${t('Clean')}`;
   }
 

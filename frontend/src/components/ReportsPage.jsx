@@ -396,7 +396,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
 function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
   const today = new Date();
   const [month, setMonth] = useState(`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`);
-  const [from, setFrom] = useState(`${today.getFullYear()}-01-01`);
+  const [from, setFrom] = useState(`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-01`);
   const [to, setTo] = useState(`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(new Date(today.getFullYear(), today.getMonth()+1, 0).getDate()).padStart(2,'0')}`);
   const [profit, setProfit] = useState(null);
   const [str, setStr] = useState(null);
@@ -453,7 +453,34 @@ function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
           <label className="field"><span>{t('Profit to')}</span><input type="date" min={from||undefined} value={to} onChange={(e)=>{ const v=e.target.value; setTo(v); if (from && v && v<from) setFrom(v); }} /></label>
         </>)}
         {!isProfit && (
-          <label className="field"><span>{t('Month (AADE / climate fee)')}</span><input type="month" value={month} onChange={(e)=>setMonth(e.target.value)} /></label>
+          <label className="field">
+            <span>{t('Month (AADE / climate fee)')}</span>
+            <div className="month-picker">
+              <select
+                aria-label={t('Month')}
+                value={month.slice(5, 7)}
+                onChange={(e) => setMonth(`${month.slice(0, 4)}-${e.target.value}`)}
+              >
+                {Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0')).map((m) => (
+                  <option key={m} value={m}>
+                    {new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date(2026, Number(m) - 1, 1))}
+                  </option>
+                ))}
+              </select>
+              <input
+                aria-label={t('Year')}
+                type="number"
+                min="2000"
+                max="2100"
+                step="1"
+                value={month.slice(0, 4)}
+                onChange={(e) => {
+                  const y = Number(e.target.value);
+                  if (Number.isInteger(y) && y >= 2000 && y <= 2100) setMonth(`${String(y)}-${month.slice(5, 7)}`);
+                }}
+              />
+            </div>
+          </label>
         )}
       </div>
 

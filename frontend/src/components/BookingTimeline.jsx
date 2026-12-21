@@ -48,6 +48,7 @@ export const BookingTimeline = forwardRef(function BookingTimeline({
   onError,
   canDelete = true,
   emptyMessage,
+  highlightRange,
 }, ref) {
   const { language, locale, t } = useLanguage();
   const containerRef = useRef(null);
@@ -136,6 +137,36 @@ export const BookingTimeline = forwardRef(function BookingTimeline({
       itemsRef.current.add(visibleBookings.map((booking) => toTimelineItem(booking, mode, { t, locale, formatMoney })));
     }
   }, [bookings, mode, timelineType, t, locale]);
+
+  useEffect(() => {
+    const timeline = timelineRef.current;
+    const items = itemsRef.current;
+    if (!timeline || !items) return;
+
+    const rangeId = '__highlight_range__';
+    const fromId = 'from-date';
+    const toId = 'to-date';
+
+    try { if (items.get(rangeId)) items.remove(rangeId); } catch { /* ignore */ }
+    try { timeline.removeCustomTime(fromId); } catch { /* ignore */ }
+    try { timeline.removeCustomTime(toId); } catch { /* ignore */ }
+
+    const start = highlightRange?.start;
+    const end = highlightRange?.end;
+    if (!start || !end || start >= end) return;
+
+    try {
+      items.add({
+        id: rangeId,
+        start: `${start}T00:00:00`,
+        end: `${end}T00:00:00`,
+        type: 'background',
+        className: 'timeline-selected-range',
+      });
+    } catch { /* ignore */ }
+    try { timeline.addCustomTime(`${start}T00:00:00`, fromId); } catch { /* ignore */ }
+    try { timeline.addCustomTime(`${end}T00:00:00`, toId); } catch { /* ignore */ }
+  }, [highlightRange?.start, highlightRange?.end, bookings, mode, timelineType, t, locale]);
 
   const visibleCount = bookingsForTimeline(bookings, timelineType).length;
 

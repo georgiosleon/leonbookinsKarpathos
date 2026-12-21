@@ -124,7 +124,6 @@
   "Installation ID": "ID instalace",
   "Installation ID copied.": "ID instalace zkopírováno.",
   "Invoice number": "Číslo faktury",
-  "Karpathos booking planner": "Plánovač rezervací Karpathos",
   "LAN access uses the same host database and user accounts. The app does not provide HTTPS; do not expose it directly to the internet. Use encrypted backups to share data, not a live database file over a network share.": "Přístup přes LAN používá stejnou databázi a uživatelské účty hostitele. Aplikace neposkytuje HTTPS; nevystavujte ji přímo na internet. Pro sdílení dat použijte šifrované zálohy, ne živý soubor databáze přes síťovou sdílenou složku.",
   "Leon Bookings": "Leon Bookings",
   "Loading booking data…": "Načítání dat rezervace…",
@@ -562,5 +561,18 @@
   "Reset": "Resetovat",
   "Discard unsaved changes and load booking for {name}?": "Zahodit neuložené změny a načíst rezervaci pro {name}?",
   "Current booking": "Aktuální rezervace",
-  "Booking actions": "Akce rezervace"
+  "Booking actions": "Akce rezervace",
+  "Linked booking (optional)": "Propojená rezervace (volitelné)",
+  "No booking": "Žádná rezervace",
+  "Matching bookings for selected date/property.": "Rezervace odpovídající vybranému datu/ubytování.",
+  "Selected booking is outside the selected date/property.": "Vybraná rezervace je mimo vybrané datum/ubytování.",
+  "Booking": "Rezervace",
+  "Showing expenses for {property}.": "Zobrazují se výdaje pro {property}.",
+  "Show all": "Zobrazit vše",
+  "No expenses for this property.": "Pro toto ubytování nejsou žádné výdaje.",
+  "Select category": "Vyberte kategorii",
+  "Select a category.": "Vyberte kategorii.",
+  "Month": "Měsíc",
+  "Year": "Rok",
+  "AssetFlow": "AssetFlow"
 }

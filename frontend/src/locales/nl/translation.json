@@ -124,7 +124,6 @@
   "Installation ID": "Installatie-ID",
   "Installation ID copied.": "Installatie-ID gekopieerd.",
   "Invoice number": "Factuurnummer",
-  "Karpathos booking planner": "Karpathos boekingsplanner",
   "LAN access uses the same host database and user accounts. The app does not provide HTTPS; do not expose it directly to the internet. Use encrypted backups to share data, not a live database file over a network share.": "LAN-toegang gebruikt dezelfde hostdatabase en gebruikersaccounts. De app biedt geen HTTPS; stel deze niet direct bloot aan internet. Gebruik versleutelde back-ups om gegevens te delen, geen live databasebestand via een netwerkshare.",
   "Leon Bookings": "Leon Bookings",
   "Loading booking data…": "Boekingsgegevens laden…",
@@ -562,5 +561,18 @@
   "Reset": "Resetten",
   "Discard unsaved changes and load booking for {name}?": "Niet-opgeslagen wijzigingen negeren en boeking voor {name} laden?",
   "Current booking": "Huidige boeking",
-  "Booking actions": "Boekingsacties"
+  "Booking actions": "Boekingsacties",
+  "Linked booking (optional)": "Gekoppelde boeking (optioneel)",
+  "No booking": "Geen boeking",
+  "Matching bookings for selected date/property.": "Boekingen die passen bij de geselecteerde datum/accommodatie.",
+  "Selected booking is outside the selected date/property.": "De geselecteerde boeking valt buiten de geselecteerde datum/accommodatie.",
+  "Booking": "Boeking",
+  "Showing expenses for {property}.": "Uitgaven voor {property} worden weergegeven.",
+  "Show all": "Alles tonen",
+  "No expenses for this property.": "Geen uitgaven voor deze accommodatie.",
+  "Select category": "Categorie selecteren",
+  "Select a category.": "Selecteer een categorie.",
+  "Month": "Maand",
+  "Year": "Jaar",
+  "AssetFlow": "AssetFlow"
 }

@@ -41,8 +41,9 @@ class RoomHousekeepingStatusTest {
         roomService.updateHousekeeping("room-hk-1", "DIRTY");
         assertEquals("DIRTY", roomRepository.findById("room-hk-1").orElseThrow().getHousekeepingStatus());
 
+        // Legacy INSPECTED is normalized to CLEAN.
         roomService.updateHousekeeping("room-hk-1", "INSPECTED");
-        assertEquals("INSPECTED", roomRepository.findById("room-hk-1").orElseThrow().getHousekeepingStatus());
+        assertEquals("CLEAN", roomRepository.findById("room-hk-1").orElseThrow().getHousekeepingStatus());
 
         roomService.updateHousekeeping("room-hk-1", "CLEAN");
         assertEquals("CLEAN", roomRepository.findById("room-hk-1").orElseThrow().getHousekeepingStatus());

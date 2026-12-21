@@ -124,7 +124,6 @@
   "Installation ID": "ID instalare",
   "Installation ID copied.": "ID instalare copiat.",
   "Invoice number": "Număr factură",
-  "Karpathos booking planner": "Planificator rezervări Karpathos",
   "LAN access uses the same host database and user accounts. The app does not provide HTTPS; do not expose it directly to the internet. Use encrypted backups to share data, not a live database file over a network share.": "Accesul LAN folosește aceeași bază de date și aceleași conturi de pe gazdă. Aplicația nu oferă HTTPS; nu o expuneți direct pe internet. Folosiți backupuri criptate pentru a partaja date, nu un fișier de bază de date activ pe o partajare de rețea.",
   "Leon Bookings": "Leon Bookings",
   "Loading booking data…": "Se încarcă datele rezervării…",
@@ -562,5 +561,18 @@
   "Reset": "Resetează",
   "Discard unsaved changes and load booking for {name}?": "Renunți la modificările nesalvate și încarci rezervarea pentru {name}?",
   "Current booking": "Rezervare curentă",
-  "Booking actions": "Acțiuni rezervare"
+  "Booking actions": "Acțiuni rezervare",
+  "Linked booking (optional)": "Rezervare asociată (opțional)",
+  "No booking": "Fără rezervare",
+  "Matching bookings for selected date/property.": "Rezervări care se potrivesc cu data/proprietatea selectată.",
+  "Selected booking is outside the selected date/property.": "Rezervarea selectată este în afara datei/proprietății selectate.",
+  "Booking": "Rezervare",
+  "Showing expenses for {property}.": "Se afișează cheltuielile pentru {property}.",
+  "Show all": "Arată tot",
+  "No expenses for this property.": "Nu există cheltuieli pentru această proprietate.",
+  "Select category": "Selectează categoria",
+  "Select a category.": "Selectați o categorie.",
+  "Month": "Lună",
+  "Year": "An",
+  "AssetFlow": "AssetFlow"
 }

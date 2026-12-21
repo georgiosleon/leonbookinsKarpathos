@@ -15,6 +15,7 @@ import {
 import {
   addMonthsToIsoDate,
   bookingToForm,
+  bookingsForExpenseDate,
   defaultDueDateForEndDate,
   estimateBalance,
   estimateRentalTax,
@@ -92,6 +93,22 @@ test('defaults balance due date to end date plus one month', () => {
   assert.equal(addMonthsToIsoDate('2026-01-31', 1), '2026-02-28');
   assert.equal(addMonthsToIsoDate('2024-01-31', 1), '2024-02-29');
   assert.equal(defaultDueDateForEndDate(''), '');
+});
+
+test('filters bookings for expense date and property', () => {
+  const bookings = [
+    { id: 'b1', roomId: 'APT1', name: 'Alice', startDate: '10/05/2026', endDate: '13/05/2026' },
+    { id: 'b2', roomId: 'APT2', name: 'Bob', startDate: '10/05/2026', endDate: '13/05/2026' },
+    { id: 'b3', roomId: 'APT1', name: 'Charlie', startDate: '13/05/2026', endDate: '15/05/2026' },
+  ];
+
+  assert.deepEqual(bookingsForExpenseDate(bookings, { date: '2026-05-10', propertyId: 'APT1' }).map((b) => b.id), ['b1']);
+  assert.deepEqual(bookingsForExpenseDate(bookings, { date: '2026-05-12', propertyId: '' }).map((b) => b.id), ['b1', 'b2']);
+  // end date is exclusive
+  assert.deepEqual(bookingsForExpenseDate(bookings, { date: '2026-05-13', propertyId: 'APT1' }).map((b) => b.id), ['b3']);
+  assert.deepEqual(bookingsForExpenseDate(bookings, { date: '2026-05-09', propertyId: 'APT1' }).map((b) => b.id), []);
+  // keeps selected booking even if outside filters
+  assert.deepEqual(bookingsForExpenseDate(bookings, { date: '2026-05-10', propertyId: 'APT1', selectedBookingId: 'b2' }).map((b) => b.id), ['b2', 'b1']);
 });
 
 test('calculates display-only night, tax, and balance estimates', () => {

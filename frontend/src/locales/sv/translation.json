@@ -124,7 +124,6 @@
   "Installation ID": "Installations-ID",
   "Installation ID copied.": "Installations-ID kopierat.",
   "Invoice number": "Fakturanummer",
-  "Karpathos booking planner": "Karpathos bokningsplanerare",
   "LAN access uses the same host database and user accounts. The app does not provide HTTPS; do not expose it directly to the internet. Use encrypted backups to share data, not a live database file over a network share.": "LAN-åtkomst använder samma värddatabas och användarkonton. Appen ger inte HTTPS; exponera den inte direkt mot internet. Använd krypterade säkerhetskopior för att dela data, inte en live-databasfil över nätverksdelning.",
   "Leon Bookings": "Leon Bookings",
   "Loading booking data…": "Laddar bokningsdata…",
@@ -562,5 +561,18 @@
   "Reset": "Återställ",
   "Discard unsaved changes and load booking for {name}?": "Kassera osparade ändringar och läsa in bokningen för {name}?",
   "Current booking": "Aktuell bokning",
-  "Booking actions": "Bokningsåtgärder"
+  "Booking actions": "Bokningsåtgärder",
+  "Linked booking (optional)": "Kopplad bokning (valfritt)",
+  "No booking": "Ingen bokning",
+  "Matching bookings for selected date/property.": "Bokningar som matchar valt datum/boende.",
+  "Selected booking is outside the selected date/property.": "Den valda bokningen ligger utanför valt datum/boende.",
+  "Booking": "Bokning",
+  "Showing expenses for {property}.": "Visar utgifter för {property}.",
+  "Show all": "Visa alla",
+  "No expenses for this property.": "Inga utgifter för den här fastigheten.",
+  "Select category": "Välj kategori",
+  "Select a category.": "Välj en kategori.",
+  "Month": "Månad",
+  "Year": "År",
+  "AssetFlow": "AssetFlow"
 }

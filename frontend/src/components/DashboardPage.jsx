@@ -32,7 +32,7 @@ function missingContact(booking) {
   return !String(booking?.tel ?? '').trim() && !String(booking?.email ?? '').trim();
 }
 
-const HOUSEKEEPING_OPTIONS = ['CLEAN', 'DIRTY', 'INSPECTED'];
+const HOUSEKEEPING_OPTIONS = ['CLEAN', 'DIRTY'];
 
 export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const mode = useMemo(() => getBookingMode(new URLSearchParams(window.location.search).get('type'), allowedResourceTypes), [allowedResourceTypes]);
@@ -103,7 +103,7 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
         const needsTurnover = row.departures.length > 0;
         const hasArrival = row.arrivals.length > 0;
         const backToBack = needsTurnover && hasArrival;
-        const notReady = hasArrival && housekeepingStatus !== 'CLEAN' && housekeepingStatus !== 'INSPECTED';
+        const notReady = hasArrival && housekeepingStatus !== 'CLEAN';
         const dirtyAfterCheckout = needsTurnover && housekeepingStatus === 'CLEAN';
         const priority = backToBack ? 3 : (notReady || needsTurnover ? 2 : (housekeepingStatus === 'DIRTY' ? 1 : 0));
         return { ...row, housekeepingStatus, needsTurnover, hasArrival, backToBack, notReady, dirtyAfterCheckout, priority };
@@ -150,7 +150,6 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
   function statusLabel(status) {
     if (status === 'DIRTY') return `🧹 ${t('Dirty')}`;
-    if (status === 'INSPECTED') return `🔍 ${t('Inspected')}`;
     return `✅ ${t('Clean')}`;
   }
 

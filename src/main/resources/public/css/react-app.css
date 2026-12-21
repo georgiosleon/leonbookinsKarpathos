@@ -589,6 +589,24 @@ textarea {
   min-height: 280px;
 }
 
+.timeline-container .vis-item.vis-background.timeline-selected-range {
+  background: rgba(23, 105, 170, 0.07);
+  border-left: 1px dashed rgba(23, 105, 170, 0.28);
+  border-right: 1px dashed rgba(23, 105, 170, 0.28);
+}
+
+.timeline-container .vis-custom-time {
+  background-color: rgba(23, 105, 170, 0.28);
+  width: 2px;
+  z-index: 2;
+}
+
+.timeline-container .vis-current-time {
+  background-color: #e74c3c;
+  width: 2px;
+  z-index: 3;
+}
+
 .timeline-panel-cancelled {
   border-color: var(--app-danger-border, #e7d8d6);
 }
@@ -653,6 +671,12 @@ textarea {
 
 .report-filters .field {
   width: min(240px, 100%);
+}
+
+.month-picker {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) 100px;
+  gap: 8px;
 }
 
 .report-summary-grid {
