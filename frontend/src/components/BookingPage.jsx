@@ -30,6 +30,7 @@ import { BookingForm } from './BookingForm.jsx';
 import { BookingTimeline } from './BookingTimeline.jsx';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { AppHeader } from './AppHeader.jsx';
+import { PageHelp } from './PageHelp.jsx';
 import { useLanguage } from '../i18n.jsx';
 import { useCurrentUser } from '../useCurrentUser.js';
 
@@ -475,6 +476,8 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
         onLogout={handleLogout}
         allowedResourceTypes={allowedResourceTypes}
       />
+
+      <PageHelp pageId="bookings" />
 
       <section className="panel" aria-label={t('Booking details')}>
         <div className="panel-heading">

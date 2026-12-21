@@ -18,6 +18,7 @@ import { selectBookingsForReport, summarizeBookings } from '../reportLogic.js';
 import { formatMoney, useLanguage } from '../i18n.jsx';
 
 import { AppHeader } from './AppHeader.jsx';
+import { PageHelp } from './PageHelp.jsx';
 import { useCurrentUser } from '../useCurrentUser.js';
 
 function currentMonthRange() {
@@ -184,6 +185,8 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
         onLogout={handleLogout}
         allowedResourceTypes={allowedResourceTypes}
       />
+
+      <PageHelp pageId="reports" />
 
       <div className="toolbar" aria-label={t('Reports sections')} style={{ marginBottom: '1rem' }}>
         {[{id:'bookings', label:t('Bookings report')}, {id:'profit', label:t('Profit reports')}, {id:'compliance', label:t('Compliance reports')}].map((item) => (

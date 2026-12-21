@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BookingPage } from './components/BookingPage.jsx';
 import { LanguageProvider, useLanguage } from './i18n.jsx';
 import { useCurrentUser } from './useCurrentUser.js';
+import { WelcomeInfographic } from './components/WelcomeInfographic.jsx';
 import { applyTheme, getStoredTheme } from './theme.js';
 
 applyTheme(getStoredTheme());
@@ -114,6 +115,7 @@ function AppRouter() {
       <Suspense fallback={<LoadingFallback />}>
         <App key={window.location.search || 'default'} allowedResourceTypes={allowedResourceTypes} />
       </Suspense>
+      <WelcomeInfographic />
     </LanguageProvider>
   );
 }

@@ -7,6 +7,7 @@ import {
 import { useLanguage } from '../i18n.jsx';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { AppHeader } from './AppHeader.jsx';
+import { PageHelp } from './PageHelp.jsx';
 import { useCurrentUser } from '../useCurrentUser.js';
 import { useCrudFeedback } from '../useCrudFeedback.js';
 import { RoomsSection } from './RoomsSection.jsx';
@@ -155,6 +156,7 @@ export function BookingOptionsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   return (
     <main className="app-shell">
       <AppHeader currentPage="booking-options" isAdmin={isAdmin} canAccessReports={isAdmin} currentUser={currentUser} onLogout={handleLogout} allowedResourceTypes={allowedResourceTypes} />
+      <PageHelp pageId="options" />
       {error && <p className="feedback feedback-error" role="alert">{error}</p>}
       {notice && <p className="feedback feedback-success" role="status">{notice}</p>}
 

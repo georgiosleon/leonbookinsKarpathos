@@ -4,6 +4,7 @@ import { createUser, deleteUser, fetchUsers, updateUser } from '../../usersApi.j
 import { useLanguage } from '../../i18n.jsx';
 import { ConfirmDialog } from '../ConfirmDialog.jsx';
 import { AppHeader } from '../AppHeader.jsx';
+import { PageHelp } from '../PageHelp.jsx';
 import { useCurrentUser } from '../../useCurrentUser.js';
 import { useCrudFeedback } from '../../useCrudFeedback.js';
 
@@ -175,6 +176,7 @@ export function UserManagement({ allowedResourceTypes = ['rooms'] } = {}) {
         onLogout={handleLogout}
         allowedResourceTypes={allowedResourceTypes}
       />
+      <PageHelp pageId="users" />
 
       {error && <p className="feedback feedback-error" role="alert">{error}</p>}
       {notice && <p className="feedback feedback-success" role="status">{notice}</p>}

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { logout } from '../bookingApi.js';
 import { useLanguage } from '../i18n.jsx';
 import { AppHeader } from './AppHeader.jsx';
+import { PageHelp } from './PageHelp.jsx';
 import { useCurrentUser } from '../useCurrentUser.js';
 import { ExpensesSection } from './ExpensesSection.jsx';
 
@@ -32,6 +33,7 @@ export function ExpensesPage({ allowedResourceTypes = ['rooms'] } = {}) {
   return (
     <main className="app-shell">
       <AppHeader currentPage="expenses" isAdmin={isAdmin} canAccessReports={isAdmin} currentUser={currentUser} onLogout={handleLogout} allowedResourceTypes={allowedResourceTypes} />
+      <PageHelp pageId="expenses" />
       <ExpensesSection />
     </main>
   );

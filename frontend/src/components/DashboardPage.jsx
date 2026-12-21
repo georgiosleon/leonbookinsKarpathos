@@ -4,6 +4,7 @@ import { europeanToIsoDate } from '../bookingLogic.js';
 import { fetchBookings, fetchResources, isAuthRedirectError, logout, updateRoomHousekeeping } from '../bookingApi.js';
 import { formatMoney, useLanguage } from '../i18n.jsx';
 import { AppHeader } from './AppHeader.jsx';
+import { PageHelp } from './PageHelp.jsx';
 import { useCurrentUser } from '../useCurrentUser.js';
 
 function todayIso() {
@@ -195,6 +196,7 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
   return (
     <main className="app-shell">
       <AppHeader currentPage="dashboard" modeId={mode.id} isAdmin={isAdmin} canAccessReports={canAccessReports} currentUser={currentUser} onLogout={handleLogout} allowedResourceTypes={allowedResourceTypes} />
+      <PageHelp pageId="dashboard" />
       {error && <p className="feedback feedback-error" role="alert">{error}</p>}
       {notice && <p className="feedback feedback-success" role="status">{notice}</p>}
 

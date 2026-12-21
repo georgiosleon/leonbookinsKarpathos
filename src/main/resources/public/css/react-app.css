@@ -1749,3 +1749,139 @@ input::placeholder, textarea::placeholder { color: var(--app-muted); opacity: 0.
   border-color: #f2cccc;
   color: #a33a3a;
 }
+
+/* Simple page help */
+.page-help {
+  margin: 0 0 12px;
+  border: 1px solid #dbe5f0;
+  border-radius: 8px;
+  background: var(--app-surface-2, #f7f9fc);
+}
+
+.page-help-summary {
+  cursor: pointer;
+  padding: 8px 12px;
+  font-weight: 700;
+  color: #3d5a73;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+}
+
+.page-help-summary::-webkit-details-marker {
+  display: none;
+}
+
+.page-help[open] .page-help-summary {
+  border-bottom: 1px solid #dbe5f0;
+}
+
+.page-help-body {
+  padding: 10px 14px 12px;
+}
+
+.page-help-title {
+  margin: 0 0 8px;
+  font-weight: 700;
+  color: #334e68;
+}
+
+.page-help-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 6px;
+}
+
+.page-help-item {
+  color: #44556b;
+  line-height: 1.4;
+}
+
+.page-help-note {
+  margin: 10px 0 0;
+  color: #5a6b7f;
+  font-size: 0.92rem;
+}
+
+/* Welcome infographic */
+.welcome-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.35);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 1000;
+}
+
+.welcome-dialog {
+  width: min(920px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  background: var(--app-surface, #ffffff);
+  color: var(--app-text, #1f2a3a);
+  border: 1px solid #dbe5f0;
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18);
+  padding: 24px;
+}
+
+.welcome-header { margin-bottom: 18px; }
+.welcome-header h2 { margin: 4px 0 6px; font-size: 1.8rem; }
+.welcome-subtitle { margin: 0; color: var(--app-muted, #657187); }
+
+.welcome-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.welcome-card {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #dbe5f0;
+  border-radius: 10px;
+  background: var(--app-surface-2, #f7f9fc);
+}
+
+.welcome-card-icon { font-size: 1.5rem; line-height: 1; }
+.welcome-card-title { margin: 0 0 4px; font-size: 1rem; }
+.welcome-card-text { margin: 0; color: #52657a; font-size: 0.92rem; line-height: 1.4; }
+
+.welcome-steps {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid #dbe5f0;
+  border-radius: 10px;
+  background: #fbfcfe;
+}
+
+.welcome-steps-title { margin: 0 0 8px; font-weight: 700; }
+.welcome-steps-list { margin: 0; padding-left: 1.2rem; display: grid; gap: 6px; color: #44556b; }
+
+.welcome-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+
+.welcome-dont-show {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #52657a;
+  font-size: 0.95rem;
+}
+
+.page-help-shortcut {
+  margin-left: auto;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #6a7d91;
+}
