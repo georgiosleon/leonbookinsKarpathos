@@ -112,6 +112,17 @@ public class SecurityConfig {
                         .hasRole("ADMIN")
                     .requestMatchers(HttpMethod.DELETE, "/api/v1/guest-count-options", "/api/v1/guest-count-options/**")
                         .hasRole("ADMIN")
+                    // Autofill rules: read active for booking editors, manage admin-only.
+                    .requestMatchers(HttpMethod.GET, "/api/v1/autofill-rules/active")
+                        .hasAnyRole("ADMIN", "OPERATOR")
+                    .requestMatchers(HttpMethod.GET, "/api/v1/autofill-rules", "/api/v1/autofill-rules/**")
+                        .hasRole("ADMIN")
+                    .requestMatchers(HttpMethod.POST, "/api/v1/autofill-rules", "/api/v1/autofill-rules/**")
+                        .hasRole("ADMIN")
+                    .requestMatchers(HttpMethod.PUT, "/api/v1/autofill-rules", "/api/v1/autofill-rules/**")
+                        .hasRole("ADMIN")
+                    .requestMatchers(HttpMethod.DELETE, "/api/v1/autofill-rules", "/api/v1/autofill-rules/**")
+                        .hasRole("ADMIN")
                     // Expense management is admin-only.
                     .requestMatchers(HttpMethod.GET, "/api/v1/expense-categories", "/api/v1/expense-categories/**")
                         .hasRole("ADMIN")

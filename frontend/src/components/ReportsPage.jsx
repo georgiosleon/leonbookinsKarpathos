@@ -615,8 +615,8 @@ function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
                   <td>{r.checkOut}</td>
                   <td>{r.nights}</td>
                   <td>{money(r.grossRent)}</td>
-                  <td>{r.status||'—'}</td>
-                  <td>{(r.warnings || '').split(',').filter(Boolean).map((w) => <span key={w} style={{display:'inline-block', margin:'2px 4px 2px 0', padding:'2px 8px', borderRadius:'999px', background:'#fff3cd', color:'#7a5a00', fontSize:'0.78rem', fontWeight:700}}>{warningLabel(w)}</span>)}{!(r.warnings||'').trim() && '—'}</td>
+                  <td>{r.status ? <span className={`status-badge ${r.status === 'confirmed' || r.status === 'completed' ? 'status-badge-success' : r.status === 'cancelled' ? 'status-badge-muted' : 'status-badge-warn'}`}>{r.status}</span> : '—'}</td>
+                  <td>{(r.warnings || '').split(',').filter(Boolean).map((w) => <span key={w} className="status-badge status-badge-warn">{warningLabel(w)}</span>)}{!(r.warnings||'').trim() && <span className="status-badge status-badge-success">{t('OK')}</span>}</td>
                 </tr>
               ))}
               {visible.length > 0 && (

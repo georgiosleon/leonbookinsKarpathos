@@ -9,6 +9,7 @@ import {
   nightsBetween,
 } from '../bookingLogic.js';
 import { formatMoney, useLanguage } from '../i18n.jsx';
+import { AutofillBookingModal } from './AutofillBookingModal.jsx';
 
 const detailFields = [
   { name: 'identification', label: 'Passport / ID' },
@@ -48,6 +49,22 @@ export function BookingForm({
   const nights = nightsBetween(form.startDate, form.endDate);
   const { locale, t } = useLanguage();
   const readOnly = !canManage;
+  const [showAutofill, setShowAutofill] = useState(false);
+
+  function applyAutofill(payload) {
+    if (!payload || typeof payload !== 'object') return;
+    for (const [key, value] of Object.entries(payload)) {
+      if (value == null || value === '') continue;
+      if (key === 'startDate' || key === 'endDate') {
+        updateDate(key, value);
+      } else if (key === 'charge') {
+        updateMoney('charge', value);
+      } else {
+        update(key, value);
+      }
+    }
+    setShowAutofill(false);
+  }
   const selectedResource = mode.resources.find((resource) => resource.id === form.roomId);
   const rentalTaxEstimate = estimateRentalTax(form.startDate, form.endDate, selectedResource);
 
@@ -164,6 +181,13 @@ export function BookingForm({
               <h3 id="stay-section-heading">{t('Stay / Reservation')}</h3>
               <p>{t('Set dates, resource, status, and guests first.')}</p>
             </div>
+            {canManage && (
+              <div className="report-actions">
+                <button type="button" className="button button-muted" onClick={() => setShowAutofill(true)}>
+                  ✨ {t('Autofill')}
+                </button>
+              </div>
+            )}
           </div>
           <div className="form-grid">
             <label className="field">
@@ -456,6 +480,12 @@ export function BookingForm({
       )}
 
       {renderFormActions({ sticky: true, showDelete: true, showState: false })}
+
+      <AutofillBookingModal
+        open={showAutofill}
+        onClose={() => setShowAutofill(false)}
+        onApply={applyAutofill}
+      />
     </form>
   );
 }

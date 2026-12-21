@@ -564,7 +564,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
             </div>
             <div className="booking-quick-summary-item">
               <span className="booking-quick-summary-label">{t('Status')}</span>
-              <span className={`booking-quick-summary-value booking-quick-summary-status status-${String(form.status || '').toLowerCase()}`}>
+              <span className={`status-badge ${['confirmed','completed','active'].includes(String(form.status||'').toLowerCase()) ? 'status-badge-success' : ['cancelled','no_show'].includes(String(form.status||'').toLowerCase()) ? 'status-badge-danger' : 'status-badge-warn'}`}>
                 {t(mode.statuses.find((s) => s.id === form.status)?.text || form.status || '—')}
               </span>
             </div>

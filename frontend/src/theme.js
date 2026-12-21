@@ -1,13 +1,14 @@
 const STORAGE_KEY = 'karpathos-theme';
 
 export const THEMES = [
-  { id: 'light', label: 'Light' },
-  { id: 'girly', label: 'Girly' },
-  { id: 'boyish', label: 'Boyish' },
-  { id: 'hacker-blue', label: 'Hacker - blue' },
-  { id: 'windows-95', label: 'Windows 95' },
-  { id: 'swing', label: 'Swing Java' },
-  { id: 'vaadin', label: 'Vaadin' },
+  { id: 'light', label: 'Clean Light' },
+  { id: 'pro', label: 'Pro (Slate)' },
+  { id: 'vaadin', label: 'Professional Blue' },
+  { id: 'boyish', label: 'Soft Blue' },
+  { id: 'girly', label: 'Soft Rose' },
+  { id: 'swing', label: 'Classic Gray' },
+  { id: 'hacker-blue', label: 'Dark Contrast' },
+  { id: 'windows-95', label: 'Retro 95' },
 ];
 
 function normalizeTheme(themeId) {

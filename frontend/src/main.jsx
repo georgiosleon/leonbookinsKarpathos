@@ -13,6 +13,7 @@ const ReportsPage = lazy(() => import('./components/ReportsPage.jsx').then((m) =
 const BookingOptionsPage = lazy(() => import('./components/BookingOptionsPage.jsx').then((m) => ({ default: m.BookingOptionsPage })));
 const ExpensesPage = lazy(() => import('./components/ExpensesPage.jsx').then((m) => ({ default: m.ExpensesPage })));
 const UserManagement = lazy(() => import('./components/admin/UserManagement.jsx').then((m) => ({ default: m.UserManagement })));
+const AutofillRulesPage = lazy(() => import('./components/AutofillRulesPage.jsx').then((m) => ({ default: m.AutofillRulesPage })));
 
 const rootElement = document.getElementById('root');
 
@@ -40,6 +41,7 @@ function resolveApp(page) {
   if (page === 'resources' || page === 'customer-types' || page === 'booking-options') return BookingOptionsPage;
   if (page === 'expenses') return ExpensesPage;
   if (page === 'users') return UserManagement;
+  if (page === 'autofill-rules') return AutofillRulesPage;
   return BookingPage;
 }
 

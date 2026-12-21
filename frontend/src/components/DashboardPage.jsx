@@ -159,6 +159,11 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
     if (!items.length) return <p className="timeline-empty">{emptyLabel}</p>;
     const guestHeader = <th>{t('Guest')}</th>;
     const guestCell = (booking) => <td>{booking.name || '—'}</td>;
+    const reasonTone = (reason) => {
+      if (reason === t('Overdue balance')) return 'danger';
+      if (reason === t('Unpaid') || reason === t('Partially paid')) return 'warn';
+      return 'muted';
+    };
     return (
       <div className="report-table-wrap" role="region" tabIndex="0">
         <table className="report-table">
@@ -175,22 +180,33 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
             </tr>
           </thead>
           <tbody>
-            {items.map(({ booking, reasons }) => (
+            {items.map(({ booking, reasons }) => {
+              const balance = Number(booking.balance ?? 0);
+              return (
               <tr key={booking.id}>
                 <td><a className="button button-muted" href={`/?type=${mode.id}&bookingId=${encodeURIComponent(booking.id)}`}>{t('Open')}</a></td>
                 {!guestLast && guestCell(booking)}
                 <td>{roomNameById.get(booking.roomId) || booking.roomName || booking.roomId || '—'}</td>
                 <td>{booking.startDate} → {booking.endDate}</td>
-                <td>{formatMoney(Number(booking.balance ?? 0), locale)}</td>
+                <td>{balance > 0 ? <span className="status-badge status-badge-warn">{formatMoney(balance, locale)}</span> : <span className="status-badge status-badge-success">{formatMoney(balance, locale)}</span>}</td>
                 {showReason && <td>{booking.dueDate || '—'}</td>}
-                {showReason && <td>{(reasons || []).join(', ')}</td>}
+                {showReason && <td><div className="badge-row">{(reasons || []).map((reason) => <span key={reason} className={`status-badge status-badge-${reasonTone(reason)}`}>{reason}</span>)}</div></td>}
                 {guestLast && guestCell(booking)}
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
     );
+  }
+
+  function focusDashboardSection(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.classList.add('panel-focus');
+    window.setTimeout(() => el.classList.remove('panel-focus'), 1200);
   }
 
   return (
@@ -208,10 +224,22 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
           </div>
         </div>
         <div className="report-summary-grid">
-          <div className="report-summary-card"><p className="report-summary-label">{t('Arrivals today')}</p><p className="report-summary-value">{arrivals.length}</p></div>
-          <div className="report-summary-card"><p className="report-summary-label">{t('Departures today')}</p><p className="report-summary-value">{departures.length}</p></div>
-          <div className="report-summary-card"><p className="report-summary-label">{t('Stayovers')}</p><p className="report-summary-value">{stayovers.length}</p></div>
-          <div className="report-summary-card"><p className="report-summary-label">{t('Needs attention')}</p><p className="report-summary-value">{needsAttention.length}</p></div>
+          <button type="button" className="report-summary-card report-summary-card-button" onClick={() => focusDashboardSection('dashboard-arrivals')}>
+            <p className="report-summary-label">{t('Arrivals today')}</p>
+            <p className="report-summary-value">{arrivals.length}</p>
+          </button>
+          <button type="button" className="report-summary-card report-summary-card-button" onClick={() => focusDashboardSection('dashboard-departures')}>
+            <p className="report-summary-label">{t('Departures today')}</p>
+            <p className="report-summary-value">{departures.length}</p>
+          </button>
+          <button type="button" className="report-summary-card report-summary-card-button" onClick={() => focusDashboardSection('dashboard-stayovers')}>
+            <p className="report-summary-label">{t('Stayovers')}</p>
+            <p className="report-summary-value">{stayovers.length}</p>
+          </button>
+          <button type="button" className="report-summary-card report-summary-card-button" onClick={() => focusDashboardSection('dashboard-attention')}>
+            <p className="report-summary-label">{t('Needs attention')}</p>
+            <p className="report-summary-value">{needsAttention.length}</p>
+          </button>
         </div>
       </section>
 
@@ -277,7 +305,7 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
                         </td>
                       )}
                       <td>{row.room.text}</td>
-                      <td>{statusLabel(row.housekeepingStatus)}</td>
+                      <td><span className={`status-badge ${row.housekeepingStatus === 'DIRTY' ? 'status-badge-warn' : 'status-badge-success'}`}>{statusLabel(row.housekeepingStatus)}</span></td>
                       <td>{row.departures.length}</td>
                       <td>{row.arrivals.length}</td>
                       <td>{row.stayovers.length}</td>
@@ -291,22 +319,22 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
         )}
       </section>
 
-      <section className="panel" aria-label={t('Arrivals today')}>
+      <section id="dashboard-arrivals" className="panel" aria-label={t('Arrivals today')}>
         <div className="panel-heading"><div><h2>{t('Arrivals today')}</h2></div></div>
         <BookingTable items={arrivals.map((b) => ({ booking: b }))} emptyLabel={t('No arrivals today.')} />
       </section>
 
-      <section className="panel" aria-label={t('Departures today')}>
+      <section id="dashboard-departures" className="panel" aria-label={t('Departures today')}>
         <div className="panel-heading"><div><h2>{t('Departures today')}</h2></div></div>
         <BookingTable items={departures.map((b) => ({ booking: b }))} emptyLabel={t('No departures today.')} />
       </section>
 
-      <section className="panel" aria-label={t('Stayovers')}>
+      <section id="dashboard-stayovers" className="panel" aria-label={t('Stayovers')}>
         <div className="panel-heading"><div><h2>{t('Stayovers')}</h2></div></div>
         <BookingTable items={stayovers.map((b) => ({ booking: b }))} emptyLabel={t('No stayovers.')} />
       </section>
 
-      <section className="panel" aria-label={t('Needs attention')}>
+      <section id="dashboard-attention" className="panel" aria-label={t('Needs attention')}>
         <div className="panel-heading"><div><h2>{t('Needs attention')}</h2><p>{t('Unpaid / partial bookings')} · {t('Overdue balance')} · {t('Missing contact details')}</p></div></div>
         <BookingTable items={needsAttention} emptyLabel={t('No issues found.')} showReason guestLast />
       </section>

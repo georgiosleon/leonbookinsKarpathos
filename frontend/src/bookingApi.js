@@ -314,3 +314,26 @@ export async function downloadReportPdf(url, filename) {
     URL.revokeObjectURL(objectUrl);
   }
 }
+
+export async function fetchAutofillRules() {
+  return (await request('/api/v1/autofill-rules')).json();
+}
+export async function fetchActiveAutofillRules() {
+  return (await request('/api/v1/autofill-rules/active')).json();
+}
+export async function createAutofillRule(payload) {
+  const csrf = await csrfHeaders();
+  return (await request('/api/v1/autofill-rules', { method: 'POST', headers: { 'Content-Type': 'application/json', ...csrf }, body: JSON.stringify(payload) })).json();
+}
+export async function updateAutofillRule(id, payload) {
+  const csrf = await csrfHeaders();
+  return (await request(`/api/v1/autofill-rules/${encodeURIComponent(id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...csrf }, body: JSON.stringify(payload) })).json();
+}
+export async function deleteAutofillRule(id) {
+  const csrf = await csrfHeaders();
+  await request(`/api/v1/autofill-rules/${encodeURIComponent(id)}`, { method: 'DELETE', headers: csrf });
+}
+export async function restoreDefaultAutofillRules() {
+  const csrf = await csrfHeaders();
+  return (await request('/api/v1/autofill-rules/restore-defaults', { method: 'POST', headers: csrf })).json();
+}
