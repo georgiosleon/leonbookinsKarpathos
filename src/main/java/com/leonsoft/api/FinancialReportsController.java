@@ -68,7 +68,7 @@ public class FinancialReportsController {
             BigDecimal commission = sumBookings(bs, Booking::getCommission);
             BigDecimal climate = sumBookings(bs, Booking::getRentalTax);
             BigDecimal ownerExpenses = sumExp(es);
-            BigDecimal net = BookingsUtils.normalizeMoney(gross.subtract(commission).subtract(ownerExpenses));
+            BigDecimal net = BookingsUtils.normalizeMoney(gross.subtract(commission).subtract(climate).subtract(ownerExpenses));
             BigDecimal received = sumBookings(bs, Booking::getReceived);
             BigDecimal balance = sumBookings(bs, Booking::getBalance);
             String name = rooms.containsKey(pid) ? rooms.get(pid).getName() : pid;
@@ -142,19 +142,13 @@ public class FinancialReportsController {
             if (nightsInMonth <= 0) continue;
             Room r = rooms.get(b.getRoomId());
             String type = r != null ? r.getClimateFeeType() : "APARTMENT_ROOM";
-            // Prefer explicit room nightly rate; otherwise auto-calc from type+season (handles month split).
-            BigDecimal nightly = r != null && r.getRentalTaxPerNight() != null ? BookingsUtils.normalizeMoney(r.getRentalTaxPerNight()) : BigDecimal.ZERO;
-            BigDecimal fee;
-            if (nightly.compareTo(BigDecimal.ZERO) > 0) {
-                fee = BookingsUtils.normalizeMoney(nightly.multiply(BigDecimal.valueOf(nightsInMonth)));
-            } else {
-                fee = BigDecimal.ZERO;
-                for (LocalDate d = overlapStart; d.isBefore(overlapEnd); d = d.plusDays(1)) {
-                    fee = fee.add(climateFeeRateService.nightlyRate(type, d));
-                }
-                fee = BookingsUtils.normalizeMoney(fee);
-                nightly = nightsInMonth > 0 ? BookingsUtils.normalizeMoney(fee.divide(BigDecimal.valueOf(nightsInMonth), 2, java.math.RoundingMode.HALF_UP)) : BigDecimal.ZERO;
+            // Source of truth: climate fee by room type + season, summed per night (handles month/season split).
+            BigDecimal fee = BigDecimal.ZERO;
+            for (LocalDate d = overlapStart; d.isBefore(overlapEnd); d = d.plusDays(1)) {
+                fee = fee.add(climateFeeRateService.nightlyRate(type, d));
             }
+            fee = BookingsUtils.normalizeMoney(fee);
+            BigDecimal nightly = nightsInMonth > 0 ? BookingsUtils.normalizeMoney(fee.divide(BigDecimal.valueOf(nightsInMonth), 2, java.math.RoundingMode.HALF_UP)) : BigDecimal.ZERO;
             rows.add(new ClimateFeeRow(b.getId(), b.getRoomId(), r != null ? r.getName() : b.getRoomId(), type,
                     b.getStartDate(), b.getEndDate(), nightsInMonth, nightly, fee));
         }
@@ -180,7 +174,7 @@ public class FinancialReportsController {
         response.setHeader("Content-Disposition", "attachment; filename=profit-" + from + "-" + to + ".pdf");
         new com.leonsoft.services.SimpleTablePdfExporter(
                 "Profit summary " + from + " - " + to,
-                java.util.List.of("Property","Bookings","Nights","Gross rent","Commission","Climate fee","Expenses","Net before owner tax","Received","Balance"),
+                java.util.List.of("Property","Bookings","Nights","Gross charged (incl. climate fee)","Commission","Climate fee","Expenses","Net before owner tax","Received","Balance"),
                 report.rows().stream().map(r -> java.util.List.of(s(r.propertyName()), s(r.bookings()), s(r.nights()), m(r.grossRent()), m(r.commission()), m(r.climateFeePassThrough()), m(r.ownerExpenses()), m(r.netBeforeOwnerTax()), m(r.received()), m(r.balance()))).toList()
         ).export(response);
     }

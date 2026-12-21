@@ -1230,11 +1230,9 @@ input::placeholder, textarea::placeholder { color: var(--app-muted); opacity: 0.
   border: 2px solid var(--app-border-strong);
   border-radius: 8px;
   background: var(--app-surface-2);
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: flex-start;
-  flex-wrap: wrap;
+  display: grid;
+  gap: 8px;
+  align-content: start;
 }
 .finance-balance-label { margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--app-muted); }
 .finance-balance-value { margin: 4px 0 0; font-size: 2rem; font-weight: 800; line-height: 1.1; }
@@ -1885,3 +1883,75 @@ input::placeholder, textarea::placeholder { color: var(--app-muted); opacity: 0.
   font-weight: 600;
   color: #6a7d91;
 }
+
+/* Finance breakdown */
+.finance-breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.finance-breakdown-grid .finance-balance-card {
+  margin-top: 0;
+}
+
+.finance-breakdown-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.finance-breakdown-note {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.finance-breakdown-subvalue {
+  margin: 4px 0 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.finance-breakdown-secondary {
+  background: var(--app-surface-2, #f7f9fc);
+}
+
+.finance-formula {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #dbe5f0;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.finance-formula-label,
+.finance-formula-value {
+  display: block;
+}
+
+.finance-formula-label {
+  color: var(--app-muted, #657187);
+  font-weight: 600;
+}
+
+.finance-formula-value {
+  color: #334e68;
+  font-weight: 600;
+}
+
+.finance-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.finance-status-pill-paid { background: #eaf7ed; color: #246b3a; border: 1px solid #bfe3c8; }
+.finance-status-pill-due { background: #fff8df; color: #8a6500; border: 1px solid #f2d28a; }
+.finance-status-pill-overpaid { background: #eef2ff; color: #4453a8; border: 1px solid #ccd6ff; }
+.finance-status-pill-neutral { background: #eef3f8; color: #4a6078; border: 1px solid #d6e2ef; }

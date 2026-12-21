@@ -68,7 +68,7 @@ class FinancialReportsControllerTest {
         assertEquals(new BigDecimal("10.00"), report.commission());
         assertEquals(new BigDecimal("5.00"), report.climateFeePassThrough());
         assertEquals(new BigDecimal("30.00"), report.ownerExpenses());
-        assertEquals(new BigDecimal("60.00"), report.netBeforeOwnerTax());
+        assertEquals(new BigDecimal("55.00"), report.netBeforeOwnerTax());
         assertEquals(new BigDecimal("85.00"), report.received());
         assertEquals(new BigDecimal("0.00"), report.balance());
         assertEquals(1, report.rows().size());
@@ -141,23 +141,24 @@ class FinancialReportsControllerTest {
     }
 
     @Test
-    void climateFeeUsesExplicitRoomNightlyRateWhenConfigured() {
+    void climateFeeIgnoresManualRoomNightlyRateAndUsesTypeSeasonRate() {
         Room room = new Room("room-1", "rooms", "APT 1");
         room.setClimateFeeType("APARTMENT_ROOM");
-        room.setRentalTaxPerNight(new BigDecimal("4.00"));
+        room.setRentalTaxPerNight(new BigDecimal("4.00")); // legacy/manual value must be ignored
         when(roomRepository.findAllOrderedForDisplay()).thenReturn(List.of(room));
 
         Booking booking = booking("b1", "room-1", LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 4),
                 BookingStatus.ACTIVE, 3, "100.00", "0.00", "0.00", "0.00", "100.00");
         when(bookingRepository.findAllByOrderByStartDateAsc()).thenReturn(List.of(booking));
+        when(climateFeeRateService.nightlyRate(any(), any(LocalDate.class))).thenReturn(new BigDecimal("8.00"));
 
         FinancialReportsController.ClimateFeeReport report = controller.climateFee(YearMonth.of(2026, 4), null);
 
         FinancialReportsController.ClimateFeeRow row = report.rows().get(0);
         assertEquals(3L, row.nightsInMonth());
-        assertEquals(new BigDecimal("4.00"), row.nightlyRate());
-        assertEquals(new BigDecimal("12.00"), row.feeAmount());
-        assertEquals(new BigDecimal("12.00"), report.totalFee());
+        assertEquals(new BigDecimal("8.00"), row.nightlyRate());
+        assertEquals(new BigDecimal("24.00"), row.feeAmount());
+        assertEquals(new BigDecimal("24.00"), report.totalFee());
     }
 
     private static Booking booking(String id, String roomId, LocalDate start, LocalDate end, BookingStatus status,

@@ -59,10 +59,33 @@ export function defaultDueDateForEndDate(endDate) {
   return addMonthsToIsoDate(endDate, 1);
 }
 
-// Display-only estimates. The backend is authoritative and recalculates these
-// values from the selected resource when a booking is saved.
+function isHighClimateSeason(isoDate) {
+  const month = Number(String(isoDate).slice(5, 7));
+  return month >= 4 && month <= 10; // Apr-Oct
+}
+
+export function climateFeeNightlyRate(climateFeeType, isoDate) {
+  if (!isoDate) return 0;
+  const high = isHighClimateSeason(isoDate);
+  if (climateFeeType === 'DETACHED_GT_80') return high ? 15 : 4;
+  return high ? 8 : 2; // APARTMENT_ROOM / DETACHED_LT_80 default
+}
+
+// Display-only estimate. Backend is authoritative (ClimateFeeRateService) and
+// recalculates from climate fee type + stay dates when a booking is saved.
 export function estimateRentalTax(startDate, endDate, resource) {
-  return Math.max(0, nightsBetween(startDate, endDate)) * (Number(resource?.rentalTaxPerNight) || 0);
+  const nights = Math.max(0, nightsBetween(startDate, endDate));
+  if (!startDate || !endDate || nights === 0) return 0;
+  const type = resource?.climateFeeType || 'APARTMENT_ROOM';
+  let total = 0;
+  const cursor = new Date(`${startDate}T00:00:00Z`);
+  const end = new Date(`${endDate}T00:00:00Z`);
+  while (cursor < end) {
+    const iso = cursor.toISOString().slice(0, 10);
+    total += climateFeeNightlyRate(type, iso);
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  return total;
 }
 
 // Balance excludes rental tax. Rental subtotal is shown separately (charge - rentalTax).

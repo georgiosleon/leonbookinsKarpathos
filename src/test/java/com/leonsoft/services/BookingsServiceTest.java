@@ -52,6 +52,9 @@ class BookingsServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private ClimateFeeRateService climateFeeRateService;
+
 
     private BookingsService bookingsService;
 
@@ -62,7 +65,7 @@ class BookingsServiceTest {
 
         bookingsService = new BookingsService(
               bookingRepository, resourceService, customerTypeService, bookingAgencyService, guestCountOptionService,
-              new BookingAvailabilityPolicy(env), new BookingOverlapChecker(bookingRepository), new CurrentUserProvider(userRepository));
+              new BookingAvailabilityPolicy(env), new BookingOverlapChecker(bookingRepository), new CurrentUserProvider(userRepository), climateFeeRateService);
         User admin = new User();
         admin.setId(1);
         admin.setUsername("admin");
@@ -77,6 +80,7 @@ class BookingsServiceTest {
             a.setActive(true);
             return a;
         });
+        lenient().when(climateFeeRateService.totalForStay(any(), any(), any())).thenReturn(java.math.BigDecimal.ZERO);
         lenient().when(guestCountOptionService.requireExistingByValue(any())).thenAnswer(inv -> {
             Integer v = inv.getArgument(0);
             com.leonsoft.models.GuestCountOption o = new com.leonsoft.models.GuestCountOption("g" + v, v, v + "P");

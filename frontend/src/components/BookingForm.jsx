@@ -336,13 +336,14 @@ export function BookingForm({
             <div>
               <div className="form-grid finance-grid">
                 <label className="field">
-                  <span>{t('Rental tax per night (€)')}</span>
-                  <input readOnly tabIndex={-1} value={formatMoney(Number(selectedResource?.rentalTaxPerNight) || 0, locale)} />
+                  <span>{t('Climate fee type')}</span>
+                  <input readOnly tabIndex={-1} value={!selectedResource ? '-' : (selectedResource.climateFeeType === 'DETACHED_GT_80' ? t('Detached house > 80 sqm') : (selectedResource.climateFeeType === 'DETACHED_LT_80' ? t('Detached house <= 80 sqm') : t('Apartment / room')))} />
                 </label>
 
                 <label className="field">
-                  <span>{t('Rental tax (€)')}</span>
+                  <span>{t('Climate fee (€)')}</span>
                   <input readOnly tabIndex={-1} value={formatMoney(rentalTaxEstimate, locale)} />
+                  <span className="field-hint">{t('Calculated by season and room type.')}</span>
                 </label>
 
                 <label className="field">
@@ -353,27 +354,46 @@ export function BookingForm({
             </div>
           </div>
 
-          <div className={`finance-balance-card finance-balance-${balanceStatus}`} aria-live="polite" style={{ display: 'grid', gap: '8px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap' }}>
-              <div>
-                <p className="finance-balance-label">{t('Balance (€)')}</p>
-                <p className="finance-balance-value">{formatMoney(balanceValue, locale)}</p>
+          <div className="finance-breakdown-grid">
+            <div className={`finance-balance-card finance-balance-${balanceStatus}`} aria-live="polite">
+              <div className="finance-breakdown-header">
+                <div>
+                  <p className="finance-balance-label">{t('Payment balance')}</p>
+                  <p className="finance-balance-value">{formatMoney(balanceValue, locale)}</p>
+                </div>
+                <span className={`finance-status-pill finance-status-pill-${balanceStatus}`}>{balanceStatusText}</span>
               </div>
-              <div style={{ textAlign: 'right' }}>
-                <p className="finance-balance-status" style={{ fontSize: '14px', margin: 0 }}>{balanceStatusText}</p>
-                <p className="field-hint" style={{ fontSize: '14px', margin: '4px 0 0' }}>
-                  {balanceStatus === 'due'
-                    ? t('Customer owes this amount.')
-                    : balanceStatus === 'overpaid'
-                      ? t('Overpaid / credit balance.')
-                      : t('No amount due.')}
-                </p>
+              <p className="field-hint finance-breakdown-note">
+                {balanceStatus === 'due'
+                  ? t('Customer owes {amount}.', { amount: formatMoney(balanceValue, locale) })
+                  : balanceStatus === 'overpaid'
+                    ? t('Overpaid / credit balance.')
+                    : t('No amount due.')}
+              </p>
+              <div className="finance-formula">
+                <span className="finance-formula-label">{t('Calculation')}</span>
+                <span className="finance-formula-value">{financeSummary}</span>
               </div>
             </div>
 
-            <div className="finance-summary-compact" style={{ display: 'grid', gap: '4px', fontSize: '13px' }}>
-              <p className="field-hint" style={{ margin: 0 }}><strong>{t('Balance')}:</strong> {financeSummary}</p>
-              <p className="field-hint" style={{ margin: 0 }}><strong>{t('Rental subtotal')}:</strong> {rentalSubTotalSummary}</p>
+            <div className="finance-balance-card finance-breakdown-secondary">
+              <div className="finance-breakdown-header">
+                <div>
+                  <p className="finance-balance-label">{t('Rental breakdown')}</p>
+                  <p className="finance-breakdown-subvalue">{formatMoney(rentalSubTotalValue, locale)}</p>
+                </div>
+                <span className="finance-status-pill finance-status-pill-neutral">{t('Climate fee')}</span>
+              </div>
+              <p className="field-hint finance-breakdown-note">
+                {t('Climate fee: {total} for {nights} nights (calculated by season and room type).', {
+                  nights: String(Math.max(0, nights)),
+                  total: formatMoney(rentalTaxEstimate, locale),
+                })}
+              </p>
+              <div className="finance-formula">
+                <span className="finance-formula-label">{t('Calculation')}</span>
+                <span className="finance-formula-value">{rentalSubTotalSummary}</span>
+              </div>
             </div>
           </div>
         </fieldset>

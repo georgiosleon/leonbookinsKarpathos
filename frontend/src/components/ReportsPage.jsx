@@ -489,17 +489,17 @@ function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
 
       {isProfit && profit && (
         <details open style={{marginTop:'1rem'}}>
-          <summary className="panel-heading" style={{cursor:'pointer', listStyle:'revert'}}><div><h3 style={{display:'inline'}}>{t('Profit summary')}</h3><p>{t('Gross rent minus commission and owner expenses. Climate fee shown separately as guest pass-through.')}</p></div></summary>
+          <summary className="panel-heading" style={{cursor:'pointer', listStyle:'revert'}}><div><h3 style={{display:'inline'}}>{t('Profit summary')}</h3><p>{t('Gross rent minus commission, climate fee (pass-through), and owner expenses.')}</p></div></summary>
           <div className="action-row" style={{marginTop:'0.5rem'}}><button type="button" className="button button-muted" onClick={() => exportPdf(`/api/v1/financial-reports/profit/pdf?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, `profit-${from}-${to}.pdf`)}>{t('Export PDF')}</button></div>
           <div className="report-summary-grid" style={{marginTop:'0.5rem'}}>
-            <SummaryCard label={t('Gross rent')} value={money(profit.grossRent)} detail={t('Active/paid bookings')} />
+            <SummaryCard label={t('Gross charged (incl. climate fee)')} value={money(profit.grossRent)} detail={t('Active/paid bookings')} />
             <SummaryCard label={t('Commission')} value={money(profit.commission)} detail={t('Active/paid bookings')} />
             <SummaryCard label={t('Climate fee (pass-through)')} value={money(profit.climateFeePassThrough)} detail={t('Collected/remitted separately')} />
             <SummaryCard label={t('Owner expenses')} value={money(profit.ownerExpenses)} detail={t('Expense records')} />
             <SummaryCard label={t('Net before owner tax')} value={money(profit.netBeforeOwnerTax)} detail={t('Gross − commission − expenses')} />
           </div>
           <div className="report-table-wrap" role="region" aria-label={t('Profit by property')} tabIndex="0">
-            <table className="report-table"><thead><tr><th>{t('Property')}</th><th>{t('Bookings')}</th><th>{t('Nights')}</th><th>{t('Gross rent')}</th><th>{t('Commission')}</th><th>{t('Climate fee')}</th><th>{t('Expenses')}</th><th>{t('Net before owner tax')}</th></tr></thead>
+            <table className="report-table"><thead><tr><th>{t('Property')}</th><th>{t('Bookings')}</th><th>{t('Nights')}</th><th>{t('Gross charged (incl. climate fee)')}</th><th>{t('Commission')}</th><th>{t('Climate fee')}</th><th>{t('Expenses')}</th><th>{t('Net before owner tax')}</th></tr></thead>
             <tbody>{(profit.rows||[]).map((r)=>(<tr key={r.propertyId}><th scope="row">{r.propertyName}</th><td>{r.bookings}</td><td>{r.nights}</td><td>{money(r.grossRent)}</td><td>{money(r.commission)}</td><td>{money(r.climateFeePassThrough)}</td><td>{money(r.ownerExpenses)}</td><td>{money(r.netBeforeOwnerTax)}</td></tr>))}
             {(!profit.rows||profit.rows.length===0) && <tr><td colSpan="8" className="report-empty-row">{t('No data for this period.')}</td></tr>}</tbody></table>
           </div>

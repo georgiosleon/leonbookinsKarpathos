@@ -73,7 +73,7 @@ function ResourceTypeGuard({ allowedResourceTypes, location, setLocation }) {
 
 function AppRouter() {
   const [location, setLocation] = useState(pageFromLocation);
-  const { loading: userLoading } = useCurrentUser();
+  const { currentUser, loading: userLoading } = useCurrentUser();
 
   useEffect(() => {
     const onPopState = () => setLocation(pageFromLocation());
@@ -115,7 +115,7 @@ function AppRouter() {
       <Suspense fallback={<LoadingFallback />}>
         <App key={window.location.search || 'default'} allowedResourceTypes={allowedResourceTypes} />
       </Suspense>
-      <WelcomeInfographic />
+      <WelcomeInfographic userKey={currentUser?.username || null} />
     </LanguageProvider>
   );
 }

@@ -16,6 +16,17 @@ public class ClimateFeeRateService {
         return highSeason ? new BigDecimal("8.00") : new BigDecimal("2.00");
     }
 
+    public BigDecimal totalForStay(String climateFeeType, LocalDate startInclusive, LocalDate endExclusive) {
+        if (startInclusive == null || endExclusive == null || !endExclusive.isAfter(startInclusive)) {
+            return BigDecimal.ZERO.setScale(2);
+        }
+        BigDecimal total = BigDecimal.ZERO;
+        for (LocalDate d = startInclusive; d.isBefore(endExclusive); d = d.plusDays(1)) {
+            total = total.add(nightlyRate(climateFeeType, d));
+        }
+        return BookingsUtils.normalizeMoney(total);
+    }
+
     public boolean isHighSeason(Month month) {
         int m = month.getValue();
         return m >= 4 && m <= 10; // Apr-Oct

@@ -32,6 +32,7 @@ public class BookingsService {
     private final BookingAvailabilityPolicy availabilityPolicy;
     private final BookingOverlapChecker overlapChecker;
     private final CurrentUserProvider currentUserProvider;
+    private final ClimateFeeRateService climateFeeRateService;
 
     public BookingsService(
             BookingRepository bookingRepository,
@@ -41,7 +42,8 @@ public class BookingsService {
             GuestCountOptionService guestCountOptionService,
             BookingAvailabilityPolicy availabilityPolicy,
             BookingOverlapChecker overlapChecker,
-            CurrentUserProvider currentUserProvider) {
+            CurrentUserProvider currentUserProvider,
+            ClimateFeeRateService climateFeeRateService) {
         this.bookingRepository = bookingRepository;
         this.resourceService = resourceService;
         this.customerTypeService = customerTypeService;
@@ -50,6 +52,7 @@ public class BookingsService {
         this.availabilityPolicy = availabilityPolicy;
         this.overlapChecker = overlapChecker;
         this.currentUserProvider = currentUserProvider;
+        this.climateFeeRateService = climateFeeRateService;
     }
 
     /** Admins and operators can create/update/delete any booking; guests cannot. */
@@ -178,9 +181,9 @@ public class BookingsService {
             if (booking.getDueDate() == null && booking.getBalance() != null && booking.getBalance().compareTo(java.math.BigDecimal.ZERO) > 0) {
                 // keep null; due date is optional
             }
-            java.math.BigDecimal rentalTax = BookingsUtils.normalizeMoney(resource.getRentalTaxPerNight())
-                    .multiply(java.math.BigDecimal.valueOf(booking.getNumOfNights()));
-            booking.setRentalTax(BookingsUtils.normalizeMoney(rentalTax));
+            java.math.BigDecimal rentalTax = climateFeeRateService.totalForStay(
+                    resource.getClimateFeeType(), stDate, edDate);
+            booking.setRentalTax(rentalTax);
             // Balance excludes rental tax; rental subtotal is derived separately (charge - rentalTax).
             booking.setBalance(BookingsUtils.calculateBalance(
                     booking.getCharge(), booking.getReceived(), booking.getCommission()));

@@ -111,12 +111,19 @@ test('filters bookings for expense date and property', () => {
   assert.deepEqual(bookingsForExpenseDate(bookings, { date: '2026-05-10', propertyId: 'APT1', selectedBookingId: 'b2' }).map((b) => b.id), ['b2', 'b1']);
 });
 
-test('calculates display-only night, tax, and balance estimates', () => {
+test('calculates display-only night, climate-fee, and balance estimates', () => {
   assert.equal(nightsBetween('2026-03-08', '2026-03-11'), 3);
   assert.equal(nightsBetween('2026-03-11', '2026-03-08'), -3);
-  assert.equal(estimateRentalTax('2026-03-08', '2026-03-11', { rentalTaxPerNight: 12.5 }), 37.5);
-  assert.equal(estimateRentalTax('2026-03-11', '2026-03-08', { rentalTaxPerNight: 12.5 }), 0);
-  assert.equal(estimateBalance('100.50', '20', '5.25'), 75.25); // rental tax is excluded from the balance
+  // March low season, apartment/room: 2.00/night
+  assert.equal(estimateRentalTax('2026-03-08', '2026-03-11', { climateFeeType: 'APARTMENT_ROOM' }), 6);
+  // August high season, apartment/room: 8.00/night
+  assert.equal(estimateRentalTax('2026-08-01', '2026-08-04', { climateFeeType: 'APARTMENT_ROOM' }), 24);
+  // Detached > 80 sqm: low season 4.00/night
+  assert.equal(estimateRentalTax('2026-03-08', '2026-03-10', { climateFeeType: 'DETACHED_GT_80' }), 8);
+  // Season crossing (Mar 30-31 low, Apr 1 high): 2+2+8
+  assert.equal(estimateRentalTax('2026-03-30', '2026-04-02', { climateFeeType: 'APARTMENT_ROOM' }), 12);
+  assert.equal(estimateRentalTax('2026-03-11', '2026-03-08', { climateFeeType: 'APARTMENT_ROOM' }), 0);
+  assert.equal(estimateBalance('100.50', '20', '5.25'), 75.25); // climate fee is excluded from the balance
 });
 
 test('availability conflicts only for overlapping bookable bookings in the same resource', () => {

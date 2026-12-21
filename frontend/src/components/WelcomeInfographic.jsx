@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useLanguage } from '../i18n.jsx';
 
-const STORAGE_KEY = 'assetflow.welcome.v2';
+const STORAGE_PREFIX = 'assetflow.welcome.v2';
 
-export function WelcomeInfographic() {
+export function WelcomeInfographic({ userKey }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [dontShowAgain, setDontShowAgain] = useState(true);
@@ -17,25 +17,34 @@ export function WelcomeInfographic() {
     { icon: '👥', title: t('Users'), text: t('Admin can manage roles, access, and passwords.') },
   ];
 
+  const storageKey = userKey ? `${STORAGE_PREFIX}.${userKey}` : null;
+
   useEffect(() => {
+    if (!storageKey) {
+      setOpen(false);
+      return;
+    }
     try {
-      if (!window.localStorage.getItem(STORAGE_KEY)) setOpen(true);
+      if (!window.localStorage.getItem(storageKey)) setOpen(true);
+      else setOpen(false);
     } catch {
       // ignore storage errors
     }
-  }, []);
+  }, [storageKey]);
 
   function close() {
     try {
-      if (dontShowAgain) window.localStorage.setItem(STORAGE_KEY, 'seen');
-      else window.localStorage.removeItem(STORAGE_KEY);
+      if (storageKey) {
+        if (dontShowAgain) window.localStorage.setItem(storageKey, 'seen');
+        else window.localStorage.removeItem(storageKey);
+      }
     } catch {
       // ignore storage errors
     }
     setOpen(false);
   }
 
-  if (!open) return null;
+  if (!open || !storageKey) return null;
 
   return (
     <div className="welcome-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
