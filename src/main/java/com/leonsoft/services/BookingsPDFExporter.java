@@ -34,7 +34,7 @@ import java.util.function.Function;
 public class BookingsPDFExporter {
     private static final List<String> BOOKING_HEADERS = List.of(
             "status", "arrival", "departure", "resource", "name", "agency",
-            "guests", "nights", "rentalTaxPerNight", "charge", "received", "rentalTax", "rentalSubTotal", "balance");
+            "guests", "nights", "climateFeePerNight", "charge", "received", "climateFee", "rentalSubTotal", "balance");
 
     private final List<BookingReportView> bookings;
     private final List<Room> resources;
@@ -149,7 +149,7 @@ public class BookingsPDFExporter {
         addSummaryCell(summary, text("charge"), formatMoney(sum(bookable, BookingReportView::charge)));
         addSummaryCell(summary, text("received"), formatMoney(sum(bookable, BookingReportView::received)));
         addSummaryCell(summary, text("commission"), formatMoney(sum(bookable, BookingReportView::commission)));
-        addSummaryCell(summary, text("rentalTax"), formatMoney(sum(bookable, BookingReportView::rentalTax)));
+        addSummaryCell(summary, text("climateFee"), formatMoney(sum(bookable, BookingReportView::climateFee)));
         addSummaryCell(summary, text("rentalSubTotal"), formatMoney(sum(bookable, BookingReportView::rentalSubTotal)));
         addSummaryCell(summary, text("balance"), formatMoney(sum(bookable, BookingReportView::balance)));
         document.add(summary);
@@ -208,7 +208,7 @@ public class BookingsPDFExporter {
         table.setWidths(new float[] {20, 8, 8, 8, 11, 11, 10, 10, 11, 11});
         addHeader(table, List.of(
               firstColumn, text("bookings"), text("guests"), text("nights"),
-              text("charge"), text("received"), text("commission"), text("rentalTax"), text("rentalSubTotal"), text("balance")));
+              text("charge"), text("received"), text("commission"), text("climateFee"), text("rentalSubTotal"), text("balance")));
 
         List<BookingReportView> bookable = bookings.stream().filter(this::isBookable).toList();
         for (GroupRow group : groups) {
@@ -233,7 +233,7 @@ public class BookingsPDFExporter {
         addCell(table, formatMoney(sum(rows, BookingReportView::charge)), reportFont(8), Element.ALIGN_RIGHT);
         addCell(table, formatMoney(sum(rows, BookingReportView::received)), reportFont(8), Element.ALIGN_RIGHT);
         addCell(table, formatMoney(sum(rows, BookingReportView::commission)), reportFont(8), Element.ALIGN_RIGHT);
-        addCell(table, formatMoney(sum(rows, BookingReportView::rentalTax)), reportFont(8), Element.ALIGN_RIGHT);
+        addCell(table, formatMoney(sum(rows, BookingReportView::climateFee)), reportFont(8), Element.ALIGN_RIGHT);
         addCell(table, formatMoney(sum(rows, BookingReportView::rentalSubTotal)), reportFont(8), Element.ALIGN_RIGHT);
         addCell(table, formatMoney(sum(rows, BookingReportView::balance)), reportFont(8), Element.ALIGN_RIGHT);
     }
@@ -247,7 +247,7 @@ public class BookingsPDFExporter {
         addCell(table, formatMoney(sum(rows, BookingReportView::charge)), font, Element.ALIGN_RIGHT);
         addCell(table, formatMoney(sum(rows, BookingReportView::received)), font, Element.ALIGN_RIGHT);
         addCell(table, formatMoney(sum(rows, BookingReportView::commission)), font, Element.ALIGN_RIGHT);
-        addCell(table, formatMoney(sum(rows, BookingReportView::rentalTax)), font, Element.ALIGN_RIGHT);
+        addCell(table, formatMoney(sum(rows, BookingReportView::climateFee)), font, Element.ALIGN_RIGHT);
         addCell(table, formatMoney(sum(rows, BookingReportView::rentalSubTotal)), font, Element.ALIGN_RIGHT);
         addCell(table, formatMoney(sum(rows, BookingReportView::balance)), font, Element.ALIGN_RIGHT);
     }
@@ -282,11 +282,11 @@ public class BookingsPDFExporter {
                 addCell(table, String.valueOf(Objects.requireNonNullElse(booking.numOfGuests(), 0)), font, Element.ALIGN_RIGHT);
                 addCell(table, String.valueOf(Objects.requireNonNullElse(booking.numOfNights(), 0)), font, Element.ALIGN_RIGHT);
                 double nights = Objects.requireNonNullElse(booking.numOfNights(), 0);
-                double nightlyRate = nights > 0 ? number(booking.rentalTax()) / nights : 0.0;
+                double nightlyRate = nights > 0 ? number(booking.climateFee()) / nights : 0.0;
                 addCell(table, formatMoney(nightlyRate), font, Element.ALIGN_RIGHT);
                 addCell(table, formatMoney(number(booking.charge())), font, Element.ALIGN_RIGHT);
                 addCell(table, formatMoney(number(booking.received())), font, Element.ALIGN_RIGHT);
-                addCell(table, formatMoney(number(booking.rentalTax())), font, Element.ALIGN_RIGHT);
+                addCell(table, formatMoney(number(booking.climateFee())), font, Element.ALIGN_RIGHT);
                 addCell(table, formatMoney(number(booking.rentalSubTotal())), font, Element.ALIGN_RIGHT);
                 addCell(table, formatMoney(number(booking.balance())), font, Element.ALIGN_RIGHT);
             }

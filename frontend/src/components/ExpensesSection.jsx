@@ -1,9 +1,25 @@
 import { useEffect, useState } from 'react';
-import { createExpense, deleteExpense, fetchBookings, fetchExpenseCategories, fetchExpenses, fetchResources, updateExpense } from '../bookingApi.js';
+import { createExpense, deleteExpense, fetchBookings, fetchExpenses, fetchResources, updateExpense } from '../bookingApi.js';
 import { bookingsForExpenseDate } from '../bookingLogic.js';
 import { formatMoney, useLanguage } from '../i18n.jsx';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { useCrudFeedback } from '../useCrudFeedback.js';
+
+export const EXPENSE_CATEGORIES = [
+  { id: 'CLEANING', label: 'Cleaning', emoji: '🧹' },
+  { id: 'MAINTENANCE', label: 'Maintenance / Repairs', emoji: '🔧' },
+  { id: 'UTILITIES', label: 'Utilities', emoji: '💡' },
+  { id: 'SUPPLIES', label: 'Supplies', emoji: '🧴' },
+  { id: 'PLATFORM_FEE', label: 'Platform fee', emoji: '💻' },
+  { id: 'TAXES', label: 'Taxes', emoji: '🧾' },
+  { id: 'OTHER', label: 'Other', emoji: '📦' },
+];
+
+export function expenseCategoryLabel(id) {
+  if (!id) return '—';
+  const found = EXPENSE_CATEGORIES.find((c) => c.id === id);
+  return found ? `${found.emoji} ${found.label}` : id;
+}
 
 const empty = () => ({ id: null, propertyId: '', bookingId: '', categoryId: '', expenseDate: new Date().toISOString().slice(0,10), amount: '', vendor: '', note: '' });
 
@@ -11,7 +27,6 @@ export function ExpensesSection() {
   const { t, locale } = useLanguage();
   const { error, notice, clearFeedback, showError, setNotice } = useCrudFeedback();
   const [items, setItems] = useState([]);
-  const [categories, setCategories] = useState([]);
   const [properties, setProperties] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [form, setForm] = useState(empty());
@@ -20,8 +35,8 @@ export function ExpensesSection() {
   const editing = form.id != null;
 
   async function load() {
-    const [e,c,r,b] = await Promise.all([fetchExpenses(), fetchExpenseCategories(), fetchResources(), fetchBookings()]);
-    setItems(e); setCategories(c); setProperties(r); setBookings(b);
+    const [e,r,b] = await Promise.all([fetchExpenses(), fetchResources(), fetchBookings()]);
+    setItems(e); setProperties(r); setBookings(b);
   }
   useEffect(() => { load().catch((err) => showError(err.message)); }, []); // eslint-disable-line
 
@@ -49,7 +64,12 @@ export function ExpensesSection() {
   }
 
   const propName = (id) => properties.find((p) => p.id === id)?.name || id || '—';
-  const catName = (id) => categories.find((c) => c.id === id)?.name || '—';
+  const catLabel = (id) => {
+    if (!id) return '—';
+    const found = EXPENSE_CATEGORIES.find((c) => c.id === id);
+    if (found) return `${found.emoji} ${t(found.label)}`;
+    return id;
+  };
   const bookingOptions = bookingsForExpenseDate(bookings, {
     date: form.expenseDate,
     propertyId: form.propertyId,
@@ -73,7 +93,7 @@ export function ExpensesSection() {
       <form className="form-grid" onSubmit={submit}>
         <label className="field"><span>{t('Property')}</span><select value={form.propertyId} onChange={(e)=>setForm((c)=>({...c,propertyId:e.target.value}))}><option value="">{t('Select')}</option>{properties.map((p)=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         <label className="field"><span>{t('Date')}</span><input type="date" value={form.expenseDate} onChange={(e)=>setForm((c)=>({...c,expenseDate:e.target.value}))} /></label>
-        <label className="field"><span>{t('Category')}</span><select value={form.categoryId} onChange={(e)=>setForm((c)=>({...c,categoryId:e.target.value}))}><option value="">{t('Select category')}</option>{categories.filter((c)=>c.active!==false || c.id===form.categoryId).map((c)=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <label className="field"><span>{t('Category')}</span><select value={form.categoryId} onChange={(e)=>setForm((c)=>({...c,categoryId:e.target.value}))}><option value="">{t('Select category')}</option>{EXPENSE_CATEGORIES.map((c)=><option key={c.id} value={c.id}>{c.emoji} {t(c.label)}</option>)}</select></label>
         <label className="field"><span>{t('Amount (€)')}</span><input type="number" min="0" step="0.01" value={form.amount} onChange={(e)=>setForm((c)=>({...c,amount:e.target.value}))} /></label>
         <label className="field"><span>{t('Vendor')}</span><input value={form.vendor} onChange={(e)=>setForm((c)=>({...c,vendor:e.target.value}))} /></label>
         <label className="field">
@@ -114,7 +134,7 @@ export function ExpensesSection() {
       )}
       <div className="report-table-wrap" role="region" aria-label={t('Expenses table')} tabIndex="0">
         <table className="report-table report-table-stack"><thead><tr><th>{t('Date')}</th><th>{t('Property')}</th><th>{t('Category')}</th><th className="num">{t('Amount')}</th><th>{t('Vendor')}</th><th>{t('Note')}</th><th>{t('Actions')}</th></tr></thead>
-        <tbody>{filteredItems.map((item)=>(<tr key={item.id}><td data-label={t('Date')}>{item.expenseDate}</td><td data-label={t('Property')}>{propName(item.propertyId)}</td><td data-label={t('Category')}>{catName(item.categoryId)}</td><td data-label={t('Amount')} className="num">{formatMoney(Number(item.amount)||0, locale)}</td><td data-label={t('Vendor')}>{item.vendor||'—'}</td><td data-label={t('Note')}>{item.note||'—'}</td><td data-label={t('Actions')}><div className="action-row"><button type="button" className="button button-muted" onClick={()=>{clearFeedback(); setForm({ ...item, amount: item.amount ?? '', vendor:item.vendor||'', note:item.note||'', categoryId:item.categoryId||'', bookingId:item.bookingId||'' });}}>{t('Edit')}</button><button type="button" className="button button-danger" onClick={()=>setConfirmDelete(item)}>{t('Delete')}</button></div></td></tr>))}
+        <tbody>{filteredItems.map((item)=>(<tr key={item.id}><td data-label={t('Date')}>{item.expenseDate}</td><td data-label={t('Property')}>{propName(item.propertyId)}</td><td data-label={t('Category')}>{catLabel(item.categoryId)}</td><td data-label={t('Amount')} className="num">{formatMoney(Number(item.amount)||0, locale)}</td><td data-label={t('Vendor')}>{item.vendor||'—'}</td><td data-label={t('Note')}>{item.note||'—'}</td><td data-label={t('Actions')}><div className="action-row"><button type="button" className="button button-muted" onClick={()=>{clearFeedback(); setForm({ ...item, amount: item.amount ?? '', vendor:item.vendor||'', note:item.note||'', categoryId:item.categoryId||'', bookingId:item.bookingId||'' });}}>{t('Edit')}</button><button type="button" className="button button-danger" onClick={()=>setConfirmDelete(item)}>{t('Delete')}</button></div></td></tr>))}
         {filteredItems.length===0 && <tr><td colSpan="7" className="report-empty-row">{items.length === 0 ? t('No expenses yet.') : t('No expenses for this property.')}</td></tr>}</tbody></table>
       </div>
       <ConfirmDialog title={t('Delete expense')} message={confirmDelete ? t('Delete this expense?') : ''} confirmLabel={t('Delete')} cancelLabel={t('Cancel')} onConfirm={doDelete} onCancel={()=>setConfirmDelete(null)} />

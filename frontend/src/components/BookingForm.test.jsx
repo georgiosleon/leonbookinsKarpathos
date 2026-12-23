@@ -12,7 +12,7 @@ vi.mock('../i18n.jsx', () => ({
 
 const mode = {
   resourceLabel: 'Room',
-  resources: [{ id: 'APT2', text: 'APT 2', active: true, rentalTaxPerNight: 0 }],
+  resources: [{ id: 'APT2', text: 'APT 2', active: true }],
   statuses: [{ id: 'active', text: 'Active' }],
   agencies: [{ id: 'bookingcom', text: 'Booking.com' }],
 };

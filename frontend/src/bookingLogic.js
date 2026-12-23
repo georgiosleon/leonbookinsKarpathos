@@ -73,7 +73,7 @@ export function climateFeeNightlyRate(climateFeeType, isoDate) {
 
 // Display-only estimate. Backend is authoritative (ClimateFeeRateService) and
 // recalculates from climate fee type + stay dates when a booking is saved.
-export function estimateRentalTax(startDate, endDate, resource) {
+export function estimateClimateFee(startDate, endDate, resource) {
   const nights = Math.max(0, nightsBetween(startDate, endDate));
   if (!startDate || !endDate || nights === 0) return 0;
   const type = resource?.climateFeeType || 'APARTMENT_ROOM';
@@ -88,13 +88,13 @@ export function estimateRentalTax(startDate, endDate, resource) {
   return total;
 }
 
-// Balance excludes rental tax. Rental subtotal is shown separately (charge - rentalTax).
+// Balance excludes rental tax. Rental subtotal is shown separately (charge - climateFee).
 export function estimateBalance(charge, received, commission) {
   return (Number(charge) || 0) - (Number(received) || 0) - (Number(commission) || 0);
 }
 
-export function estimateRentalSubTotal(charge, rentalTax = 0) {
-  return (Number(charge) || 0) - (Number(rentalTax) || 0);
+export function estimateRentalSubTotal(charge, climateFee = 0) {
+  return (Number(charge) || 0) - (Number(climateFee) || 0);
 }
 
 export function hasAvailabilityConflict(candidate, bookings, ignoredBookingId = null) {
@@ -205,10 +205,8 @@ export function toTimelineItem(booking, mode, { t = (v) => v, locale = 'en-GB', 
   const safeName = escapeHtml(booking.name ?? '');
   const guestCount = booking.numOfGuests ?? '';
   const nights = booking.numOfNights ?? '';
-  const className = [
-    booking.agency,
-    booking.status === 'cancelled' ? 'booking-cancelled' : '',
-  ].filter(Boolean).join(' ');
+  const status = booking.status === 'cancelled' ? 'cancelled' : booking.status === 'paid' ? 'paid' : 'active';
+  const className = `booking-status-${status}`;
 
   const money = (value) => {
     if (typeof formatMoney === 'function') return formatMoney(value, locale);

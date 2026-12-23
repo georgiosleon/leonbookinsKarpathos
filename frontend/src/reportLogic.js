@@ -56,7 +56,7 @@ export function summarizeBookings(bookings, mode) {
       charge: sum(resourceBookings, 'charge'),
       received: sum(resourceBookings, 'received'),
       commission: sum(resourceBookings, 'commission'),
-      rentalTax: sum(resourceBookings, 'rentalTax'),
+      climateFee: sum(resourceBookings, 'climateFee'),
       rentalSubTotal: reportedSubTotal(resourceBookings),
       balance: sum(resourceBookings, 'balance'),
     };
@@ -71,7 +71,7 @@ export function summarizeBookings(bookings, mode) {
     charge: sum(bookableBookings, 'charge'),
     received: sum(bookableBookings, 'received'),
     commission: sum(bookableBookings, 'commission'),
-    rentalTax: sum(bookableBookings, 'rentalTax'),
+    climateFee: sum(bookableBookings, 'climateFee'),
     rentalSubTotal: reportedSubTotal(bookableBookings),
     balance: sum(bookableBookings, 'balance'),
     resources,
@@ -83,7 +83,7 @@ function reportedSubTotal(bookings) {
   if (bookings.every((booking) => booking.rentalSubTotal != null)) {
     return sum(bookings, 'rentalSubTotal');
   }
-  return sum(bookings, 'charge') - sum(bookings, 'rentalTax');
+  return sum(bookings, 'charge') - sum(bookings, 'climateFee');
 }
 
 function summarizeByCustomerType(bookings) {
@@ -92,7 +92,7 @@ function summarizeByCustomerType(bookings) {
     const id = booking.customerTypeId || '__none__';
     const name = booking.customerTypeName || (booking.customerTypeId ? booking.customerTypeId : '');
     const existing = groups.get(id) || {
-      id, name, bookings: 0, guests: 0, nights: 0, charge: 0, received: 0, commission: 0, rentalTax: 0, rentalSubTotal: 0, balance: 0,
+      id, name, bookings: 0, guests: 0, nights: 0, charge: 0, received: 0, commission: 0, climateFee: 0, rentalSubTotal: 0, balance: 0,
     };
     existing.bookings += 1;
     existing.guests += Number(booking.numOfGuests) || 0;
@@ -100,8 +100,8 @@ function summarizeByCustomerType(bookings) {
     existing.charge += Number(booking.charge) || 0;
     existing.received += Number(booking.received) || 0;
     existing.commission += Number(booking.commission) || 0;
-    existing.rentalTax += Number(booking.rentalTax) || 0;
-    existing.rentalSubTotal += booking.rentalSubTotal != null ? (Number(booking.rentalSubTotal) || 0) : ((Number(booking.charge) || 0) - (Number(booking.rentalTax) || 0));
+    existing.climateFee += Number(booking.climateFee) || 0;
+    existing.rentalSubTotal += booking.rentalSubTotal != null ? (Number(booking.rentalSubTotal) || 0) : ((Number(booking.charge) || 0) - (Number(booking.climateFee) || 0));
     existing.balance += Number(booking.balance) || 0;
     if (!existing.name && name) existing.name = name;
     groups.set(id, existing);

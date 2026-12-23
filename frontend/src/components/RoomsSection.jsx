@@ -47,12 +47,12 @@ export function RoomsSection({ enabled = true }) {
     setBusy(true);
     try {
       if (isEditing) {
-        const payload = { name: form.name.trim(), rentalTaxPerNight: 0, active: Boolean(form.active), notes: (form.notes ?? '').trim(), displayOrder: parsedOrder, housekeepingStatus: form.housekeepingStatus, amaNumber: form.amaNumber.trim() || null, taxProfile: form.taxProfile, climateFeeType: form.climateFeeType, vatApplicable: Boolean(form.vatApplicable), stayoverFeeApplicable: Boolean(form.stayoverFeeApplicable) };
+        const payload = { name: form.name.trim(), active: Boolean(form.active), notes: (form.notes ?? '').trim(), displayOrder: parsedOrder, housekeepingStatus: form.housekeepingStatus, amaNumber: form.amaNumber.trim() || null, taxProfile: form.taxProfile, climateFeeType: form.climateFeeType, vatApplicable: Boolean(form.vatApplicable), stayoverFeeApplicable: Boolean(form.stayoverFeeApplicable) };
         const updated = await updateResource(form.id, payload);
         setResources((cur) => sortResources(cur.map((item) => (item.id === form.id ? updated : item))));
         setNotice(t('Room updated.'));
       } else {
-        const created = await createResource({ type: 'rooms', name: form.name.trim(), rentalTaxPerNight: 0, notes: (form.notes ?? '').trim(), housekeepingStatus: form.housekeepingStatus, amaNumber: form.amaNumber.trim() || null, taxProfile: form.taxProfile, climateFeeType: form.climateFeeType, vatApplicable: Boolean(form.vatApplicable), stayoverFeeApplicable: Boolean(form.stayoverFeeApplicable) });
+        const created = await createResource({ type: 'rooms', name: form.name.trim(), notes: (form.notes ?? '').trim(), housekeepingStatus: form.housekeepingStatus, amaNumber: form.amaNumber.trim() || null, taxProfile: form.taxProfile, climateFeeType: form.climateFeeType, vatApplicable: Boolean(form.vatApplicable), stayoverFeeApplicable: Boolean(form.stayoverFeeApplicable) });
         setResources((cur) => sortResources([...cur, created]));
         setNotice(t('Room added.'));
       }
@@ -121,7 +121,7 @@ export function RoomsSection({ enabled = true }) {
         {loading ? <p className="feedback" role="status" style={{ marginTop: '1rem' }}>{t('Loading rooms…')}</p> : (
           <div className="report-table-wrap" role="region" style={{ marginTop: '1rem' }} aria-label={t('Rooms')} tabIndex="0">
             <table className="report-table">
-              <thead><tr><th>{t('Actions')}</th><th>{t('Order')}</th><th>{t('Room name')}</th><th>{t('Rental tax per night (€)')}</th><th>{t('Housekeeping')}</th><th>{t('Notes')}</th><th>{t('Active')}</th></tr></thead>
+              <thead><tr><th>{t('Actions')}</th><th>{t('Order')}</th><th>{t('Room name')}</th><th>{t('Housekeeping')}</th><th>{t('Notes')}</th><th>{t('Active')}</th></tr></thead>
               <tbody>
                 {resources.map((resource) => (
                   <tr key={resource.id}>
@@ -129,13 +129,13 @@ export function RoomsSection({ enabled = true }) {
                       <button type="button" className="button button-muted" onClick={() => startEdit(resource)} disabled={busy}>{t('Edit')}</button>
                       <button type="button" className="button button-muted" onClick={() => { clearFeedback(); setConfirmDelete(resource); }} disabled={busy}>{t('Delete')}</button>
                     </div></td>
-                    <td>{resource.displayOrder ?? '—'}</td><td>{resource.name}</td><td>{Number(resource.rentalTaxPerNight ?? 0).toFixed(2)}</td>
+                    <td>{resource.displayOrder ?? '—'}</td><td>{resource.name}</td>
                     <td>{statusLabel(resource.housekeepingStatus || 'CLEAN')}</td>
                     <td>{resource.notes ? <div className="notes-display">{resource.notes}</div> : '—'}</td>
                     <td>{resource.active ? t('Yes') : t('No')}</td>
                   </tr>
                 ))}
-                {resources.length === 0 && <tr><td colSpan="7" className="report-empty-row">{t('No rooms have been added.')}</td></tr>}
+                {resources.length === 0 && <tr><td colSpan="6" className="report-empty-row">{t('No rooms have been added.')}</td></tr>}
               </tbody>
             </table>
           </div>

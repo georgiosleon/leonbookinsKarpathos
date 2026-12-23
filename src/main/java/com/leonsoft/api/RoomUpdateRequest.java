@@ -10,7 +10,6 @@ import java.math.BigDecimal;
 
 public record RoomUpdateRequest(
         @NotBlank @Size(max = 80) String name,
-        @DecimalMin("0.0") BigDecimal rentalTaxPerNight,
         @NotNull Boolean active,
         @Size(max = 2000) String notes,
         @Min(1) Integer displayOrder,

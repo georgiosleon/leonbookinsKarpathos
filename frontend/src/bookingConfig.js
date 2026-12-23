@@ -1,8 +1,31 @@
+export const AGENCY_EMOJIS = {
+  direct: '🌐',
+  abnb: '🏠',
+  bookingcom: '🔵',
+  walkin: '🚶',
+  vrbo: '🏖️',
+  expedia: '✈️',
+  agoda: '🏨',
+  tripcom: '🧳',
+  hotelscom: '🛎️',
+  tui: '🌴',
+  jet2holidays: '☀️',
+  closed: '⛔',
+};
+
 const roomAgencies = [
-  { id: 'abnb', text: 'AirBnB' },
-  { id: 'bookingcom', text: 'Booking.com' },
-  { id: 'walkin', text: 'Walk-in' },
-  { id: 'closed', text: 'Closed' },
+  { id: 'direct', text: 'Direct / Website', emoji: '🌐' },
+  { id: 'abnb', text: 'AirBnB', emoji: '🏠' },
+  { id: 'bookingcom', text: 'Booking.com', emoji: '🔵' },
+  { id: 'walkin', text: 'Walk-in', emoji: '🚶' },
+  { id: 'vrbo', text: 'Vrbo', emoji: '🏖️' },
+  { id: 'expedia', text: 'Expedia', emoji: '✈️' },
+  { id: 'agoda', text: 'Agoda', emoji: '🏨' },
+  { id: 'tripcom', text: 'Trip.com', emoji: '🧳' },
+  { id: 'hotelscom', text: 'Hotels.com', emoji: '🛎️' },
+  { id: 'tui', text: 'TUI', emoji: '🌴' },
+  { id: 'jet2holidays', text: 'Jet2holidays', emoji: '☀️' },
+  { id: 'closed', text: 'Closed', emoji: '⛔' },
 ];
 
 export const bookingModes = {
@@ -12,9 +35,9 @@ export const bookingModes = {
     resources: [],
     agencies: roomAgencies,
     statuses: [
-      { id: 'active', text: 'Active' },
-      { id: 'cancelled', text: 'Cancelled' },
-      { id: 'paid', text: 'Paid' },
+      { id: 'active', text: 'Active', emoji: '🔵' },
+      { id: 'cancelled', text: 'Cancelled', emoji: '🔴' },
+      { id: 'paid', text: 'Paid', emoji: '✅' },
     ],
     timelinePrefix: '',
     timelineGuestLabel: '👤',
@@ -37,7 +60,6 @@ export function resourcesForMode(resources, mode) {
       text: resource.name,
       color: '#A7A9AC',
       active: resource.active !== false,
-      rentalTaxPerNight: Number(resource.rentalTaxPerNight) || 0,
       displayOrder: resource.displayOrder ?? null,
       housekeepingStatus: resource.housekeepingStatus || 'CLEAN',
     }));

@@ -263,7 +263,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
             <select value={customerTypeFilter} onChange={(event) => setCustomerTypeFilter(event.target.value)}>
               <option value="">{t('All')}</option>
               <option value="__none__">{t('Unspecified')}</option>
-              {customerTypes.map((ct) => <option key={ct.id} value={ct.id}>{ct.name}</option>)}
+              {customerTypes.map((ct) => <option key={ct.id} value={ct.id}>{ct.emoji ? `${ct.emoji} ${ct.name}` : ct.name}</option>)}
             </select>
           </label>
           <label className="field">
@@ -309,8 +309,8 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
             <SummaryCard label={t('Total charged (incl. climate fee)')} value={formatMoney(summary.charge, locale)} detail={t('Total collected (active/paid)')} />
             <SummaryCard label={t('Received')} value={formatMoney(summary.received, locale)} detail={t('Amount received (active/paid)')} />
             <SummaryCard label={t('Commission')} value={formatMoney(summary.commission, locale)} detail={t('Commission (active/paid)')} />
-            <SummaryCard label={t('Climate fee (pass-through)')} value={formatMoney(summary.rentalTax, locale)} detail={t('Collected for government, not owner income')} />
-            <SummaryCard label={t('Accommodation subtotal (€)')} value={formatMoney((Number(summary.charge)||0)-(Number(summary.rentalTax)||0), locale)} detail={t('Total charged less climate fee')} />
+            <SummaryCard label={t('Climate fee (pass-through)')} value={formatMoney(summary.climateFee, locale)} detail={t('Collected for government, not owner income')} />
+            <SummaryCard label={t('Accommodation subtotal (€)')} value={formatMoney((Number(summary.charge)||0)-(Number(summary.climateFee)||0), locale)} detail={t('Total charged less climate fee')} />
             <SummaryCard label={t('Outstanding balance')} value={formatMoney(summary.balance, locale)} detail={t('What customers still owe')} />
           </section>
 
@@ -387,11 +387,11 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
                       <td>{booking.customerTypeName || '—'}</td>
                       <td>{booking.numOfGuests ?? 0}</td>
                       <td>{booking.numOfNights ?? 0}</td>
-                      <td>{formatMoney((Number(booking.numOfNights) || 0) > 0 ? (Number(booking.rentalTax) || 0) / (Number(booking.numOfNights) || 1) : 0, locale)}</td>
+                      <td>{formatMoney((Number(booking.numOfNights) || 0) > 0 ? (Number(booking.climateFee) || 0) / (Number(booking.numOfNights) || 1) : 0, locale)}</td>
                       <td>{formatMoney(Number(booking.charge) || 0, locale)}</td>
                       <td>{formatMoney(Number(booking.received) || 0, locale)}</td>
-                      <td>{formatMoney(Number(booking.rentalTax) || 0, locale)}</td>
-                      <td>{formatMoney((Number(booking.charge)||0)-(Number(booking.rentalTax)||0), locale)}</td>
+                      <td>{formatMoney(Number(booking.climateFee) || 0, locale)}</td>
+                      <td>{formatMoney((Number(booking.charge)||0)-(Number(booking.climateFee)||0), locale)}</td>
                       <td>{formatMoney(Number(booking.balance) || 0, locale)}</td>
                     </tr>
                   ))}
@@ -403,8 +403,8 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
                       <td>—</td>
                       <td>{formatMoney(summary.charge, locale)}</td>
                       <td>{formatMoney(summary.received, locale)}</td>
-                      <td>{formatMoney(summary.rentalTax, locale)}</td>
-                      <td>{formatMoney((Number(summary.charge)||0)-(Number(summary.rentalTax)||0), locale)}</td>
+                      <td>{formatMoney(summary.climateFee, locale)}</td>
+                      <td>{formatMoney((Number(summary.charge)||0)-(Number(summary.climateFee)||0), locale)}</td>
                       <td>{formatMoney(summary.balance, locale)}</td>
                     </tr>
                   )}
@@ -709,14 +709,14 @@ function summaryByAgency(bookings, mode, t) {
   for (const b of bookable) {
     const id = b.agency || '__none__';
     const label = id === '__none__' ? t('Unspecified') : t(mode.agencies.find((a) => a.id === id)?.text ?? id);
-    const existing = groups.get(id) || { id, name: label, bookings: 0, guests: 0, nights: 0, charge: 0, received: 0, commission: 0, rentalTax: 0, balance: 0 };
+    const existing = groups.get(id) || { id, name: label, bookings: 0, guests: 0, nights: 0, charge: 0, received: 0, commission: 0, climateFee: 0, balance: 0 };
     existing.bookings += 1;
     existing.guests += Number(b.numOfGuests) || 0;
     existing.nights += Number(b.numOfNights) || 0;
     existing.charge += Number(b.charge) || 0;
     existing.received += Number(b.received) || 0;
     existing.commission += Number(b.commission) || 0;
-    existing.rentalTax += Number(b.rentalTax) || 0;
+    existing.climateFee += Number(b.climateFee) || 0;
     existing.balance += Number(b.balance) || 0;
     groups.set(id, existing);
   }
@@ -735,9 +735,9 @@ function SummaryTable({ title, note, firstColumn, rows, locale, t }) {
     charge: acc.charge + (Number(row.charge) || 0),
     received: acc.received + (Number(row.received) || 0),
     commission: acc.commission + (Number(row.commission) || 0),
-    rentalTax: acc.rentalTax + (Number(row.rentalTax) || 0),
+    climateFee: acc.climateFee + (Number(row.climateFee) || 0),
     balance: acc.balance + (Number(row.balance) || 0),
-  }), { bookings: 0, guests: 0, nights: 0, charge: 0, received: 0, commission: 0, rentalTax: 0, balance: 0 });
+  }), { bookings: 0, guests: 0, nights: 0, charge: 0, received: 0, commission: 0, climateFee: 0, balance: 0 });
   const money = (v) => formatMoney(v, locale);
   return (
     <section className="panel" aria-labelledby={`${title}-heading`}>
@@ -774,8 +774,8 @@ function SummaryTable({ title, note, firstColumn, rows, locale, t }) {
                   <td>{money(row.charge)}</td>
                   <td>{money(row.received)}</td>
                   <td>{money(row.commission ?? 0)}</td>
-                  <td>{money(row.rentalTax)}</td>
-                  <td>{money((Number(row.charge)||0)-(Number(row.rentalTax)||0))}</td>
+                  <td>{money(row.climateFee)}</td>
+                  <td>{money((Number(row.charge)||0)-(Number(row.climateFee)||0))}</td>
                   <td>{money(row.balance)}</td>
                 </tr>
               ))}
@@ -793,8 +793,8 @@ function SummaryTable({ title, note, firstColumn, rows, locale, t }) {
                   <td>{money(totals.charge)}</td>
                   <td>{money(totals.received)}</td>
                   <td>{money(totals.commission)}</td>
-                  <td>{money(totals.rentalTax)}</td>
-                  <td>{money(totals.charge - totals.rentalTax)}</td>
+                  <td>{money(totals.climateFee)}</td>
+                  <td>{money(totals.charge - totals.climateFee)}</td>
                   <td>{money(totals.balance)}</td>
                 </tr>
               </tfoot>

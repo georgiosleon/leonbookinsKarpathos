@@ -82,8 +82,12 @@ export async function fetchResources() {
 }
 
 export async function fetchCustomerTypes() {
-  const response = await request('/api/v1/customer-types');
-  return response.json();
+  return [
+    { id: 'NORMAL', name: 'Normal', emoji: '🙂', active: true, displayOrder: 1 },
+    { id: 'GENIUS', name: 'Genius', emoji: '⭐', active: true, displayOrder: 2 },
+    { id: 'BUSINESS', name: 'Business', emoji: '💼', active: true, displayOrder: 3 },
+    { id: 'VIP', name: 'VIP', emoji: '👑', active: true, displayOrder: 4 },
+  ];
 }
 
 export async function fetchAvailabilitySettings() {
@@ -131,25 +135,7 @@ export async function updateRoomHousekeeping(id, housekeepingStatus) {
   return response.json();
 }
 
-export async function createCustomerType(payload) {
-  const csrf = await csrfHeaders();
-  const response = await request('/api/v1/customer-types', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...csrf },
-    body: JSON.stringify(payload),
-  });
-  return response.json();
-}
 
-export async function updateCustomerType(id, payload) {
-  const csrf = await csrfHeaders();
-  const response = await request(`/api/v1/customer-types/${id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...csrf },
-    body: JSON.stringify(payload),
-  });
-  return response.json();
-}
 
 export async function deleteResource(id) {
   const csrf = await csrfHeaders();
@@ -159,13 +145,6 @@ export async function deleteResource(id) {
   });
 }
 
-export async function deleteCustomerType(id) {
-  const csrf = await csrfHeaders();
-  await request(`/api/v1/customer-types/${id}`, {
-    method: 'DELETE',
-    headers: { ...csrf },
-  });
-}
 
 export async function saveBooking(booking) {
   const csrf = await csrfHeaders();
@@ -217,6 +196,17 @@ export function bookingPdfUrl(startDate, endDate, language = 'en', type = 'rooms
   return `/api/v1/booking/export/pdf?${query}`;
 }
 
+export async function fetchGuestCountOptions() {
+  return [
+    { id: '1', value: 1, label: '1P', emoji: '👤', active: true, displayOrder: 1 },
+    { id: '2', value: 2, label: '2P', emoji: '👥', active: true, displayOrder: 2 },
+    { id: '3', value: 3, label: '3P', emoji: '👨‍👩‍👦', active: true, displayOrder: 3 },
+    { id: '4', value: 4, label: '4P', emoji: '👨‍👩‍👧‍👦', active: true, displayOrder: 4 },
+    { id: '5', value: 5, label: '5P', emoji: '🧑‍🤝‍🧑', active: true, displayOrder: 5 },
+    { id: '6', value: 6, label: '6P', emoji: '🏘️', active: true, displayOrder: 6 },
+  ];
+}
+
 export async function fetchBookingAgencies() {
   const response = await request('/api/v1/booking-agencies');
   return response.json();
@@ -250,43 +240,10 @@ export async function deleteBookingAgency(id) {
   });
 }
 
-export async function fetchGuestCountOptions() {
-  const response = await request('/api/v1/guest-count-options');
-  return response.json();
-}
 
-export async function createGuestCountOption(payload) {
-  const csrf = await csrfHeaders();
-  const response = await request('/api/v1/guest-count-options', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...csrf },
-    body: JSON.stringify(payload),
-  });
-  return response.json();
-}
 
-export async function updateGuestCountOption(id, payload) {
-  const csrf = await csrfHeaders();
-  const response = await request(`/api/v1/guest-count-options/${encodeURIComponent(id)}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...csrf },
-    body: JSON.stringify(payload),
-  });
-  return response.json();
-}
 
-export async function deleteGuestCountOption(id) {
-  const csrf = await csrfHeaders();
-  await request(`/api/v1/guest-count-options/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-    headers: csrf,
-  });
-}
 
-export async function fetchExpenseCategories() { return (await request('/api/v1/expense-categories')).json(); }
-export async function createExpenseCategory(payload) { const csrf = await csrfHeaders(); return (await request('/api/v1/expense-categories', { method:'POST', headers:{'Content-Type':'application/json', ...csrf}, body: JSON.stringify(payload)})).json(); }
-export async function updateExpenseCategory(id, payload) { const csrf = await csrfHeaders(); return (await request(`/api/v1/expense-categories/${encodeURIComponent(id)}`, { method:'PUT', headers:{'Content-Type':'application/json', ...csrf}, body: JSON.stringify(payload)})).json(); }
-export async function deleteExpenseCategory(id) { const csrf = await csrfHeaders(); await request(`/api/v1/expense-categories/${encodeURIComponent(id)}`, { method:'DELETE', headers:{...csrf} }); }
 
 export async function fetchExpenses() { return (await request('/api/v1/expenses')).json(); }
 export async function createExpense(payload) { const csrf = await csrfHeaders(); return (await request('/api/v1/expenses', { method:'POST', headers:{'Content-Type':'application/json', ...csrf}, body: JSON.stringify(payload)})).json(); }
@@ -315,25 +272,3 @@ export async function downloadReportPdf(url, filename) {
   }
 }
 
-export async function fetchAutofillRules() {
-  return (await request('/api/v1/autofill-rules')).json();
-}
-export async function fetchActiveAutofillRules() {
-  return (await request('/api/v1/autofill-rules/active')).json();
-}
-export async function createAutofillRule(payload) {
-  const csrf = await csrfHeaders();
-  return (await request('/api/v1/autofill-rules', { method: 'POST', headers: { 'Content-Type': 'application/json', ...csrf }, body: JSON.stringify(payload) })).json();
-}
-export async function updateAutofillRule(id, payload) {
-  const csrf = await csrfHeaders();
-  return (await request(`/api/v1/autofill-rules/${encodeURIComponent(id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...csrf }, body: JSON.stringify(payload) })).json();
-}
-export async function deleteAutofillRule(id) {
-  const csrf = await csrfHeaders();
-  await request(`/api/v1/autofill-rules/${encodeURIComponent(id)}`, { method: 'DELETE', headers: csrf });
-}
-export async function restoreDefaultAutofillRules() {
-  const csrf = await csrfHeaders();
-  return (await request('/api/v1/autofill-rules/restore-defaults', { method: 'POST', headers: csrf })).json();
-}

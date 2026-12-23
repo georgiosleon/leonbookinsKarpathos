@@ -7,14 +7,13 @@ const QUICK_TOPICS = [
   { id: 'mark-paid', label: 'Mark booking paid', keywords: ['paid', 'balance', 'received', 'mark'], answer: ['Open Dashboard → Needs attention.', 'Click "Mark paid" on the booking and confirm.', 'This sets Received = Charge - Commission and Balance = 0 (then status becomes Paid).', 'You can also do it manually in the booking form and press SAVE.'] },
   { id: 'climate-fee', label: 'Climate fee', keywords: ['climate', 'fee', 'tax', 'accommodation'], answer: ['Climate fee is calculated automatically by room type and season (per night).', 'It is included in Total charged but shown separately.', 'Accommodation subtotal = Total charged − Climate fee.', 'Net profit excludes climate fee (pass-through).'] },
   { id: 'reports', label: 'Reports / export', keywords: ['report', 'pdf', 'export', 'profit', 'aade'], answer: ['Open Reports.', 'Bookings report: choose dates/filters, review totals, export PDF.', 'Profit report: choose period and Refresh.', 'Compliance: pick month for AADE/climate-fee reports and export PDFs.'] },
-  { id: 'autofill', label: 'Autofill booking', keywords: ['autofill', 'email', 'paste', 'import'], answer: ['On Bookings, click "Autofill".', 'Paste booking email/text and click Analyze.', 'Review/edit extracted fields, then Apply to form.', 'It does not save automatically — press SAVE when ready.'] },
   { id: 'expenses', label: 'Add expense', keywords: ['expense', 'cost', 'vendor'], answer: ['Open Expenses.', 'Select Property, Date, Category, and Amount.', 'Optionally link a booking (filtered by date/property).', 'Save. Use filters/edit/delete in the table below.'] },
 ];
 
 // i18n key registration for guided-help dynamic strings (build validator).
 function guidedHelpI18nKeys(tt) {
   return [
-    tt('Add a booking'), tt('Mark booking paid'), tt('Climate fee'), tt('Reports / export'), tt('Autofill booking'), tt('Add expense'),
+    tt('Add a booking'), tt('Mark booking paid'), tt('Climate fee'), tt('Reports / export'), tt('Add expense'),
     tt('Go to Bookings.'),
     tt('Fill Guest name, From/To, Room, Guests, and Agency.'),
     tt('Check financials (total, received, commission).'),
@@ -31,10 +30,6 @@ function guidedHelpI18nKeys(tt) {
     tt('Bookings report: choose dates/filters, review totals, export PDF.'),
     tt('Profit report: choose period and Refresh.'),
     tt('Compliance: pick month for AADE/climate-fee reports and export PDFs.'),
-    tt('On Bookings, click "Autofill".'),
-    tt('Paste booking email/text and click Analyze.'),
-    tt('Review/edit extracted fields, then Apply to form.'),
-    tt('It does not save automatically — press SAVE when ready.'),
     tt('Open Expenses.'),
     tt('Select Property, Date, Category, and Amount.'),
     tt('Optionally link a booking (filtered by date/property).'),
@@ -116,7 +111,7 @@ export function GuidedHelpAssistant({ currentPage = 'bookings' }) {
 
           <label className="field" style={{ marginTop: '10px' }}>
             <span>{t('What do you need help with?')}</span>
-            <input ref={inputRef} type="search" value={query} onChange={(e) => { setQuery(e.target.value); setSelected(null); }} placeholder={t('Try: mark paid, climate fee, autofill...')} />
+            <input ref={inputRef} type="search" value={query} onChange={(e) => { setQuery(e.target.value); setSelected(null); }} placeholder={t('Try: mark paid, climate fee, reports...')} />
           </label>
 
           {!query.trim() && (

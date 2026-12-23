@@ -69,7 +69,6 @@ public class RoomService {
         Integer displayOrder = request.displayOrder() != null ? request.displayOrder() : resource.getDisplayOrder();
         ensureDisplayOrderUnique(resource.getType(), displayOrder, id);
         resource.setName(name);
-        resource.setRentalTaxPerNight(request.rentalTaxPerNight() == null ? BigDecimal.ZERO : request.rentalTaxPerNight());
         resource.setActive(Boolean.TRUE.equals(request.active()));
         resource.setNotes(RoomRequest.normalizeNotes(request.notes()));
         resource.setDisplayOrder(displayOrder);

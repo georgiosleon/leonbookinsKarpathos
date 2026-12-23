@@ -30,10 +30,6 @@ public class Room {
     @Column(name = "active", nullable = false)
     private boolean active;
 
-    @Convert(converter = MoneyCentsConverter.class)
-    @Column(name = "rental_tax_per_night", columnDefinition = "integer")
-    private BigDecimal rentalTaxPerNight = BigDecimal.ZERO;
-
     @Column(name = "notes")
     private String notes;
 

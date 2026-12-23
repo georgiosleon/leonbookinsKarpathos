@@ -1,4 +1,4 @@
-In this codebase it’s called climate fee (the UI label); in code/DB it’s mostly named rentalTax / rental_tax. The “climent fee” you asked about is that same thing.
+In this codebase it’s called climate fee (the UI label); in code/DB it’s mostly named climateFee / climate_fee. The “climent fee” you asked about is that same thing.
 What it is (business meaning)
 - A per-night climate/resilience fee collected from the guest and remitted separately (pass-through).
 - It is included in gross charged but excluded from net/balance.
@@ -24,20 +24,20 @@ ClimateFeeRateService.totalForStay(climateFeeType, startInclusive, endExclusive)
 So the fee is per night, per-night-season-aware (a stay crossing seasons is summed day by day).
 This is applied on save in BookingsService.saveWithNormalizedValues(...) (src/main/java/com/leonsoft/services/BookingsService.java):
 - Recomputes nights from dates.
-- Computes rentalTax = climateFeeRateService.totalForStay(resource.getClimateFeeType(), start, end).
-- Stores it on the booking (booking.rentalTax, DB column rental_tax).
+- Computes climateFee = climateFeeRateService.totalForStay(resource.getClimateFeeType(), start, end).
+- Stores it on the booking (booking.climateFee, DB column climate_fee).
 - Recomputes balance as: balance = charge - received - commission (climate fee is not subtracted).
 Related money formulas (BookingsUtils):
 - balance = normalize(charge) - normalize(received) - normalize(commission)
-- rentalSubTotal = normalize(charge) - normalize(rentalTax) (accommodation subtotal)
+- rentalSubTotal = normalize(charge) - normalize(climateFee) (accommodation subtotal)
 Frontend (display-only estimate)
 frontend/src/bookingLogic.js mirrors the same rule for live UI preview:
 - isHighClimateSeason(isoDate) => Apr-Oct.
 - climateFeeNightlyRate(type, isoDate) => same rates.
 - estimateRentalTax(startDate, endDate, resource) loops nights and sums; returns 0 for invalid/missing range.
-- estimateRentalSubTotal(charge, rentalTax) = charge - rentalTax.
+- estimateRentalSubTotal(charge, climateFee) = charge - climateFee.
 - estimateBalance(charge, received, commission) = charge - received - commission.
-BookingForm.jsx shows the selected room’s climate-fee type, the estimated climate fee, and the accommodation subtotal. The booking payload does not send rentalTax/balance/numOfNights (toBookingPayload omits them; confirmed by tests) — the backend recalculates them.
+BookingForm.jsx shows the selected room’s climate-fee type, the estimated climate fee, and the accommodation subtotal. The booking payload does not send climateFee/balance/numOfNights (toBookingPayload omits them; confirmed by tests) — the backend recalculates them.
 Concrete examples (from tests)
 - Mar 8–11 (3 nights), low season, apartment/room: 2 + 2 + 2 = €6
 - Aug 1–4 (3 nights), high season, apartment/room: 8 + 8 + 8 = €24
@@ -45,7 +45,7 @@ Concrete examples (from tests)
 - Season crossing Mar 30–Apr 2 (3 nights), apartment/room: Mar30 low 2 + Mar31 low 2 + Apr1 high 8 = €12
 - Balance example: charge 100.50, received 20, commission 5.25 => balance 75.25 (climate fee excluded)
 Small implementation note
-Room also has a rentalTaxPerNight field, but the climate-fee calculation is driven by climateFeeType + stay dates (the room form saves rentalTaxPerNight: 0). The authoritative source for the booking’s climate fee is the backend calculation at save time.
+Room also has a climateFeePerNight field, but the climate-fee calculation is driven by climateFeeType + stay dates (the room form saves climateFeePerNight: 0). The authoritative source for the booking’s climate fee is the backend calculation at save time.
 Build · Iceman Free · 59.1s · 82.9 tok/s
 and is that the defined way from the EU or Greek gov ?
 +2 thoughts, 1 tool

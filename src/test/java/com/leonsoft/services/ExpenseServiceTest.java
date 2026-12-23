@@ -12,7 +12,6 @@ import com.leonsoft.api.ExpenseRequest;
 import com.leonsoft.models.Booking;
 import com.leonsoft.models.Expense;
 import com.leonsoft.repositories.BookingRepository;
-import com.leonsoft.repositories.ExpenseCategoryRepository;
 import com.leonsoft.repositories.ExpenseRepository;
 import com.leonsoft.repositories.RoomRepository;
 import java.math.BigDecimal;
@@ -37,8 +36,6 @@ class ExpenseServiceTest {
     @Mock
     private BookingRepository bookingRepository;
     @Mock
-    private ExpenseCategoryRepository categoryRepository;
-    @Mock
     private CurrentUserProvider currentUserProvider;
     @InjectMocks
     private ExpenseService service;
@@ -56,12 +53,11 @@ class ExpenseServiceTest {
     @Test
     void createsExpenseWithValidReferences() {
         when(roomRepository.existsById("room-1")).thenReturn(true);
-        when(categoryRepository.existsById("cat-1")).thenReturn(true);
         when(repo.save(any(Expense.class))).thenAnswer(i -> i.getArgument(0));
 
-        Expense saved = service.create(request(null, " cat-1 "));
+        Expense saved = service.create(request(null, " cleaning "));
 
-        assertEquals("cat-1", saved.getCategoryId());
+        assertEquals("CLEANING", saved.getCategoryId());
         assertNull(saved.getBookingId());
         assertEquals(new BigDecimal("12.50"), saved.getAmount());
     }
@@ -69,7 +65,6 @@ class ExpenseServiceTest {
     @Test
     void rejectsUnknownCategory() {
         when(roomRepository.existsById("room-1")).thenReturn(true);
-        when(categoryRepository.existsById("cat-1")).thenReturn(false);
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
               () -> service.create(request(null, "cat-1")));

@@ -3,14 +3,11 @@ package com.leonsoft.api;
 import com.leonsoft.config.LoginRateLimiter;
 import com.leonsoft.config.SecurityConfig;
 import com.leonsoft.models.Expense;
-import com.leonsoft.models.ExpenseCategory;
 import com.leonsoft.repositories.BookingRepository;
-import com.leonsoft.repositories.ExpenseCategoryRepository;
 import com.leonsoft.repositories.ExpenseRepository;
 import com.leonsoft.repositories.RoomRepository;
 import com.leonsoft.repositories.UserRepository;
 import com.leonsoft.services.ClimateFeeRateService;
-import com.leonsoft.services.ExpenseCategoryService;
 import com.leonsoft.services.ExpenseService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -36,7 +33,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = {
         ExpenseController.class,
-        ExpenseCategoryController.class,
         FinancialReportsController.class
 })
 @Import({SecurityConfig.class, LoginRateLimiter.class})
@@ -44,7 +40,6 @@ class FinancialEndpointsSecurityTest {
 
     private static final String[] READ_ENDPOINTS = {
             "/api/v1/expenses",
-            "/api/v1/expense-categories",
             "/api/v1/financial-reports/profit?from=2026-01-01&to=2026-12-31",
             "/api/v1/financial-reports/str-declarations?month=2026-01",
             "/api/v1/financial-reports/climate-fee?month=2026-01"
@@ -64,8 +59,6 @@ class FinancialEndpointsSecurityTest {
     @MockitoBean
     private ExpenseService expenseService;
     @MockitoBean
-    private ExpenseCategoryService expenseCategoryService;
-    @MockitoBean
     private BookingRepository bookingRepository;
     @MockitoBean
     private RoomRepository roomRepository;
@@ -73,8 +66,6 @@ class FinancialEndpointsSecurityTest {
     private ExpenseRepository expenseRepository;
     @MockitoBean
     private ClimateFeeRateService climateFeeRateService;
-    @MockitoBean
-    private ExpenseCategoryRepository expenseCategoryRepository;
 
     @Test
     void financialEndpointsRequireAuthentication() throws Exception {
@@ -125,12 +116,6 @@ class FinancialEndpointsSecurityTest {
         mockMvc.perform(put("/api/v1/expenses/e1").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(validExpenseJson()))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(delete("/api/v1/expenses/e1").with(csrf())).andExpect(status().isUnauthorized());
-
-        mockMvc.perform(post("/api/v1/expense-categories").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(validCategoryJson()))
-                .andExpect(status().isUnauthorized());
-        mockMvc.perform(put("/api/v1/expense-categories/c1").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(validCategoryJson()))
-                .andExpect(status().isUnauthorized());
-        mockMvc.perform(delete("/api/v1/expense-categories/c1").with(csrf())).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -143,15 +128,6 @@ class FinancialEndpointsSecurityTest {
                             .contentType(MediaType.APPLICATION_JSON).content(validExpenseJson()))
                     .andExpect(status().isForbidden());
             mockMvc.perform(delete("/api/v1/expenses/e1").with(user("u").roles(role)).with(csrf()))
-                    .andExpect(status().isForbidden());
-
-            mockMvc.perform(post("/api/v1/expense-categories").with(user("u").roles(role)).with(csrf())
-                            .contentType(MediaType.APPLICATION_JSON).content(validCategoryJson()))
-                    .andExpect(status().isForbidden());
-            mockMvc.perform(put("/api/v1/expense-categories/c1").with(user("u").roles(role)).with(csrf())
-                            .contentType(MediaType.APPLICATION_JSON).content(validCategoryJson()))
-                    .andExpect(status().isForbidden());
-            mockMvc.perform(delete("/api/v1/expense-categories/c1").with(user("u").roles(role)).with(csrf()))
                     .andExpect(status().isForbidden());
         }
     }
@@ -166,14 +142,6 @@ class FinancialEndpointsSecurityTest {
         when(expenseService.create(any(ExpenseRequest.class))).thenReturn(expense);
         when(expenseService.update(eq("e1"), any(ExpenseRequest.class))).thenReturn(expense);
 
-        ExpenseCategory category = new ExpenseCategory();
-        category.setId("c1");
-        category.setName("Cleaning");
-        category.setType("OTHER");
-        category.setActive(true);
-        when(expenseCategoryService.create(any(ExpenseCategoryRequest.class))).thenReturn(category);
-        when(expenseCategoryService.update(eq("c1"), any(ExpenseCategoryRequest.class))).thenReturn(category);
-
         mockMvc.perform(post("/api/v1/expenses").with(user("admin").roles("ADMIN")).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(validExpenseJson()))
                 .andExpect(status().isCreated());
@@ -181,15 +149,6 @@ class FinancialEndpointsSecurityTest {
                         .contentType(MediaType.APPLICATION_JSON).content(validExpenseJson()))
                 .andExpect(status().isOk());
         mockMvc.perform(delete("/api/v1/expenses/e1").with(user("admin").roles("ADMIN")).with(csrf()))
-                .andExpect(status().isNoContent());
-
-        mockMvc.perform(post("/api/v1/expense-categories").with(user("admin").roles("ADMIN")).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content(validCategoryJson()))
-                .andExpect(status().isCreated());
-        mockMvc.perform(put("/api/v1/expense-categories/c1").with(user("admin").roles("ADMIN")).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content(validCategoryJson()))
-                .andExpect(status().isOk());
-        mockMvc.perform(delete("/api/v1/expense-categories/c1").with(user("admin").roles("ADMIN")).with(csrf()))
                 .andExpect(status().isNoContent());
     }
 
@@ -212,8 +171,6 @@ class FinancialEndpointsSecurityTest {
 
     private void stubReports() {
         when(expenseService.getAll()).thenReturn(List.of());
-        when(expenseCategoryService.getAll()).thenReturn(List.of());
-        when(expenseCategoryRepository.findAllByOrderByDisplayOrderAscNameAsc()).thenReturn(List.of());
         when(bookingRepository.findAllByOrderByStartDateAsc()).thenReturn(List.of());
         when(roomRepository.findAllOrderedForDisplay()).thenReturn(List.of());
         when(expenseRepository.findByExpenseDateBetweenOrderByExpenseDateDesc(any(LocalDate.class), any(LocalDate.class)))
@@ -222,9 +179,5 @@ class FinancialEndpointsSecurityTest {
 
     private static String validExpenseJson() {
         return "{\"propertyId\":\"room-1\",\"expenseDate\":\"2026-01-15\",\"amount\":12.50}";
-    }
-
-    private static String validCategoryJson() {
-        return "{\"name\":\"Cleaning\",\"type\":\"OTHER\",\"active\":true}";
     }
 }

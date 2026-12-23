@@ -11,7 +11,6 @@ class RoomResponseTest {
     @Test
     void fromMapsResourceFields() {
         Room resource = new Room("r1", "rooms", "APT 2");
-        resource.setRentalTaxPerNight(new java.math.BigDecimal("1.50"));
         resource.setNotes("Sea view");
         resource.setDisplayOrder(3);
         resource.setHousekeepingStatus("DIRTY");
@@ -27,7 +26,6 @@ class RoomResponseTest {
         assertEquals("rooms", response.type());
         assertEquals("APT 2", response.name());
         assertTrue(response.active());
-        assertEquals(new java.math.BigDecimal("1.50"), response.rentalTaxPerNight());
         assertEquals("Sea view", response.notes());
         assertEquals(3, response.displayOrder());
         assertEquals("DIRTY", response.housekeepingStatus());

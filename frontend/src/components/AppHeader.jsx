@@ -20,7 +20,6 @@ function buildNavItems(allowedResourceTypes) {
     { key: 'reports', emoji: '📊', labelKey: 'Reports', href: (modeId) => `/?type=${modeId || allowedResourceTypes[0] || 'rooms'}&page=reports`, reportsAccess: true },
     { key: 'expenses', emoji: '💸', labelKey: 'Expenses', href: () => '/?page=expenses', adminOnly: true },
     { key: 'booking-options', emoji: '⚙️', labelKey: 'Options', href: () => '/?page=booking-options', adminOnly: true },
-    { key: 'autofill-rules', emoji: '✨', labelKey: 'Autofill rules', href: () => '/?page=autofill-rules', adminOnly: true },
     { key: 'users', emoji: '👥', labelKey: 'Manage users', href: () => '/?page=users', adminOnly: true },
   ];
 }

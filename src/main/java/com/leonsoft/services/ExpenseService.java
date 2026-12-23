@@ -4,7 +4,6 @@ import com.leonsoft.api.ExpenseRequest;
 import com.leonsoft.models.Booking;
 import com.leonsoft.models.Expense;
 import com.leonsoft.repositories.BookingRepository;
-import com.leonsoft.repositories.ExpenseCategoryRepository;
 import com.leonsoft.repositories.ExpenseRepository;
 import com.leonsoft.repositories.RoomRepository;
 import java.util.List;
@@ -22,15 +21,13 @@ public class ExpenseService {
     private final ExpenseRepository repo;
     private final RoomRepository roomRepository;
     private final BookingRepository bookingRepository;
-    private final ExpenseCategoryRepository categoryRepository;
     private final CurrentUserProvider currentUserProvider;
 
     public ExpenseService(ExpenseRepository repo, RoomRepository roomRepository, BookingRepository bookingRepository,
-                          ExpenseCategoryRepository categoryRepository, CurrentUserProvider currentUserProvider) {
+                          CurrentUserProvider currentUserProvider) {
         this.repo = repo;
         this.roomRepository = roomRepository;
         this.bookingRepository = bookingRepository;
-        this.categoryRepository = categoryRepository;
         this.currentUserProvider = currentUserProvider;
     }
 
@@ -72,8 +69,8 @@ public class ExpenseService {
         if (!roomRepository.existsById(request.propertyId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Property not found.");
         }
-        String categoryId = normalize(request.categoryId());
-        if (categoryId != null && !categoryRepository.existsById(categoryId)) {
+        String categoryId = com.leonsoft.models.ExpenseCategoryOption.normalizedId(request.categoryId());
+        if (normalize(request.categoryId()) != null && categoryId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Expense category not found.");
         }
         String bookingId = normalize(request.bookingId());

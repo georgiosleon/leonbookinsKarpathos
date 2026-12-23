@@ -5,11 +5,10 @@ import {
   defaultDueDateForEndDate,
   estimateBalance,
   estimateRentalSubTotal,
-  estimateRentalTax,
+  estimateClimateFee,
   nightsBetween,
 } from '../bookingLogic.js';
 import { formatMoney, useLanguage } from '../i18n.jsx';
-import { AutofillBookingModal } from './AutofillBookingModal.jsx';
 
 const detailFields = [
   { name: 'identification', label: 'Passport / ID' },
@@ -49,24 +48,8 @@ export function BookingForm({
   const nights = nightsBetween(form.startDate, form.endDate);
   const { locale, t } = useLanguage();
   const readOnly = !canManage;
-  const [showAutofill, setShowAutofill] = useState(false);
-
-  function applyAutofill(payload) {
-    if (!payload || typeof payload !== 'object') return;
-    for (const [key, value] of Object.entries(payload)) {
-      if (value == null || value === '') continue;
-      if (key === 'startDate' || key === 'endDate') {
-        updateDate(key, value);
-      } else if (key === 'charge') {
-        updateMoney('charge', value);
-      } else {
-        update(key, value);
-      }
-    }
-    setShowAutofill(false);
-  }
   const selectedResource = mode.resources.find((resource) => resource.id === form.roomId);
-  const rentalTaxEstimate = estimateRentalTax(form.startDate, form.endDate, selectedResource);
+  const climateFeeEstimate = estimateClimateFee(form.startDate, form.endDate, selectedResource);
 
   function update(name, value) {
     onChange({ ...form, [name]: value });
@@ -102,7 +85,7 @@ export function BookingForm({
   }
 
   const balanceValue = estimateBalance(form.charge, form.received, form.commission);
-  const rentalSubTotalValue = estimateRentalSubTotal(form.charge, rentalTaxEstimate);
+  const rentalSubTotalValue = estimateRentalSubTotal(form.charge, climateFeeEstimate);
   const balanceStatus = balanceValue === 0 ? 'paid' : balanceValue > 0 ? 'due' : 'overpaid';
   const balanceStatusText = balanceStatus === 'paid'
     ? t('Paid in full')
@@ -132,7 +115,7 @@ export function BookingForm({
   });
   const rentalSubTotalSummary = t('{charge} − {tax} = {rentalSubTotal}', {
     charge: formatMoney(chargeNum ?? 0, locale),
-    tax: formatMoney(rentalTaxEstimate, locale),
+    tax: formatMoney(climateFeeEstimate, locale),
     rentalSubTotal: formatMoney(rentalSubTotalValue, locale),
   });
   const emailError = form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)
@@ -189,13 +172,6 @@ export function BookingForm({
               <h3 id="stay-section-heading">{t('Stay / Reservation')}</h3>
               <p>{t('Set dates, resource, status, and guests first.')}</p>
             </div>
-            {canManage && (
-              <div className="report-actions">
-                <button type="button" className="button button-muted" onClick={() => setShowAutofill(true)}>
-                  ✨ {t('Autofill')}
-                </button>
-              </div>
-            )}
           </div>
           <div className="form-grid">
             <label className="field">
@@ -236,8 +212,8 @@ export function BookingForm({
             <label className="field">
               <span>{t('Status *')}</span>
               <select required value={form.status} onChange={(event) => update('status', event.target.value)}>
-                {mode.statuses.map(({ id, text }) => (
-                  <option value={id} key={id}>{t(text)}</option>
+                {mode.statuses.map(({ id, text, emoji }) => (
+                  <option value={id} key={id}>{emoji ? `${emoji} ${t(text)}` : t(text)}</option>
                 ))}
               </select>
             </label>
@@ -245,16 +221,17 @@ export function BookingForm({
             <label className="field">
               <span>{t('Guests *')}</span>
               <select required value={form.numOfGuests} onChange={(event) => update('numOfGuests', event.target.value)}>
-                <option value="">{t('Select')}</option>
                 {(() => {
                   const opts = (mode.guestCounts || []).map((g) => (typeof g === 'number' ? { value: g, label: `${g}P`, active: true } : g));
                   const active = opts.filter((g) => g.active !== false);
                   const selected = form.numOfGuests === '' || form.numOfGuests == null ? null : Number(form.numOfGuests);
                   const selectedMissing = selected != null && !active.some((g) => Number(g.value) === selected);
                   const options = selectedMissing ? [{ value: selected, label: `${selected}P`, active: true }, ...active] : active;
-                  return options.map((g) => (
-                    <option value={g.value} key={g.value}>{g.label || `${g.value}P`}</option>
-                  ));
+                  return options.map((g) => {
+                    const base = g.label || `${g.value}P`;
+                    const label = g.emoji ? `${g.emoji} ${base}` : base;
+                    return <option value={g.value} key={g.value}>{label}</option>;
+                  });
                 })()}
               </select>
             </label>
@@ -282,8 +259,8 @@ export function BookingForm({
                   const selectedMissing = selected && !active.some((a) => a.id === selected);
                   const selectedItem = selectedMissing ? (mode.agencies.find((a) => a.id === selected) || { id: selected, text: selected }) : null;
                   const options = selectedItem ? [selectedItem, ...active] : active;
-                  return options.map(({ id, text }) => (
-                    <option value={id} key={id}>{t(text)}</option>
+                  return options.map(({ id, text, emoji }) => (
+                    <option value={id} key={id}>{emoji ? `${emoji} ${t(text)}` : t(text)}</option>
                   ));
                 })()}
               </select>
@@ -292,7 +269,6 @@ export function BookingForm({
             <label className="field">
               <span>{t('Customer type')}</span>
               <select value={form.customerTypeId ?? ''} onChange={(event) => update('customerTypeId', event.target.value)}>
-                <option value="">{t('Select')}</option>
                 {(() => {
                   const active = customerTypes.filter((ct) => ct.active);
                   const selected = form.customerTypeId;
@@ -300,22 +276,7 @@ export function BookingForm({
                   const selectedItem = selectedMissing ? customerTypes.find((ct) => ct.id === selected) : null;
                   const options = selectedItem ? [selectedItem, ...active] : active;
                   return options.map((ct) => (
-                    <option value={ct.id} key={ct.id}>{ct.name}</option>
-                  ));
-                })()}
-              </select>
-            </label>
-
-            <label className="field">
-              <span>{t('Country')}</span>
-              <select value={form.country ?? ''} onChange={(event) => update('country', event.target.value)}>
-                <option value="">{t('Select')}</option>
-                {(() => {
-                  const selected = form.country;
-                  const selectedMissing = selected && !countries.includes(selected);
-                  const options = selectedMissing ? [selected, ...countries] : countries;
-                  return options.map((country) => (
-                    <option value={country} key={country}>{country}</option>
+                    <option value={ct.id} key={ct.id}>{ct.emoji ? `${ct.emoji} ${ct.name}` : ct.name}</option>
                   ));
                 })()}
               </select>
@@ -375,7 +336,7 @@ export function BookingForm({
 
                 <label className="field">
                   <span>{t('Climate fee (€)')}</span>
-                  <input readOnly tabIndex={-1} value={formatMoney(rentalTaxEstimate, locale)} />
+                  <input readOnly tabIndex={-1} value={formatMoney(climateFeeEstimate, locale)} />
                   <span className="field-hint">{t('Calculated by season and room type.')}</span>
                 </label>
 
@@ -437,7 +398,7 @@ export function BookingForm({
               <p className="field-hint finance-breakdown-note">
                 {t('Climate fee: {total} for {nights} nights (calculated by season and room type).', {
                   nights: String(Math.max(0, nights)),
-                  total: formatMoney(rentalTaxEstimate, locale),
+                  total: formatMoney(climateFeeEstimate, locale),
                 })}
               </p>
               <div className="finance-formula">
@@ -474,7 +435,7 @@ export function BookingForm({
               {detailFields.map(({ name, label, type = 'text', autoComplete }) => {
                 const showEmailError = name === 'email' && !!emailError;
                 const showTelError = name === 'tel' && !!telError;
-                return (
+                const field = (
                   <label className="field" key={name}>
                     <span>{t(label)}</span>
                     <input
@@ -488,6 +449,27 @@ export function BookingForm({
                     {showTelError && <span className="field-hint field-hint-warning" role="status">{telError}</span>}
                   </label>
                 );
+                if (name === 'identification') {
+                  return (
+                    <div className="details-passport-country-row" key="passport-country" style={{ display: 'contents' }}>
+                      {field}
+                      <label className="field" key="country">
+                        <span>{t('Country')}</span>
+                        <input
+                          list="country-options"
+                          value={form.country ?? ''}
+                          onChange={(event) => update('country', event.target.value)}
+                          placeholder={t('Type to search...')}
+                          autoComplete="off"
+                        />
+                        <datalist id="country-options">
+                          {countries.map((country) => <option value={country} key={country} />)}
+                        </datalist>
+                      </label>
+                    </div>
+                  );
+                }
+                return field;
               })}
               <label className="field field-notes">
                 <span>{t('Notes')}</span>
@@ -508,12 +490,6 @@ export function BookingForm({
       )}
 
       {renderFormActions({ sticky: true, showDelete: true, showState: false })}
-
-      <AutofillBookingModal
-        open={showAutofill}
-        onClose={() => setShowAutofill(false)}
-        onApply={applyAutofill}
-      />
     </form>
   );
 }

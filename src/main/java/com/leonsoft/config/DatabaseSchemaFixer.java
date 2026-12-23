@@ -41,26 +41,13 @@ public class DatabaseSchemaFixer {
             createIndexIfMissing(statement,
                     "idx_rooms_type_name_nocase",
                     "CREATE UNIQUE INDEX IF NOT EXISTS idx_rooms_type_name_nocase ON rooms(resource_type, lower(name))");
-            assertNoDuplicateCustomerTypes(statement);
-            createIndexIfMissingWhenTableExists(connection, statement,
-                    "customer_types",
-                    "idx_customer_types_name_nocase",
-                    "CREATE UNIQUE INDEX IF NOT EXISTS idx_customer_types_name_nocase ON customer_types(lower(name))");
             assertNoDuplicateBookingAgencies(statement);
             createIndexIfMissingWhenTableExists(connection, statement,
                     "booking_agencies",
                     "idx_booking_agencies_name_nocase",
                     "CREATE UNIQUE INDEX IF NOT EXISTS idx_booking_agencies_name_nocase ON booking_agencies(lower(name))");
-            assertNoDuplicateGuestCountOptions(statement);
-            createIndexIfMissingWhenTableExists(connection, statement,
-                    "guest_count_options",
-                    "idx_guest_count_options_value",
-                    "CREATE UNIQUE INDEX IF NOT EXISTS idx_guest_count_options_value ON guest_count_options(value)");
             backfillMissingRoomDisplayOrder(connection);
-            ensureDefaultCustomerTypes(connection);
             ensureDefaultBookingAgencies(connection);
-            ensureDefaultGuestCountOptions(connection);
-            backfillGuestCountOptionLabels(connection);
             log.info("Database schema fixes applied (idempotent).");
         } catch (SQLException e) {
             throw new IllegalStateException("Failed to apply safe database schema fixes", e);
@@ -119,18 +106,6 @@ public class DatabaseSchemaFixer {
         }
     }
 
-    private static void assertNoDuplicateCustomerTypes(Statement statement) throws SQLException {
-        if (!tableExists(statement.getConnection(), "customer_types")) {
-            return;
-        }
-        String sql = "SELECT lower(name) AS n, COUNT(*) AS c FROM customer_types GROUP BY lower(name) HAVING COUNT(*) > 1";
-        try (ResultSet rs = statement.executeQuery(sql)) {
-            if (rs.next()) {
-                throw new IllegalStateException("Database integrity check failed: duplicate customer type name=" + rs.getString(1));
-            }
-        }
-    }
-
     private static void assertNoDuplicateBookingAgencies(Statement statement) throws SQLException {
         if (!tableExists(statement.getConnection(), "booking_agencies")) {
             return;
@@ -139,18 +114,6 @@ public class DatabaseSchemaFixer {
         try (ResultSet rs = statement.executeQuery(sql)) {
             if (rs.next()) {
                 throw new IllegalStateException("Database integrity check failed: duplicate booking agency name=" + rs.getString(1));
-            }
-        }
-    }
-
-    private static void assertNoDuplicateGuestCountOptions(Statement statement) throws SQLException {
-        if (!tableExists(statement.getConnection(), "guest_count_options")) {
-            return;
-        }
-        String sql = "SELECT value, COUNT(*) AS c FROM guest_count_options GROUP BY value HAVING COUNT(*) > 1";
-        try (ResultSet rs = statement.executeQuery(sql)) {
-            if (rs.next()) {
-                throw new IllegalStateException("Database integrity check failed: duplicate guest count value=" + rs.getString(1));
             }
         }
     }
@@ -200,35 +163,6 @@ public class DatabaseSchemaFixer {
         }
     }
 
-    private static void ensureDefaultCustomerTypes(Connection connection) throws SQLException {
-        if (!tableExists(connection, "customer_types")) {
-            return;
-        }
-        ensureCustomerType(connection, "GENIUS", 1);
-        ensureCustomerType(connection, "BUSINESS", 2);
-    }
-
-    private static String ensureCustomerType(Connection connection, String name, int displayOrder) throws SQLException {
-        try (var ps = connection.prepareStatement("SELECT id FROM customer_types WHERE lower(name) = lower(?)")) {
-            ps.setString(1, name);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getString(1);
-                }
-            }
-        }
-        String id = java.util.UUID.randomUUID().toString();
-        try (var ps = connection.prepareStatement(
-                "INSERT INTO customer_types (id, name, active, display_order) VALUES (?, ?, 1, ?)")) {
-            ps.setString(1, id);
-            ps.setString(2, name);
-            ps.setInt(3, displayOrder);
-            ps.executeUpdate();
-        }
-        log.info("Created default customer type '{}'.", name);
-        return id;
-    }
-
     private static void ensureDefaultBookingAgencies(Connection connection) throws SQLException {
         if (!tableExists(connection, "booking_agencies")) {
             return;
@@ -257,49 +191,6 @@ public class DatabaseSchemaFixer {
             ps.executeUpdate();
         }
         log.info("Created default booking agency '{}'.", name);
-    }
-
-    private static void ensureDefaultGuestCountOptions(Connection connection) throws SQLException {
-        if (!tableExists(connection, "guest_count_options")) {
-            return;
-        }
-        for (int i = 1; i <= 6; i++) {
-            ensureGuestCountOption(connection, i, i);
-        }
-    }
-
-    private static void ensureGuestCountOption(Connection connection, int value, int displayOrder) throws SQLException {
-        try (var ps = connection.prepareStatement("SELECT id FROM guest_count_options WHERE value = ?")) {
-            ps.setInt(1, value);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return;
-                }
-            }
-        }
-        String id = java.util.UUID.randomUUID().toString();
-        try (var ps = connection.prepareStatement(
-                "INSERT INTO guest_count_options (id, value, label, active, display_order) VALUES (?, ?, ?, 1, ?)")) {
-            ps.setString(1, id);
-            ps.setInt(2, value);
-            ps.setString(3, value + "P");
-            ps.setInt(4, displayOrder);
-            ps.executeUpdate();
-        }
-        log.info("Created default guest count option '{}'.", value);
-    }
-
-    private static void backfillGuestCountOptionLabels(Connection connection) throws SQLException {
-        if (!tableExists(connection, "guest_count_options") || !columnExists(connection, "guest_count_options", "label")) {
-            return;
-        }
-        try (var ps = connection.prepareStatement(
-                "UPDATE guest_count_options SET label = CAST(value AS TEXT) || 'P' WHERE label IS NULL OR trim(label) = ''")) {
-            int updated = ps.executeUpdate();
-            if (updated > 0) {
-                log.info("Backfilled labels for {} guest count option(s).", updated);
-            }
-        }
     }
 
     private static boolean tableExists(Connection connection, String table) throws SQLException {

@@ -611,9 +611,24 @@ textarea {
   border-color: var(--app-danger-border, #e7d8d6);
 }
 
-.timeline-panel-cancelled .vis-item.booking-cancelled {
+/* Status-based timeline colors (disconnected from agency) */
+.timeline-container .vis-item.booking-status-active {
+  background-color: #dbeafe;
+  border-color: #4a90d9;
+  color: #1e4b7a;
+}
+.timeline-container .vis-item.booking-status-paid {
+  background-color: #dcfce7;
+  border-color: #3a9d5d;
+  color: #1f6a3a;
+}
+.timeline-container .vis-item.booking-status-cancelled,
+.timeline-panel-cancelled .vis-item.booking-status-cancelled {
+  background-color: #fde8e8;
+  border-color: #e07a7a;
+  color: #a33a3a;
   border-style: dashed;
-  opacity: 0.78;
+  opacity: 0.82;
 }
 
 .timeline-count {
@@ -1490,7 +1505,17 @@ input::placeholder, textarea::placeholder { color: var(--app-muted); opacity: 0.
   border-color: var(--cyber-accent-soft, #7dffad) !important;
   background-color: var(--cyber-accent-bg-2, #0d2114) !important;
 }
-[data-theme="hacker-blue"] .timeline-container .vis-item.booking-cancelled {
+[data-theme="hacker-blue"] .timeline-container .vis-item.booking-status-active {
+  background-color: #07140b !important;
+  border-color: #2aff7a !important;
+  color: #d8ffe3 !important;
+}
+[data-theme="hacker-blue"] .timeline-container .vis-item.booking-status-paid {
+  background-color: #1a1606 !important;
+  border-color: #ffd166 !important;
+  color: #ffe8a3 !important;
+}
+[data-theme="hacker-blue"] .timeline-container .vis-item.booking-status-cancelled {
   background-color: #120505 !important;
   border-color: #ff6b6b !important;
   color: #ff9a9a !important;

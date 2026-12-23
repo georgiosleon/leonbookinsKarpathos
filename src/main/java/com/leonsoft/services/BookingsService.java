@@ -2,7 +2,6 @@ package com.leonsoft.services;
 
 import com.leonsoft.models.Booking;
 import com.leonsoft.models.Room;
-import com.leonsoft.models.CustomerType;
 import com.leonsoft.models.User;
 import com.leonsoft.repositories.BookingRepository;
 import java.time.LocalDate;
@@ -143,25 +142,13 @@ public class BookingsService {
 
         if (booking.getNumOfGuests() != null) {
             var guestCount = guestCountOptionService.requireExistingByValue(booking.getNumOfGuests());
-            if (!guestCount.isActive()) {
-                boolean sameExistingGuestCount = existing != null && booking.getNumOfGuests().equals(existing.getNumOfGuests());
-                if (!sameExistingGuestCount) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected guest count is not available.");
-                }
-            }
-            booking.setNumOfGuests(guestCount.getValue());
+            booking.setNumOfGuests(guestCount.value());
         }
 
-        CustomerType customerType = null;
+        com.leonsoft.models.CustomerTypeOption customerType = null;
         if (booking.getCustomerTypeId() != null && !booking.getCustomerTypeId().isBlank()) {
             customerType = customerTypeService.requireExisting(booking.getCustomerTypeId());
-            if (!customerType.isActive()) {
-                boolean sameExistingCustomerType = existing != null && booking.getCustomerTypeId().equals(existing.getCustomerTypeId());
-                if (!sameExistingCustomerType) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected customer type is not available.");
-                }
-            }
-            booking.setCustomerTypeId(customerType.getId());
+            booking.setCustomerTypeId(customerType.id());
         } else {
             booking.setCustomerTypeId(null);
         }
@@ -172,7 +159,7 @@ public class BookingsService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid request.");
         }
 
-        CustomerType resolvedCustomerType = customerType;
+        com.leonsoft.models.CustomerTypeOption resolvedCustomerType = customerType;
         Object roomLock = ROOM_LOCKS.computeIfAbsent(resource.getId(), key -> new Object());
         synchronized (roomLock) {
             return transactionTemplate.execute(status -> {
@@ -196,16 +183,16 @@ public class BookingsService {
                 if (booking.getDueDate() == null && booking.getBalance() != null && booking.getBalance().compareTo(java.math.BigDecimal.ZERO) > 0) {
                     // keep null; due date is optional
                 }
-                java.math.BigDecimal rentalTax = climateFeeRateService.totalForStay(
+                java.math.BigDecimal climateFee = climateFeeRateService.totalForStay(
                         resource.getClimateFeeType(), stDate, edDate);
-                booking.setRentalTax(rentalTax);
-                // Balance excludes rental tax; rental subtotal is derived separately (charge - rentalTax).
+                booking.setClimateFee(climateFee);
+                // Balance excludes rental tax; rental subtotal is derived separately (charge - climateFee).
                 booking.setBalance(BookingsUtils.calculateBalance(
                         booking.getCharge(), booking.getReceived(), booking.getCommission()));
 
                 Booking saved = bookingRepository.save(booking);
                 saved.setRoomName(resource.getName());
-                saved.setCustomerTypeName(resolvedCustomerType != null ? resolvedCustomerType.getName() : null);
+                saved.setCustomerTypeName(resolvedCustomerType != null ? resolvedCustomerType.label() : null);
                 return saved;
             });
         }

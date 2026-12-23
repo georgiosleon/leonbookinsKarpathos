@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getBookingMode, isBookableStatus, resourcesForMode } from '../bookingConfig.js';
+import { AGENCY_EMOJIS, getBookingMode, isBookableStatus, resourcesForMode } from '../bookingConfig.js';
 import {
   getInitialBookingSaveMode,
   storeBookingSaveMode,
@@ -47,10 +47,10 @@ function emptyForm() {
   const today = todayAsIsoDate();
   return {
     name: '',
-    numOfGuests: '',
-    agency: '',
+    numOfGuests: 1,
+    agency: 'direct',
     roomId: '',
-    customerTypeId: '',
+    customerTypeId: 'NORMAL',
     country: '',
     startDate: today,
     endDate: today,
@@ -401,7 +401,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     ...baseMode,
     resources: resourcesForMode(resources, baseMode),
     agencies: agencies.length
-      ? agencies.map((a) => ({ id: a.id, text: a.name, active: a.active !== false, displayOrder: a.displayOrder ?? null }))
+      ? agencies.map((a) => ({ id: a.id, text: a.name, emoji: AGENCY_EMOJIS[a.id] || '', active: a.active !== false, displayOrder: a.displayOrder ?? null }))
       : baseMode.agencies,
     guestCounts: guestCountOptions.length
       ? guestCountOptions.map((g) => ({ value: g.value, label: g.label || `${g.value}P`, active: g.active !== false, displayOrder: g.displayOrder ?? null }))
@@ -583,7 +583,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
           <div className="booking-quick-summary-group">
             <div className="booking-quick-summary-item">
               <span className="booking-quick-summary-label">{t('Agency')}</span>
-              <span className="booking-quick-summary-value">{t(mode.agencies.find((a) => a.id === form.agency)?.text || form.agency || '—')}</span>
+              <span className="booking-quick-summary-value">{(() => { const a = mode.agencies.find((x) => x.id === form.agency); return a ? `${a.emoji ? a.emoji + ' ' : ''}${t(a.text)}` : (form.agency || '—'); })()}</span>
             </div>
             <div className="booking-quick-summary-item">
               <span className="booking-quick-summary-label">{t('Customer type')}</span>

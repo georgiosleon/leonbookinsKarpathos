@@ -22,12 +22,12 @@ function withMockWindow(run) {
   }
 }
 
-test('themes include the supported choices and default to light', () => {
-  assert.deepEqual(THEMES.map((t) => t.id), ['light', 'girly', 'boyish', 'hacker-blue', 'windows-95', 'swing', 'vaadin']);
+test('themes include the supported choices and default to pro', () => {
+  assert.deepEqual(THEMES.map((t) => t.id), ['pro', 'girly', 'hacker-blue', 'windows-95']);
   withMockWindow(({ attrs }) => {
-    assert.equal(getStoredTheme(), 'light');
-    assert.equal(applyTheme('unknown'), 'light');
-    assert.equal(attrs.theme, 'light');
+    assert.equal(getStoredTheme(), 'pro');
+    assert.equal(applyTheme('unknown'), 'pro');
+    assert.equal(attrs.theme, 'pro');
   });
 });
 

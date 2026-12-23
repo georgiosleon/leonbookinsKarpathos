@@ -91,9 +91,7 @@ class BookingsServiceTest {
         });
         lenient().when(guestCountOptionService.requireExistingByValue(any())).thenAnswer(inv -> {
             Integer v = inv.getArgument(0);
-            com.leonsoft.models.GuestCountOption o = new com.leonsoft.models.GuestCountOption("g" + v, v, v + "P");
-            o.setActive(true);
-            return o;
+            return new com.leonsoft.models.GuestCountOptionValue(v, v + " guests", "👤");
         });
         SecurityContextHolder.getContext().setAuthentication(
               new UsernamePasswordAuthenticationToken("admin", "n/a",

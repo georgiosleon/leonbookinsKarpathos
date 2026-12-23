@@ -18,7 +18,7 @@ import {
   bookingsForExpenseDate,
   defaultDueDateForEndDate,
   estimateBalance,
-  estimateRentalTax,
+  estimateClimateFee,
   europeanToIsoDate,
   getUnavailableRoomIds,
   hasAvailabilityConflict,
@@ -115,14 +115,14 @@ test('calculates display-only night, climate-fee, and balance estimates', () => 
   assert.equal(nightsBetween('2026-03-08', '2026-03-11'), 3);
   assert.equal(nightsBetween('2026-03-11', '2026-03-08'), -3);
   // March low season, apartment/room: 2.00/night
-  assert.equal(estimateRentalTax('2026-03-08', '2026-03-11', { climateFeeType: 'APARTMENT_ROOM' }), 6);
+  assert.equal(estimateClimateFee('2026-03-08', '2026-03-11', { climateFeeType: 'APARTMENT_ROOM' }), 6);
   // August high season, apartment/room: 8.00/night
-  assert.equal(estimateRentalTax('2026-08-01', '2026-08-04', { climateFeeType: 'APARTMENT_ROOM' }), 24);
+  assert.equal(estimateClimateFee('2026-08-01', '2026-08-04', { climateFeeType: 'APARTMENT_ROOM' }), 24);
   // Detached > 80 sqm: low season 4.00/night
-  assert.equal(estimateRentalTax('2026-03-08', '2026-03-10', { climateFeeType: 'DETACHED_GT_80' }), 8);
+  assert.equal(estimateClimateFee('2026-03-08', '2026-03-10', { climateFeeType: 'DETACHED_GT_80' }), 8);
   // Season crossing (Mar 30-31 low, Apr 1 high): 2+2+8
-  assert.equal(estimateRentalTax('2026-03-30', '2026-04-02', { climateFeeType: 'APARTMENT_ROOM' }), 12);
-  assert.equal(estimateRentalTax('2026-03-11', '2026-03-08', { climateFeeType: 'APARTMENT_ROOM' }), 0);
+  assert.equal(estimateClimateFee('2026-03-30', '2026-04-02', { climateFeeType: 'APARTMENT_ROOM' }), 12);
+  assert.equal(estimateClimateFee('2026-03-11', '2026-03-08', { climateFeeType: 'APARTMENT_ROOM' }), 0);
   assert.equal(estimateBalance('100.50', '20', '5.25'), 75.25); // climate fee is excluded from the balance
 });
 
@@ -174,7 +174,7 @@ test('maps API records to form fields and back to a backend-authoritative create
   assert.equal(payload.platformReservationId, 'PLAT-123');
   assert.equal(Object.hasOwn(payload, 'numOfNights'), false);
   assert.equal(Object.hasOwn(payload, 'balance'), false);
-  assert.equal(Object.hasOwn(payload, 'rentalTax'), false);
+  assert.equal(Object.hasOwn(payload, 'climateFee'), false);
   assert.equal(Object.hasOwn(payload, 'id'), false);
 });
 
@@ -192,7 +192,7 @@ test('creates safe timeline labels and maps managed resources to a mode', () => 
 
   assert.match(item.content, /&lt;img src=x&gt;/);
   assert.equal(item.group, 'APT2');
-  assert.deepEqual(roomMode.resources, [{ id: 'APT2', text: 'APT 2', color: '#A7A9AC', active: true, rentalTaxPerNight: 0, displayOrder: null, housekeepingStatus: 'CLEAN' }]);
+  assert.deepEqual(roomMode.resources, [{ id: 'APT2', text: 'APT 2', color: '#A7A9AC', active: true, displayOrder: null, housekeepingStatus: 'CLEAN' }]);
 });
 
 test('builds a hover tooltip with key booking details and escaped values', () => {
@@ -459,7 +459,7 @@ test('summarizes active financials by resource and counts cancellations separate
   assert.equal(summary.charge, 400);
   assert.equal(summary.received, 200);
   assert.equal(summary.commission, 0);
-  assert.equal(summary.rentalTax, 0);
+  assert.equal(summary.climateFee, 0);
   assert.equal(summary.balance, 150);
   assert.deepEqual(summary.resources[0], {
     id: 'APT2',
@@ -470,7 +470,7 @@ test('summarizes active financials by resource and counts cancellations separate
     charge: 400,
     received: 200,
     commission: 0,
-    rentalTax: 0,
+    climateFee: 0,
     rentalSubTotal: 400,
     balance: 150,
   });
@@ -484,7 +484,7 @@ test('summarizes active financials by resource and counts cancellations separate
       charge: 400,
       received: 200,
       commission: 0,
-      rentalTax: 0,
+      climateFee: 0,
       rentalSubTotal: 400,
       balance: 150,
     },
@@ -533,7 +533,7 @@ test('keeps a reported zero rental subtotal instead of recomputing it', () => {
       roomId: 'APT2',
       status: 'active',
       charge: 100,
-      rentalTax: 20,
+      climateFee: 20,
       rentalSubTotal: 0,
     },
   ], roomMode);

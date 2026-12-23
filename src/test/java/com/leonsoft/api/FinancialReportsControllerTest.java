@@ -10,7 +10,6 @@ import com.leonsoft.models.BookingStatus;
 import com.leonsoft.models.Expense;
 import com.leonsoft.models.Room;
 import com.leonsoft.repositories.BookingRepository;
-import com.leonsoft.repositories.ExpenseCategoryRepository;
 import com.leonsoft.repositories.ExpenseRepository;
 import com.leonsoft.repositories.RoomRepository;
 import com.leonsoft.services.ClimateFeeRateService;
@@ -35,8 +34,6 @@ class FinancialReportsControllerTest {
     private ExpenseRepository expenseRepository;
     @Mock
     private ClimateFeeRateService climateFeeRateService;
-    @Mock
-    private ExpenseCategoryRepository expenseCategoryRepository;
     @InjectMocks
     private FinancialReportsController controller;
 
@@ -60,7 +57,6 @@ class FinancialReportsControllerTest {
         expense.setAmount(new BigDecimal("30.00"));
         when(expenseRepository.findByExpenseDateBetweenOrderByExpenseDateDesc(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)))
                 .thenReturn(List.of(expense));
-        when(expenseCategoryRepository.findAllByOrderByDisplayOrderAscNameAsc()).thenReturn(List.of());
 
         FinancialReportsController.ProfitReport report = controller.profit(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null);
 
@@ -112,10 +108,9 @@ class FinancialReportsControllerTest {
     }
 
     @Test
-    void climateFeeUsesOverlapNightsAndRateFallback() {
+    void climateFeeUsesOverlapNightsAndPerNightRate() {
         Room room = new Room("room-1", "rooms", "APT 1");
         room.setClimateFeeType("APARTMENT_ROOM");
-        room.setRentalTaxPerNight(BigDecimal.ZERO); // force per-day fallback
         when(roomRepository.findAllOrderedForDisplay()).thenReturn(List.of(room));
 
         // Overlaps month boundary: Mar 30..Apr 3 means April nights are Apr 1 and Apr 2 (end-exclusive).
@@ -141,10 +136,9 @@ class FinancialReportsControllerTest {
     }
 
     @Test
-    void climateFeeIgnoresManualRoomNightlyRateAndUsesTypeSeasonRate() {
+    void climateFeeUsesTypeSeasonRate() {
         Room room = new Room("room-1", "rooms", "APT 1");
         room.setClimateFeeType("APARTMENT_ROOM");
-        room.setRentalTaxPerNight(new BigDecimal("4.00")); // legacy/manual value must be ignored
         when(roomRepository.findAllOrderedForDisplay()).thenReturn(List.of(room));
 
         Booking booking = booking("b1", "room-1", LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 4),
@@ -162,7 +156,7 @@ class FinancialReportsControllerTest {
     }
 
     private static Booking booking(String id, String roomId, LocalDate start, LocalDate end, BookingStatus status,
-                                   int nights, String charge, String commission, String rentalTax, String received, String balance) {
+                                   int nights, String charge, String commission, String climateFee, String received, String balance) {
         Booking b = new Booking();
         b.setId(id);
         b.setRoomId(roomId);
@@ -172,7 +166,7 @@ class FinancialReportsControllerTest {
         b.setNumOfNights(nights);
         b.setCharge(charge == null ? null : new BigDecimal(charge));
         b.setCommission(new BigDecimal(commission));
-        b.setRentalTax(new BigDecimal(rentalTax));
+        b.setClimateFee(new BigDecimal(climateFee));
         b.setReceived(new BigDecimal(received));
         b.setBalance(new BigDecimal(balance));
         b.setName("Guest");

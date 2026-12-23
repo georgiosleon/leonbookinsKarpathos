@@ -2,10 +2,8 @@ package com.leonsoft.api;
 
 import com.leonsoft.models.Booking;
 import com.leonsoft.models.Expense;
-import com.leonsoft.models.ExpenseCategory;
 import com.leonsoft.models.Room;
 import com.leonsoft.repositories.BookingRepository;
-import com.leonsoft.repositories.ExpenseCategoryRepository;
 import com.leonsoft.repositories.ExpenseRepository;
 import com.leonsoft.repositories.RoomRepository;
 import com.leonsoft.services.BookingsUtils;
@@ -25,14 +23,12 @@ public class FinancialReportsController {
     private final RoomRepository roomRepository;
     private final ExpenseRepository expenseRepository;
     private final com.leonsoft.services.ClimateFeeRateService climateFeeRateService;
-    private final ExpenseCategoryRepository expenseCategoryRepository;
 
-    public FinancialReportsController(BookingRepository bookingRepository, RoomRepository roomRepository, ExpenseRepository expenseRepository, com.leonsoft.services.ClimateFeeRateService climateFeeRateService, ExpenseCategoryRepository expenseCategoryRepository) {
+    public FinancialReportsController(BookingRepository bookingRepository, RoomRepository roomRepository, ExpenseRepository expenseRepository, com.leonsoft.services.ClimateFeeRateService climateFeeRateService) {
         this.bookingRepository = bookingRepository;
         this.roomRepository = roomRepository;
         this.expenseRepository = expenseRepository;
         this.climateFeeRateService = climateFeeRateService;
-        this.expenseCategoryRepository = expenseCategoryRepository;
     }
 
     public record ProfitRow(String propertyId, String propertyName, long bookings, long nights, BigDecimal grossRent, BigDecimal commission,
@@ -66,7 +62,7 @@ public class FinancialReportsController {
             List<Expense> es = expByProp.getOrDefault(pid, List.of());
             BigDecimal gross = sumBookings(bs, Booking::getCharge);
             BigDecimal commission = sumBookings(bs, Booking::getCommission);
-            BigDecimal climate = sumBookings(bs, Booking::getRentalTax);
+            BigDecimal climate = sumBookings(bs, Booking::getClimateFee);
             BigDecimal ownerExpenses = sumExp(es);
             BigDecimal net = BookingsUtils.normalizeMoney(gross.subtract(commission).subtract(climate).subtract(ownerExpenses));
             BigDecimal received = sumBookings(bs, Booking::getReceived);
@@ -75,17 +71,16 @@ public class FinancialReportsController {
             long nights = bs.stream().mapToLong(b -> b.getNumOfNights() == null ? 0 : b.getNumOfNights()).sum();
             rows.add(new ProfitRow(pid, name, bs.size(), nights, gross, commission, climate, ownerExpenses, net, received, balance));
         }
-        Map<String, String> categoryNames = expenseCategoryRepository.findAllByOrderByDisplayOrderAscNameAsc().stream()
-                .collect(Collectors.toMap(ExpenseCategory::getId, ExpenseCategory::getName, (a,b)->a));
         Map<String, BigDecimal> expByCat = new LinkedHashMap<>();
         for (Expense e : expenses) {
-            String key = e.getCategoryId() == null || e.getCategoryId().isBlank() ? "__uncategorized__" : e.getCategoryId();
+            String key = com.leonsoft.models.ExpenseCategoryOption.normalizedId(e.getCategoryId());
+            if (key == null) key = "__uncategorized__";
             expByCat.merge(key, e.getAmount() == null ? BigDecimal.ZERO : e.getAmount(), BigDecimal::add);
         }
         List<ExpenseCategoryTotal> expensesByCategory = expByCat.entrySet().stream()
                 .map(entry -> new ExpenseCategoryTotal(
                         "__uncategorized__".equals(entry.getKey()) ? null : entry.getKey(),
-                        "__uncategorized__".equals(entry.getKey()) ? "Uncategorized" : categoryNames.getOrDefault(entry.getKey(), entry.getKey()),
+                        "__uncategorized__".equals(entry.getKey()) ? "Uncategorized" : com.leonsoft.models.ExpenseCategoryOption.labelFor(entry.getKey()),
                         BookingsUtils.normalizeMoney(entry.getValue())))
                 .sorted((a,b) -> b.amount().compareTo(a.amount()))
                 .toList();

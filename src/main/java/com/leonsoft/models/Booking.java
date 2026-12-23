@@ -57,12 +57,12 @@ public class Booking {
     private java.math.BigDecimal commission;
 
     @Convert(converter = MoneyCentsConverter.class)
-    @Column(name = "rental_tax", columnDefinition = INTEGER_COLUMN)
-    private java.math.BigDecimal rentalTax;
+    @Column(name = "climate_fee", columnDefinition = INTEGER_COLUMN)
+    private java.math.BigDecimal climateFee;
 
     @Convert(converter = MoneyCentsConverter.class)
     @Column(name = "balance", columnDefinition = INTEGER_COLUMN)
-    // Balance excludes rental tax; rental subtotal is derived as charge - rentalTax.
+    // Balance excludes rental tax; rental subtotal is derived as charge - climateFee.
     private java.math.BigDecimal balance;  // balance = charge - (received + commission)
 
     @Column(name = "name")

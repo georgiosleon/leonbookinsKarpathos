@@ -64,7 +64,7 @@ describe('BookingPage', () => {
       { id: '1', name: 'Maria K', tel: '6977', email: 'maria@test.com', startDate: '10/07/2026', endDate: '12/07/2026', status: 'active', roomId: 'APT1', numOfGuests: 2, agency: 'direct' },
       { id: '2', name: 'John D', tel: '1234', email: 'john@test.com', startDate: '15/07/2026', endDate: '16/07/2026', status: 'active', roomId: 'APT1', numOfGuests: 1, agency: 'direct' },
     ]);
-    fetchResources.mockResolvedValue([{ id: 'APT1', type: 'rooms', name: 'APT 1', active: true, rentalTaxPerNight: 0 }]);
+    fetchResources.mockResolvedValue([{ id: 'APT1', type: 'rooms', name: 'APT 1', active: true, climateFeePerNight: 0 }]);
     fetchAvailabilitySettings.mockResolvedValue({ rooms: true });
     fetchCustomerTypes.mockResolvedValue([]);
     fetchBookingAgencies.mockResolvedValue([{ id: 'direct', name: 'Direct', active: true, displayOrder: 1 }]);

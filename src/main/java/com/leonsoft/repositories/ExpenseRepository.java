@@ -8,5 +8,4 @@ import org.springframework.data.repository.CrudRepository;
 public interface ExpenseRepository extends CrudRepository<Expense, String> {
     List<Expense> findAllByOrderByExpenseDateDesc();
     List<Expense> findByExpenseDateBetweenOrderByExpenseDateDesc(LocalDate from, LocalDate to);
-    boolean existsByCategoryId(String categoryId);
 }
