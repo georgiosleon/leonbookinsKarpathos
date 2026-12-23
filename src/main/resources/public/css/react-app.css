@@ -622,6 +622,11 @@ textarea {
   border-color: #3a9d5d;
   color: #1f6a3a;
 }
+.timeline-container .vis-item.booking-status-closed {
+  background-color: #1f2937;
+  border-color: #111827;
+  color: #f9fafb;
+}
 .timeline-container .vis-item.booking-status-cancelled,
 .timeline-panel-cancelled .vis-item.booking-status-cancelled {
   background-color: #fde8e8;
@@ -1515,6 +1520,11 @@ input::placeholder, textarea::placeholder { color: var(--app-muted); opacity: 0.
   border-color: #ffd166 !important;
   color: #ffe8a3 !important;
 }
+[data-theme="hacker-blue"] .timeline-container .vis-item.booking-status-closed {
+  background-color: #111111 !important;
+  border-color: #9ca3af !important;
+  color: #f3f4f6 !important;
+}
 [data-theme="hacker-blue"] .timeline-container .vis-item.booking-status-cancelled {
   background-color: #120505 !important;
   border-color: #ff6b6b !important;
@@ -2374,3 +2384,12 @@ dialog, .dialog-backdrop {
   .guided-help { position: static; }
   .guided-help-panel { position: fixed; right: 12px; left: 12px; top: 76px; width: auto; max-height: calc(100vh - 90px); }
 }
+
+/* Booking update confirmation */
+.booking-change-list {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+  max-height: 40vh;
+  overflow: auto;
+}
+.booking-change-list li { margin: 0.25rem 0; word-break: break-word; }

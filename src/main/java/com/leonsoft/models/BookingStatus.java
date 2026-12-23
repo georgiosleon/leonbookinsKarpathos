@@ -10,9 +10,13 @@ import java.util.List;
 public enum BookingStatus {
     ACTIVE("active"),
     PAID("paid"),
-    CANCELLED("cancelled");
+    CANCELLED("cancelled"),
+    CLOSED("closed");
 
+    /** Statuses that count as revenue/bookable in reports. */
     public static final List<BookingStatus> BOOKABLE = List.of(ACTIVE, PAID);
+    /** Statuses that block room availability (unavailable). */
+    public static final List<BookingStatus> BLOCKING = List.of(ACTIVE, PAID, CLOSED);
 
     private final String value;
 
@@ -52,6 +56,21 @@ public enum BookingStatus {
         }
     }
 
+    public static boolean blocksAvailability(BookingStatus status) {
+        return status == ACTIVE || status == PAID || status == CLOSED;
+    }
+
+    public static boolean blocksAvailability(String status) {
+        if (status == null) {
+            return false;
+        }
+        try {
+            return blocksAvailability(from(status));
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
     public static boolean isCancelled(BookingStatus status) {
         return status == CANCELLED;
     }
@@ -65,5 +84,9 @@ public enum BookingStatus {
         } catch (IllegalArgumentException ex) {
             return false;
         }
+    }
+
+    public static boolean isClosed(BookingStatus status) {
+        return status == CLOSED;
     }
 }

@@ -9,14 +9,16 @@ export function ConfirmDialog({
   tone = 'danger',
   onConfirm,
   onCancel,
+  open,
 }) {
   const cancelRef = useRef(null);
   const onCancelRef = useRef(onCancel);
   const { t } = useLanguage();
   onCancelRef.current = onCancel;
 
+  const isOpen = open ?? Boolean(message);
   useEffect(() => {
-    if (!message) return undefined;
+    if (!isOpen) return undefined;
     const previousFocus = document.activeElement;
     cancelRef.current?.focus();
     const handleKeyDown = (event) => {
@@ -27,9 +29,9 @@ export function ConfirmDialog({
       document.removeEventListener('keydown', handleKeyDown);
       previousFocus?.focus?.();
     };
-  }, [message]);
+  }, [isOpen]);
 
-  if (!message) return null;
+  if (!isOpen) return null;
 
   return (
     <div

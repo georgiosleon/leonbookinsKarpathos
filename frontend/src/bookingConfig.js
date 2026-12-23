@@ -10,7 +10,6 @@ export const AGENCY_EMOJIS = {
   hotelscom: '🛎️',
   tui: '🌴',
   jet2holidays: '☀️',
-  closed: '⛔',
 };
 
 const roomAgencies = [
@@ -25,7 +24,6 @@ const roomAgencies = [
   { id: 'hotelscom', text: 'Hotels.com', emoji: '🛎️' },
   { id: 'tui', text: 'TUI', emoji: '🌴' },
   { id: 'jet2holidays', text: 'Jet2holidays', emoji: '☀️' },
-  { id: 'closed', text: 'Closed', emoji: '⛔' },
 ];
 
 export const bookingModes = {
@@ -36,8 +34,9 @@ export const bookingModes = {
     agencies: roomAgencies,
     statuses: [
       { id: 'active', text: 'Active', emoji: '🔵' },
-      { id: 'cancelled', text: 'Cancelled', emoji: '🔴' },
       { id: 'paid', text: 'Paid', emoji: '✅' },
+      { id: 'closed', text: 'Closed', emoji: '⚫' },
+      { id: 'cancelled', text: 'Cancelled', emoji: '🔴' },
     ],
     timelinePrefix: '',
     timelineGuestLabel: '👤',
@@ -76,9 +75,13 @@ export function isBookableStatus(statusId) {
   return statusId === 'active' || statusId === 'paid';
 }
 
+export function blocksAvailabilityStatus(statusId) {
+  return statusId === 'active' || statusId === 'paid' || statusId === 'closed';
+}
+
 export const guestCounts = [1, 2, 3, 4, 5, 6];
 export const timelineStatuses = {
-  bookable: ['active', 'paid'],
+  bookable: ['active', 'paid', 'closed'],
   cancelled: ['cancelled'],
 };
 

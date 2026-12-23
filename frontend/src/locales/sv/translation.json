@@ -658,5 +658,12 @@
   "Optionally link a booking (filtered by date/property).": "Länka valfritt en bokning (filtrerad efter datum/fastighet).",
   "Save. Use filters/edit/delete in the table below.": "Spara. Använd filter/redigera/ta bort i tabellen nedan.",
   "Try: mark paid, climate fee, reports...": "Prova: betald, klimatavgift, rapporter...",
-  "Type to search...": "Type to search..."
+  "Type to search...": "Type to search...",
+  "Duplicate": "Duplicate",
+  "Duplicate as new booking": "Duplicate as new booking",
+  "Duplicating booking. Review and save as a new booking.": "Duplicating booking. Review and save as a new booking.",
+  "Confirm booking update": "Confirm booking update",
+  "Review the changes before saving:": "Review the changes before saving:",
+  "Update booking": "Update booking",
+  "No changes to save.": "No changes to save."
 }

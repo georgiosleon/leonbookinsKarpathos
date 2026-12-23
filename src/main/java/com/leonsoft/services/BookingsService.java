@@ -164,7 +164,7 @@ public class BookingsService {
         synchronized (roomLock) {
             return transactionTemplate.execute(status -> {
                 if (edDate.isAfter(stDate)
-                        && overlapChecker.isBookable(booking.getStatus())
+                        && overlapChecker.blocksAvailability(booking.getStatus())
                         && availabilityPolicy.preventsOverlap(resource.getType())
                         && overlapChecker.hasOverlap(booking, stDate, edDate)) {
                     String unavailableMessage = "Resource is not available for those dates.";

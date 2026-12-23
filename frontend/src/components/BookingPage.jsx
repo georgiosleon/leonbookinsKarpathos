@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AGENCY_EMOJIS, getBookingMode, isBookableStatus, resourcesForMode } from '../bookingConfig.js';
-import {
-  getInitialBookingSaveMode,
-  storeBookingSaveMode,
-} from '../appConfig.js';
+import { AGENCY_EMOJIS, getBookingMode, resourcesForMode } from '../bookingConfig.js';
+import { storeBookingSaveMode } from '../appConfig.js';
 import {
   bookingToForm,
   defaultDueDateForEndDate,
@@ -93,9 +90,10 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [confirmDeleteBooking, setConfirmDeleteBooking] = useState(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [confirmLoadBooking, setConfirmLoadBooking] = useState(null);
+  const [confirmUpdate, setConfirmUpdate] = useState(null);
   const feedbackRef = useRef(null);
   const formTopRef = useRef(null);
-  const [saveMode, setSaveMode] = useState(getInitialBookingSaveMode);
+  const [saveMode, setSaveMode] = useState('create');
   const [formVisible, setFormVisible] = useState(true);
   const [timelineNameFilter, setTimelineNameFilter] = useState('');
   const [timelineMatchIndex, setTimelineMatchIndex] = useState(0);
@@ -243,6 +241,75 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  function displayValueForChange(key, value) {
+    const v = String(value ?? '');
+    if (key === 'roomId') return mode.resources.find((r) => r.id === v)?.text || v || '—';
+    if (key === 'agency') { const a = mode.agencies.find((x) => x.id === v); return a ? `${a.emoji ? a.emoji + ' ' : ''}${t(a.text)}` : (v || '—'); }
+    if (key === 'customerTypeId') { const ct = customerTypes.find((x) => x.id === v); return ct ? `${ct.emoji ? ct.emoji + ' ' : ''}${ct.name}` : (v || '—'); }
+    if (key === 'status') { const st = mode.statuses.find((x) => x.id === v); return st ? `${st.emoji ? st.emoji + ' ' : ''}${t(st.text)}` : (v || '—'); }
+    if (key === 'numOfGuests') return v ? `${v}P` : '—';
+    return v || '—';
+  }
+
+  function bookingChanges(currentForm, originalBooking) {
+    const original = bookingToForm(originalBooking);
+    const labels = {
+      name: t('Name'),
+      numOfGuests: t('Guests'),
+      agency: t('Agency'),
+      roomId: t('Room'),
+      customerTypeId: t('Customer type'),
+      country: t('Country'),
+      startDate: t('From'),
+      endDate: t('To'),
+      charge: t('Total charged (€)'),
+      commission: t('Commission (€)'),
+      received: t('Received (€)'),
+      dueDate: t('Balance due date'),
+      status: t('Status'),
+      identification: t('Passport / ID'),
+      afm: t('Tax number (ΑΦΜ)'),
+      email: t('Email'),
+      tel: t('Telephone'),
+      voucher: t('Voucher'),
+      taxRefNumber: t('Tax reference'),
+      invoiceNumber: t('Invoice number'),
+      platformReservationId: t('Platform reservation ID'),
+      extraInfo: t('Notes'),
+    };
+    return Object.keys(labels)
+      .filter((key) => String(currentForm[key] ?? '') !== String(original[key] ?? ''))
+      .map((key) => ({ key, label: labels[key], from: displayValueForChange(key, original[key]), to: displayValueForChange(key, currentForm[key]) }));
+  }
+
+  async function performSave(payload, isEditing) {
+    setBusy(true);
+    try {
+      const savedBooking = isEditing
+        ? await updateBooking({ ...payload, id: selectedBooking.id })
+        : await saveBooking(payload);
+      setBookings((current) => (
+        isEditing
+          ? current.map((booking) => booking.id === savedBooking.id ? savedBooking : booking)
+          : [...current, savedBooking]
+      ));
+      setSelectedBooking(savedBooking);
+      setForm(bookingToForm(savedBooking));
+      setSaveMode(storeBookingSaveMode('edit'));
+      if (savedBooking.status === 'cancelled') {
+        setNotice(isEditing
+          ? t('Cancelled booking updated.')
+          : t('Cancelled booking saved and shown in the cancelled bookings timeline.'));
+      } else {
+        setNotice(t(isEditing ? 'Booking updated.' : 'Booking saved.'));
+      }
+    } catch (requestError) {
+      showError(t('Could not save booking: {error}', { error: requestError.message }));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     showError('');
@@ -261,39 +328,25 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
       showError(t('Enter a valid email address.'));
       return;
     }
-    const ignoredBookingId = saveMode === 'edit' ? selectedBooking?.id : null;
+    const isEditing = saveMode === 'edit' && !!selectedBooking;
+    const ignoredBookingId = isEditing ? selectedBooking?.id : null;
     const preventOverlap = availabilitySettings?.[baseMode.id] ?? true;
     if (preventOverlap && hasAvailabilityConflict(payload, bookings, ignoredBookingId)) {
       showError(t(mode.unavailableMessage));
       return;
     }
 
-    setBusy(true);
-    try {
-      const isEditing = saveMode === 'edit' && selectedBooking;
-      const savedBooking = isEditing
-        ? await updateBooking({ ...payload, id: selectedBooking.id })
-        : await saveBooking(payload);
-      setBookings((current) => (
-        isEditing
-          ? current.map((booking) => booking.id === savedBooking.id ? savedBooking : booking)
-          : [...current, savedBooking]
-      ));
-      setSelectedBooking(savedBooking);
-      setForm(bookingToForm(savedBooking));
-      setSaveMode(storeBookingSaveMode('edit'));
-      if (isBookableStatus(savedBooking.status)) {
-        setNotice(t(isEditing ? 'Booking updated.' : 'Booking saved.'));
-      } else {
-        setNotice(isEditing
-          ? t('Cancelled booking updated.')
-          : t('Cancelled booking saved and shown in the cancelled bookings timeline.'));
+    if (isEditing) {
+      const changes = bookingChanges(form, selectedBooking);
+      if (changes.length === 0) {
+        setNotice(t('No changes to save.'));
+        return;
       }
-    } catch (requestError) {
-      showError(t('Could not save booking: {error}', { error: requestError.message }));
-    } finally {
-      setBusy(false);
+      setConfirmUpdate({ payload, changes });
+      return;
     }
+
+    await performSave(payload, false);
   }
 
   function requestDeleteBooking(booking) {
@@ -310,7 +363,13 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     try {
       await deleteBookingRequest(booking.id);
       setBookings((current) => current.filter((item) => item.id !== booking.id));
-      setSelectedBooking((current) => current?.id === booking.id ? null : current);
+      setSelectedBooking((current) => {
+        if (current?.id === booking.id) {
+          setSaveMode(storeBookingSaveMode('create'));
+          return null;
+        }
+        return current;
+      });
       setNotice(t('Booking deleted.'));
     } catch (requestError) {
       showError(t('Could not delete booking: {error}', { error: requestError.message }));
@@ -320,6 +379,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
   function applySelectedBooking(booking) {
     setSelectedBooking(booking);
     setForm(bookingToForm(booking));
+    setSaveMode(storeBookingSaveMode('edit'));
     showError('');
     setNotice('');
     const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(booking.startDate ?? '');
@@ -382,10 +442,17 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  function handleSaveModeChange() {
-    const nextMode = saveMode === 'edit' ? 'create' : 'edit';
-    setSaveMode(storeBookingSaveMode(nextMode));
-    setNotice('');
+  function handleDuplicate() {
+    if (!selectedBooking) return;
+    setSelectedBooking(null);
+    setSaveMode(storeBookingSaveMode('create'));
+    showError('');
+    setNotice(t('Duplicating booking. Review and save as a new booking.'));
+    bookableTimelineRef.current?.clearSelection();
+    cancelledTimelineRef.current?.clearSelection();
+    requestAnimationFrame(() => {
+      formTopRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    });
   }
 
   async function handleLogout() {
@@ -484,16 +551,15 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
           <div />
           <div className="booking-form-heading-actions">
             <div className="booking-form-toggle-actions">
-              {canManageBookings ? (
+              {canManageBookings && selectedBooking ? (
                 <button
                   type="button"
-                  className="button button-muted save-mode-toggle icon-toggle"
-                  aria-pressed={saveMode === 'edit'}
-                  onClick={handleSaveModeChange}
-                  title={saveMode === 'edit' ? t('Switch to create new booking') : t('Switch to update selected booking')}
+                  className="button button-muted icon-toggle"
+                  onClick={handleDuplicate}
+                  title={t('Duplicate as new booking')}
                 >
-                  <span aria-hidden="true">{saveMode === 'edit' ? '✏️' : '➕'}</span>
-                  <span>{saveMode === 'edit' ? t('Mode: update selected') : t('Mode: create new')}</span>
+                  <span aria-hidden="true">⎘ </span>
+                  <span>{t('Duplicate')}</span>
                 </button>
               ) : null}
               <button
@@ -704,6 +770,25 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
         canDelete={canManageBookings}
         emptyMessage={timelineEmptyMessage}
         highlightRange={{ start: form.startDate, end: form.endDate }}
+      />
+
+      <ConfirmDialog
+        title={t('Confirm booking update')}
+        message={confirmUpdate ? (
+          <div>
+            <p style={{ marginTop: 0 }}>{t('Review the changes before saving:')}</p>
+            <ul className="booking-change-list">
+              {confirmUpdate.changes.map((c) => (
+                <li key={c.key}><strong>{c.label}:</strong> {c.from} {'→'} {c.to}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        confirmLabel={t('Update booking')}
+        cancelLabel={t('Cancel')}
+        tone="warning"
+        onConfirm={async () => { const pending = confirmUpdate; setConfirmUpdate(null); if (pending) await performSave(pending.payload, true); }}
+        onCancel={() => setConfirmUpdate(null)}
       />
 
       <ConfirmDialog

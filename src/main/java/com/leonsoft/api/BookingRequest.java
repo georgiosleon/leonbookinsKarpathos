@@ -32,7 +32,7 @@ public record BookingRequest(
       @DecimalMin("0.0") BigDecimal received,
       String dueDate,
       BigDecimal balance,
-      @NotBlank @Pattern(regexp = "active|paid|cancelled") String status,
+      @NotBlank @Pattern(regexp = "active|paid|cancelled|closed") String status,
       @Size(max = 120) String identification,
       @Size(max = 40) String afm,
       @Email @Size(max = 254) String email,

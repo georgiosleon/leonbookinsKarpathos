@@ -97,15 +97,17 @@ export function estimateRentalSubTotal(charge, climateFee = 0) {
   return (Number(charge) || 0) - (Number(climateFee) || 0);
 }
 
+const BLOCKING_STATUSES = ['active', 'paid', 'closed'];
+
 export function hasAvailabilityConflict(candidate, bookings, ignoredBookingId = null) {
-  if (!['active', 'paid'].includes(candidate.status)) return false;
+  if (!BLOCKING_STATUSES.includes(candidate.status)) return false;
   const candidateStart = europeanToIsoDate(candidate.startDate);
   const candidateEnd = europeanToIsoDate(candidate.endDate);
   if (!candidateStart || !candidateEnd || candidateStart >= candidateEnd) return false;
 
   return bookings.some((booking) => {
     if (booking.id === ignoredBookingId) return false;
-    if (booking.roomId !== candidate.roomId || !['active', 'paid'].includes(booking.status)) {
+    if (booking.roomId !== candidate.roomId || !BLOCKING_STATUSES.includes(booking.status)) {
       return false;
     }
 
@@ -121,7 +123,7 @@ export function getUnavailableRoomIds({ startDate, endDate, bookings, roomIds, i
   for (const roomId of roomIds) {
     const conflict = bookings.some((booking) => {
       if (booking.id === ignoredBookingId) return false;
-      if (booking.roomId !== roomId || !['active', 'paid'].includes(booking.status)) return false;
+      if (booking.roomId !== roomId || !BLOCKING_STATUSES.includes(booking.status)) return false;
       const bookingStart = europeanToIsoDate(booking.startDate);
       const bookingEnd = europeanToIsoDate(booking.endDate);
       return bookingStart && bookingEnd && startDate < bookingEnd && bookingStart < endDate;
@@ -205,7 +207,10 @@ export function toTimelineItem(booking, mode, { t = (v) => v, locale = 'en-GB', 
   const safeName = escapeHtml(booking.name ?? '');
   const guestCount = booking.numOfGuests ?? '';
   const nights = booking.numOfNights ?? '';
-  const status = booking.status === 'cancelled' ? 'cancelled' : booking.status === 'paid' ? 'paid' : 'active';
+  const status = booking.status === 'cancelled' ? 'cancelled'
+    : booking.status === 'paid' ? 'paid'
+    : booking.status === 'closed' ? 'closed'
+    : 'active';
   const className = `booking-status-${status}`;
 
   const money = (value) => {

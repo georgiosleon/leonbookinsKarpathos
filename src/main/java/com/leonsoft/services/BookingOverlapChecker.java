@@ -27,4 +27,8 @@ public class BookingOverlapChecker {
     public boolean isBookable(BookingStatus status) {
         return BookingStatus.isBookable(status);
     }
+
+    public boolean blocksAvailability(BookingStatus status) {
+        return BookingStatus.blocksAvailability(status);
+    }
 }
