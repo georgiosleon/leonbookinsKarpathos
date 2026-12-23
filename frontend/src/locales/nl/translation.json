@@ -658,12 +658,12 @@
   "Optionally link a booking (filtered by date/property).": "Koppel optioneel een boeking (gefilterd op datum/accommodatie).",
   "Save. Use filters/edit/delete in the table below.": "Sla op. Gebruik filters/bewerken/verwijderen in de tabel.",
   "Try: mark paid, climate fee, reports...": "Probeer: betaald, klimaatbelasting, rapporten...",
-  "Type to search...": "Type to search...",
-  "Duplicate": "Duplicate",
-  "Duplicate as new booking": "Duplicate as new booking",
-  "Duplicating booking. Review and save as a new booking.": "Duplicating booking. Review and save as a new booking.",
-  "Confirm booking update": "Confirm booking update",
-  "Review the changes before saving:": "Review the changes before saving:",
-  "Update booking": "Update booking",
-  "No changes to save.": "No changes to save."
+  "Type to search...": "Typ om te zoeken...",
+  "Duplicate": "Dupliceren",
+  "Duplicate as new booking": "Dupliceren als nieuwe boeking",
+  "Duplicating booking. Review and save as a new booking.": "Boeking gedupliceerd. Controleer en sla op als nieuwe boeking.",
+  "Confirm booking update": "Boekingswijziging bevestigen",
+  "Review the changes before saving:": "Controleer de wijzigingen voordat u opslaat:",
+  "Update booking": "Boeking bijwerken",
+  "No changes to save.": "Geen wijzigingen om op te slaan."
 }

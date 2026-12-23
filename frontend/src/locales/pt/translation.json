@@ -658,12 +658,12 @@
   "Optionally link a booking (filtered by date/property).": "Opcionalmente ligue uma reserva (filtrada por data/propriedade).",
   "Save. Use filters/edit/delete in the table below.": "Guarde. Use filtros/editar/eliminar na tabela abaixo.",
   "Try: mark paid, climate fee, reports...": "Tente: pago, taxa climática, relatórios...",
-  "Type to search...": "Type to search...",
-  "Duplicate": "Duplicate",
-  "Duplicate as new booking": "Duplicate as new booking",
-  "Duplicating booking. Review and save as a new booking.": "Duplicating booking. Review and save as a new booking.",
-  "Confirm booking update": "Confirm booking update",
-  "Review the changes before saving:": "Review the changes before saving:",
-  "Update booking": "Update booking",
-  "No changes to save.": "No changes to save."
+  "Type to search...": "Digite para pesquisar...",
+  "Duplicate": "Duplicar",
+  "Duplicate as new booking": "Duplicar como nova reserva",
+  "Duplicating booking. Review and save as a new booking.": "Reserva duplicada. Revise e salve como nova reserva.",
+  "Confirm booking update": "Confirmar atualização da reserva",
+  "Review the changes before saving:": "Revise as alterações antes de salvar:",
+  "Update booking": "Atualizar reserva",
+  "No changes to save.": "Não há alterações para salvar."
 }

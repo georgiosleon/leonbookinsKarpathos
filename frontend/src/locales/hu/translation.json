@@ -658,12 +658,12 @@
   "Optionally link a booking (filtered by date/property).": "Opcionálisan kapcsolj foglalást (dátum/ingatlan szerint szűrve).",
   "Save. Use filters/edit/delete in the table below.": "Ments. Használd a szűrőket/szerkesztést/törlést a táblázatban.",
   "Try: mark paid, climate fee, reports...": "Próbáld: fizetve, klíma díj, jelentések...",
-  "Type to search...": "Type to search...",
-  "Duplicate": "Duplicate",
-  "Duplicate as new booking": "Duplicate as new booking",
-  "Duplicating booking. Review and save as a new booking.": "Duplicating booking. Review and save as a new booking.",
-  "Confirm booking update": "Confirm booking update",
-  "Review the changes before saving:": "Review the changes before saving:",
-  "Update booking": "Update booking",
-  "No changes to save.": "No changes to save."
+  "Type to search...": "Írjon a kereséshez...",
+  "Duplicate": "Duplikálás",
+  "Duplicate as new booking": "Duplikálás új foglalásként",
+  "Duplicating booking. Review and save as a new booking.": "Foglalás duplikálva. Ellenőrizze, majd mentse új foglalásként.",
+  "Confirm booking update": "Foglalás frissítésének megerősítése",
+  "Review the changes before saving:": "Mentés előtt ellenőrizze a módosításokat:",
+  "Update booking": "Foglalás frissítése",
+  "No changes to save.": "Nincs mentendő módosítás."
 }

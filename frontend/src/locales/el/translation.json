@@ -658,12 +658,12 @@
   "Optionally link a booking (filtered by date/property).": "Προαιρετικά συνδέστε κράτηση (φιλτράρεται ανά ημερομηνία/ακίνητο).",
   "Save. Use filters/edit/delete in the table below.": "Αποθηκεύστε. Χρησιμοποιήστε φίλτρα/επεξεργασία/διαγραφή στον πίνακα.",
   "Try: mark paid, climate fee, reports...": "Δοκιμάστε: mark paid, τέλος διαμονής, αναφορές...",
-  "Type to search...": "Type to search...",
-  "Duplicate": "Duplicate",
-  "Duplicate as new booking": "Duplicate as new booking",
-  "Duplicating booking. Review and save as a new booking.": "Duplicating booking. Review and save as a new booking.",
-  "Confirm booking update": "Confirm booking update",
-  "Review the changes before saving:": "Review the changes before saving:",
-  "Update booking": "Update booking",
-  "No changes to save.": "No changes to save."
+  "Type to search...": "Πληκτρολογήστε για αναζήτηση...",
+  "Duplicate": "Αντιγραφή",
+  "Duplicate as new booking": "Αντιγραφή ως νέα κράτηση",
+  "Duplicating booking. Review and save as a new booking.": "Αντιγραφή κράτησης. Ελέγξτε και αποθηκεύστε ως νέα κράτηση.",
+  "Confirm booking update": "Επιβεβαίωση ενημέρωσης κράτησης",
+  "Review the changes before saving:": "Ελέγξτε τις αλλαγές πριν την αποθήκευση:",
+  "Update booking": "Ενημέρωση κράτησης",
+  "No changes to save.": "Δεν υπάρχουν αλλαγές για αποθήκευση."
 }

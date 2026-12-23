@@ -40,7 +40,6 @@ public final class ReportMessages {
             case "abnb" -> "agency.rooms.abnb";
             case "bookingcom" -> "agency.rooms.bookingcom";
             case "walkin" -> "agency.rooms.walkin";
-            case "closed" -> "agency.rooms.closed";
             default -> null;
         };
         return key == null ? agency : text(locale, "report." + key);

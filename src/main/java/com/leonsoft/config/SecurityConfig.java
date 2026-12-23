@@ -62,8 +62,6 @@ public class SecurityConfig {
                         .hasAnyRole("ADMIN", "OPERATOR", "GUEST")
                     .requestMatchers(HttpMethod.GET, "/api/v1/rooms")
                         .hasAnyRole("ADMIN", "OPERATOR", "GUEST")
-                    .requestMatchers(HttpMethod.GET, "/api/v1/booking-agencies")
-                        .hasAnyRole("ADMIN", "OPERATOR", "GUEST")
                     .requestMatchers(HttpMethod.GET, "/api/v1/settings/availability")
                         .hasAnyRole("ADMIN", "OPERATOR", "GUEST")
                     // Reports/export are available to admins only; operators and guests cannot access reports.
@@ -87,12 +85,6 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.PUT, "/api/v1/rooms", "/api/v1/rooms/**")
                         .hasRole("ADMIN")
                     .requestMatchers(HttpMethod.DELETE, "/api/v1/rooms", "/api/v1/rooms/**")
-                        .hasRole("ADMIN")
-                    .requestMatchers(HttpMethod.POST, "/api/v1/booking-agencies", "/api/v1/booking-agencies/**")
-                        .hasRole("ADMIN")
-                    .requestMatchers(HttpMethod.PUT, "/api/v1/booking-agencies", "/api/v1/booking-agencies/**")
-                        .hasRole("ADMIN")
-                    .requestMatchers(HttpMethod.DELETE, "/api/v1/booking-agencies", "/api/v1/booking-agencies/**")
                         .hasRole("ADMIN")
                     // Expense management is admin-only.
                     .requestMatchers(HttpMethod.GET, "/api/v1/expenses", "/api/v1/expenses/**")

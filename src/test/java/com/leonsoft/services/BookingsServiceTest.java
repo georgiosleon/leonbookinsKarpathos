@@ -80,9 +80,7 @@ class BookingsServiceTest {
         lenient().when(customerTypeService.namesById()).thenReturn(java.util.Map.of());
         lenient().when(bookingAgencyService.requireExisting(any())).thenAnswer(inv -> {
             String id = inv.getArgument(0);
-            com.leonsoft.models.BookingAgency a = new com.leonsoft.models.BookingAgency(id, id);
-            a.setActive(true);
-            return a;
+            return new com.leonsoft.models.BookingAgencyOption(id, id, true, 1);
         });
         lenient().when(climateFeeRateService.totalForStay(any(), any(), any())).thenReturn(java.math.BigDecimal.ZERO);
         lenient().when(transactionTemplate.execute(any())).thenAnswer(inv -> {
@@ -385,11 +383,7 @@ class BookingsServiceTest {
         booking.setAgency("bookingcom");
         booking.setNumOfGuests(99);
         when(resourceService.requireExisting("APT2")).thenReturn(new Room("APT2", "rooms", "APT 2"));
-        when(bookingAgencyService.requireExisting("bookingcom")).thenAnswer(inv -> {
-            com.leonsoft.models.BookingAgency a = new com.leonsoft.models.BookingAgency("bookingcom", "Booking.com");
-            a.setActive(true);
-            return a;
-        });
+        when(bookingAgencyService.requireExisting("bookingcom")).thenReturn(new com.leonsoft.models.BookingAgencyOption("bookingcom", "Booking.com", true, 1));
         when(guestCountOptionService.requireExistingByValue(99))
                 .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected guest count is not available."));
 

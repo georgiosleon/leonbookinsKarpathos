@@ -208,37 +208,23 @@ export async function fetchGuestCountOptions() {
 }
 
 export async function fetchBookingAgencies() {
-  const response = await request('/api/v1/booking-agencies');
-  return response.json();
+  return [
+    { id: 'direct', name: 'Direct / Website', emoji: '🌐', active: true, displayOrder: 1 },
+    { id: 'abnb', name: 'AirBnB', emoji: '🏠', active: true, displayOrder: 2 },
+    { id: 'bookingcom', name: 'Booking.com', emoji: '🔵', active: true, displayOrder: 3 },
+    { id: 'walkin', name: 'Walk-in', emoji: '🚶', active: true, displayOrder: 4 },
+    { id: 'vrbo', name: 'Vrbo', emoji: '🏖️', active: true, displayOrder: 5 },
+    { id: 'expedia', name: 'Expedia', emoji: '✈️', active: true, displayOrder: 6 },
+    { id: 'agoda', name: 'Agoda', emoji: '🏨', active: true, displayOrder: 7 },
+    { id: 'tripcom', name: 'Trip.com', emoji: '🧳', active: true, displayOrder: 8 },
+    { id: 'hotelscom', name: 'Hotels.com', emoji: '🛎️', active: true, displayOrder: 9 },
+    { id: 'tui', name: 'TUI', emoji: '🌴', active: true, displayOrder: 10 },
+    { id: 'jet2holidays', name: 'Jet2holidays', emoji: '☀️', active: true, displayOrder: 11 },
+  ];
 }
 
-export async function createBookingAgency(payload) {
-  const csrf = await csrfHeaders();
-  const response = await request('/api/v1/booking-agencies', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...csrf },
-    body: JSON.stringify(payload),
-  });
-  return response.json();
-}
 
-export async function updateBookingAgency(id, payload) {
-  const csrf = await csrfHeaders();
-  const response = await request(`/api/v1/booking-agencies/${encodeURIComponent(id)}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...csrf },
-    body: JSON.stringify(payload),
-  });
-  return response.json();
-}
 
-export async function deleteBookingAgency(id) {
-  const csrf = await csrfHeaders();
-  await request(`/api/v1/booking-agencies/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-    headers: csrf,
-  });
-}
 
 
 

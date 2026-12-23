@@ -658,12 +658,12 @@
   "Optionally link a booking (filtered by date/property).": "Volitelně propojte rezervaci (filtrovanou podle data/objektu).",
   "Save. Use filters/edit/delete in the table below.": "Uložte. Použijte filtry/úpravy/smazání v tabulce níže.",
   "Try: mark paid, climate fee, reports...": "Zkuste: zaplaceno, klimatický poplatek, reporty...",
-  "Type to search...": "Type to search...",
-  "Duplicate": "Duplicate",
-  "Duplicate as new booking": "Duplicate as new booking",
-  "Duplicating booking. Review and save as a new booking.": "Duplicating booking. Review and save as a new booking.",
-  "Confirm booking update": "Confirm booking update",
-  "Review the changes before saving:": "Review the changes before saving:",
-  "Update booking": "Update booking",
-  "No changes to save.": "No changes to save."
+  "Type to search...": "Pište pro vyhledávání...",
+  "Duplicate": "Duplikovat",
+  "Duplicate as new booking": "Duplikovat jako novou rezervaci",
+  "Duplicating booking. Review and save as a new booking.": "Rezervace zduplikována. Zkontrolujte a uložte jako novou rezervaci.",
+  "Confirm booking update": "Potvrdit aktualizaci rezervace",
+  "Review the changes before saving:": "Před uložením zkontrolujte změny:",
+  "Update booking": "Aktualizovat rezervaci",
+  "No changes to save.": "Žádné změny k uložení."
 }

@@ -131,13 +131,7 @@ public class BookingsService {
 
         if (booking.getAgency() != null && !booking.getAgency().isBlank()) {
             var agency = bookingAgencyService.requireExisting(booking.getAgency());
-            if (!agency.isActive()) {
-                boolean sameExistingAgency = existing != null && booking.getAgency().equals(existing.getAgency());
-                if (!sameExistingAgency) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected agency is not available.");
-                }
-            }
-            booking.setAgency(agency.getId());
+            booking.setAgency(agency.id());
         }
 
         if (booking.getNumOfGuests() != null) {
