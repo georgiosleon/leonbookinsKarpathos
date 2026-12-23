@@ -26,8 +26,8 @@ class BookingsPDFExporterTest {
         booking.setName("Κράτηση");
         booking.setNumOfGuests(2);
         booking.setNumOfNights(9);
-        booking.setCharge(new java.math.BigDecimal("22000.0"));
-        booking.setReceived(new java.math.BigDecimal("0.0"));
+        booking.setGrossTotal(new java.math.BigDecimal("22000.0"));
+        booking.setReceivedTotal(new java.math.BigDecimal("0.0"));
         booking.setBalance(new java.math.BigDecimal("22000.0"));
 
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -74,8 +74,8 @@ class BookingsPDFExporterTest {
             booking.setAgency("abnb");
             booking.setNumOfGuests(2);
             booking.setNumOfNights(2);
-            booking.setCharge(new java.math.BigDecimal("200.0"));
-            booking.setReceived(new java.math.BigDecimal("50.0"));
+            booking.setGrossTotal(new java.math.BigDecimal("200.0"));
+            booking.setReceivedTotal(new java.math.BigDecimal("50.0"));
             booking.setBalance(new java.math.BigDecimal("150.0"));
             bookings.add(BookingReportView.from(booking, "APT 2"));
         }

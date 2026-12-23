@@ -19,14 +19,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Booking API.
- */
 @RestController
 @RequestMapping("/api/v1/booking")
 public class BookingsRestController {
     private static final String ADMIN_OR_OPERATOR = "hasAnyRole('ADMIN', 'OPERATOR')";
-
     private static final Logger log = LoggerFactory.getLogger(BookingsRestController.class);
 
     private final BookingsService bookingsService;
@@ -50,37 +46,27 @@ public class BookingsRestController {
             @RequestParam(name = "paymentStatus", required = false, defaultValue = "") String paymentStatus,
             @RequestParam(name = "lang", defaultValue = "en") String language)
             throws IOException {
-        bookingReportService.exportReportToPDF(
-                response,
-                fromDateEuroFmt,
-                toDateEuroFmt,
-                resourceType,
-                agency,
-                customerTypeId,
-                name,
-                paymentStatus,
-                ReportMessages.supportedLocale(language));
+        bookingReportService.exportReportToPDF(response, fromDateEuroFmt, toDateEuroFmt, resourceType, agency, customerTypeId, name, paymentStatus, ReportMessages.supportedLocale(language));
     }
 
     @PostMapping(value = "/save", consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize(ADMIN_OR_OPERATOR)
     BookingResponse create(@Valid @RequestBody BookingRequest request) {
-        return BookingResponse.from(bookingsService.create(request.toBooking()));
+        var saved = bookingsService.create(request.toBooking(), request);
+        return toResponse(saved);
     }
 
     @PutMapping(value = "/update", consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize(ADMIN_OR_OPERATOR)
     BookingResponse update(@Valid @RequestBody BookingRequest request) {
-        return BookingResponse.from(bookingsService.update(request.toBooking()));
+        var saved = bookingsService.update(request.toBooking(), request);
+        return toResponse(saved);
     }
-
 
     @PostMapping(value = "/delete", consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize(ADMIN_OR_OPERATOR)
     Boolean deleteObject(@Valid @RequestBody BookingDeleteRequest request) {
-        if (log.isDebugEnabled()) {
-            log.debug(" Delete    {}", request.id());
-        }
+        if (log.isDebugEnabled()) log.debug(" Delete    {}", request.id());
         bookingsService.deleteObject(request.id());
         return Boolean.TRUE;
     }
@@ -88,6 +74,11 @@ public class BookingsRestController {
     @GetMapping(value = "/getAll", produces = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR', 'GUEST')")
     List<BookingResponse> getAll() {
-        return bookingsService.getAll().stream().map(BookingResponse::from).toList();
+        return bookingsService.getAll().stream().map(this::toResponse).toList();
+    }
+
+    private BookingResponse toResponse(com.leonsoft.models.Booking booking) {
+        var fin = bookingsService.financials();
+        return BookingResponse.from(booking, fin.payments(booking.getId()), fin.costs(booking.getId()), fin.passThroughs(booking.getId()));
     }
 }

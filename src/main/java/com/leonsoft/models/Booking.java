@@ -42,28 +42,20 @@ public class Booking {
     private Integer numOfNights;
 
     @Convert(converter = MoneyCentsConverter.class)
-    @Column(name = "charge", columnDefinition = INTEGER_COLUMN)
-    private java.math.BigDecimal charge;
-
-    @Convert(converter = MoneyCentsConverter.class)
-    @Column(name = "received", columnDefinition = INTEGER_COLUMN)
-    private java.math.BigDecimal received;
+    @Column(name = "gross_total", columnDefinition = INTEGER_COLUMN)
+    private java.math.BigDecimal grossTotal;
 
     @Column(name = "due_date")
     private java.time.LocalDate dueDate;
 
-    @Convert(converter = MoneyCentsConverter.class)
-    @Column(name = "commission", columnDefinition = INTEGER_COLUMN)
-    private java.math.BigDecimal commission;
-
-    @Convert(converter = MoneyCentsConverter.class)
-    @Column(name = "climate_fee", columnDefinition = INTEGER_COLUMN)
-    private java.math.BigDecimal climateFee;
-
-    @Convert(converter = MoneyCentsConverter.class)
-    @Column(name = "balance", columnDefinition = INTEGER_COLUMN)
-    // Balance excludes rental tax; rental subtotal is derived as charge - climateFee.
-    private java.math.BigDecimal balance;  // balance = charge - (received + commission)
+    @Transient
+    private java.math.BigDecimal receivedTotal;
+    @Transient
+    private java.math.BigDecimal costsTotal;
+    @Transient
+    private java.math.BigDecimal passThroughTotal;
+    @Transient
+    private java.math.BigDecimal balance;
 
     @Column(name = "name")
     private String name;

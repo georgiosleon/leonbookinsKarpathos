@@ -378,7 +378,12 @@ class BookingSecurityTest {
         String bookingJson = """
                 {"name":"Alice","numOfGuests":2,"agency":"direct","roomId":"APT2","startDate":"20/06/2026","endDate":"23/06/2026","charge":100,"commission":0,"received":0,"status":"active"}
                 """;
-        when(bookingsService.create(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(bookingsService.create(any(Booking.class), any(com.leonsoft.api.BookingRequest.class))).thenAnswer(inv -> inv.getArgument(0));
+        com.leonsoft.services.BookingFinancialsService fin = org.mockito.Mockito.mock(com.leonsoft.services.BookingFinancialsService.class);
+        when(bookingsService.financials()).thenReturn(fin);
+        when(fin.payments(any())).thenReturn(java.util.List.of());
+        when(fin.costs(any())).thenReturn(java.util.List.of());
+        when(fin.passThroughs(any())).thenReturn(java.util.List.of());
 
         mockMvc.perform(post("/api/v1/booking/save")
                         .with(user("test-admin").roles("ADMIN"))

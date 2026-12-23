@@ -37,6 +37,8 @@ class ExpenseServiceTest {
     private BookingRepository bookingRepository;
     @Mock
     private CurrentUserProvider currentUserProvider;
+    @Mock
+    private com.leonsoft.repositories.BookingCostRepository costRepository;
     @InjectMocks
     private ExpenseService service;
 
@@ -109,6 +111,24 @@ class ExpenseServiceTest {
         Expense saved = service.create(request("booking-1", null));
 
         assertEquals("booking-1", saved.getBookingId());
+    }
+
+    @Test
+    void rejectsLinkedExpenseThatDuplicatesABookingCost() {
+        Booking booking = new Booking();
+        booking.setRoomId("room-1");
+        com.leonsoft.models.BookingCost cost = new com.leonsoft.models.BookingCost();
+        cost.setCategory("CLEANING");
+        cost.setAmount(new BigDecimal("40.00"));
+        when(roomRepository.existsById("room-1")).thenReturn(true);
+        when(bookingRepository.findById("booking-1")).thenReturn(Optional.of(booking));
+        when(costRepository.findByBookingIdOrderByCostDateAsc("booking-1")).thenReturn(java.util.List.of(cost));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.create(request("booking-1", "CLEANING")));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        assertTrue(ex.getMessage().contains("double counting"));
     }
 
     @Test

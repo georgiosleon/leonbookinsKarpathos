@@ -167,12 +167,12 @@ class BookingsReportPdfServiceTest {
     void exportsFilteredByPaymentStatus() throws Exception {
         Booking unpaid = booking("APT2", "Unpaid Guest");
         unpaid.setId("unpaid");
-        unpaid.setReceived(new java.math.BigDecimal("0.00"));
+        unpaid.setReceivedTotal(new java.math.BigDecimal("0.00"));
         unpaid.setBalance(new java.math.BigDecimal("300.00"));
 
         Booking paid = booking("APT2", "Paid Guest");
         paid.setId("paid");
-        paid.setReceived(new java.math.BigDecimal("300.00"));
+        paid.setReceivedTotal(new java.math.BigDecimal("300.00"));
         paid.setBalance(new java.math.BigDecimal("0.00"));
 
         when(resourceService.getAll()).thenReturn(List.of(new Room("APT2", "rooms", "APT 2")));
@@ -206,8 +206,8 @@ class BookingsReportPdfServiceTest {
         booking.setAgency("abnb");
         booking.setNumOfGuests(2);
         booking.setNumOfNights(3);
-        booking.setCharge(new java.math.BigDecimal("300.0"));
-        booking.setReceived(new java.math.BigDecimal("100.0"));
+        booking.setGrossTotal(new java.math.BigDecimal("300.0"));
+        booking.setReceivedTotal(new java.math.BigDecimal("100.0"));
         booking.setBalance(new java.math.BigDecimal("200.0"));
         return booking;
     }

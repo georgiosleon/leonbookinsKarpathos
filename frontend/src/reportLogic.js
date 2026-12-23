@@ -3,7 +3,7 @@ import { europeanToIsoDate, isoToEuropeanDate } from './bookingLogic.js';
 
 export function paymentStatusOf(booking) {
   const balance = Number(booking?.balance ?? 0);
-  const received = Number(booking?.received ?? 0);
+  const received = Number(booking?.received ?? booking?.receivedTotal ?? 0);
   if (balance <= 0) return 'paid';
   if (received > 0) return 'partial';
   return 'unpaid';
@@ -53,10 +53,12 @@ export function summarizeBookings(bookings, mode) {
       bookings: resourceBookings.length,
       guests: resourceBookings.reduce((total, booking) => total + (Number(booking.numOfGuests) || 0), 0),
       nights: resourceBookings.reduce((total, booking) => total + (Number(booking.numOfNights) || 0), 0),
-      charge: sum(resourceBookings, 'charge'),
-      received: sum(resourceBookings, 'received'),
-      commission: sum(resourceBookings, 'commission'),
-      climateFee: sum(resourceBookings, 'climateFee'),
+      charge: sum(resourceBookings, 'charge', 'grossTotal'),
+      received: sum(resourceBookings, 'received', 'receivedTotal'),
+      grossTotal: sum(resourceBookings, 'grossTotal', 'charge'),
+      receivedTotal: sum(resourceBookings, 'receivedTotal', 'received'),
+      commission: sum(resourceBookings, 'commission', 'costsTotal'),
+      climateFee: sum(resourceBookings, 'climateFee', 'passThroughTotal'),
       rentalSubTotal: reportedSubTotal(resourceBookings),
       balance: sum(resourceBookings, 'balance'),
     };
@@ -68,10 +70,12 @@ export function summarizeBookings(bookings, mode) {
     cancelledBookings: cancelledBookings.length,
     guests: bookableBookings.reduce((total, booking) => total + (Number(booking.numOfGuests) || 0), 0),
     nights: bookableBookings.reduce((total, booking) => total + (Number(booking.numOfNights) || 0), 0),
-    charge: sum(bookableBookings, 'charge'),
-    received: sum(bookableBookings, 'received'),
-    commission: sum(bookableBookings, 'commission'),
-    climateFee: sum(bookableBookings, 'climateFee'),
+    charge: sum(bookableBookings, 'charge', 'grossTotal'),
+    received: sum(bookableBookings, 'received', 'receivedTotal'),
+    grossTotal: sum(bookableBookings, 'grossTotal', 'charge'),
+    receivedTotal: sum(bookableBookings, 'receivedTotal', 'received'),
+    commission: sum(bookableBookings, 'commission', 'costsTotal'),
+    climateFee: sum(bookableBookings, 'climateFee', 'passThroughTotal'),
     rentalSubTotal: reportedSubTotal(bookableBookings),
     balance: sum(bookableBookings, 'balance'),
     resources,
@@ -83,7 +87,7 @@ function reportedSubTotal(bookings) {
   if (bookings.every((booking) => booking.rentalSubTotal != null)) {
     return sum(bookings, 'rentalSubTotal');
   }
-  return sum(bookings, 'charge') - sum(bookings, 'climateFee');
+  return sum(bookings, 'charge', 'grossTotal') - sum(bookings, 'climateFee', 'passThroughTotal');
 }
 
 function summarizeByCustomerType(bookings) {
@@ -92,16 +96,18 @@ function summarizeByCustomerType(bookings) {
     const id = booking.customerTypeId || '__none__';
     const name = booking.customerTypeName || (booking.customerTypeId ? booking.customerTypeId : '');
     const existing = groups.get(id) || {
-      id, name, bookings: 0, guests: 0, nights: 0, charge: 0, received: 0, commission: 0, climateFee: 0, rentalSubTotal: 0, balance: 0,
+      id, name, bookings: 0, guests: 0, nights: 0, charge: 0, received: 0, grossTotal: 0, receivedTotal: 0, commission: 0, climateFee: 0, rentalSubTotal: 0, balance: 0,
     };
     existing.bookings += 1;
     existing.guests += Number(booking.numOfGuests) || 0;
     existing.nights += Number(booking.numOfNights) || 0;
-    existing.charge += Number(booking.charge) || 0;
-    existing.received += Number(booking.received) || 0;
-    existing.commission += Number(booking.commission) || 0;
-    existing.climateFee += Number(booking.climateFee) || 0;
-    existing.rentalSubTotal += booking.rentalSubTotal != null ? (Number(booking.rentalSubTotal) || 0) : ((Number(booking.charge) || 0) - (Number(booking.climateFee) || 0));
+    existing.charge += firstNumber(booking, 'charge', 'grossTotal');
+    existing.received += firstNumber(booking, 'received', 'receivedTotal');
+    existing.grossTotal += firstNumber(booking, 'grossTotal', 'charge');
+    existing.receivedTotal += firstNumber(booking, 'receivedTotal', 'received');
+    existing.commission += firstNumber(booking, 'commission', 'costsTotal');
+    existing.climateFee += firstNumber(booking, 'climateFee', 'passThroughTotal');
+    existing.rentalSubTotal += booking.rentalSubTotal != null ? (Number(booking.rentalSubTotal) || 0) : (firstNumber(booking, 'charge', 'grossTotal') - firstNumber(booking, 'climateFee', 'passThroughTotal'));
     existing.balance += Number(booking.balance) || 0;
     if (!existing.name && name) existing.name = name;
     groups.set(id, existing);
@@ -113,8 +119,19 @@ function summarizeByCustomerType(bookings) {
   });
 }
 
-function sum(bookings, field) {
-  return bookings.reduce((total, booking) => total + (Number(booking[field]) || 0), 0);
+function firstNumber(booking, ...fields) {
+  for (const field of fields) {
+    const value = booking?.[field];
+    if (value != null && value !== '') {
+      const amount = Number(value);
+      if (Number.isFinite(amount)) return amount;
+    }
+  }
+  return 0;
+}
+
+function sum(bookings, ...fields) {
+  return bookings.reduce((total, booking) => total + firstNumber(booking, ...fields), 0);
 }
 
 function normalizeIsoDate(value) {

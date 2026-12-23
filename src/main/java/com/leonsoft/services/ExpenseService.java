@@ -2,12 +2,15 @@ package com.leonsoft.services;
 
 import com.leonsoft.api.ExpenseRequest;
 import com.leonsoft.models.Booking;
+import com.leonsoft.models.BookingCost;
 import com.leonsoft.models.Expense;
+import com.leonsoft.repositories.BookingCostRepository;
 import com.leonsoft.repositories.BookingRepository;
 import com.leonsoft.repositories.ExpenseRepository;
 import com.leonsoft.repositories.RoomRepository;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,13 +25,22 @@ public class ExpenseService {
     private final RoomRepository roomRepository;
     private final BookingRepository bookingRepository;
     private final CurrentUserProvider currentUserProvider;
+    private final BookingCostRepository costRepository;
 
+    // Kept for unit tests that do not exercise booking-cost duplicate detection.
     public ExpenseService(ExpenseRepository repo, RoomRepository roomRepository, BookingRepository bookingRepository,
                           CurrentUserProvider currentUserProvider) {
+        this(repo, roomRepository, bookingRepository, currentUserProvider, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public ExpenseService(ExpenseRepository repo, RoomRepository roomRepository, BookingRepository bookingRepository,
+                          CurrentUserProvider currentUserProvider, BookingCostRepository costRepository) {
         this.repo = repo;
         this.roomRepository = roomRepository;
         this.bookingRepository = bookingRepository;
         this.currentUserProvider = currentUserProvider;
+        this.costRepository = costRepository;
     }
 
     private String currentUsername() {
@@ -80,6 +92,7 @@ public class ExpenseService {
             if (!Objects.equals(request.propertyId(), booking.getRoomId())) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Booking does not belong to the selected property.");
             }
+            rejectDuplicateBookingCost(bookingId, categoryId);
         }
         e.setPropertyId(request.propertyId());
         e.setBookingId(bookingId);
@@ -88,6 +101,19 @@ public class ExpenseService {
         e.setAmount(BookingsUtils.normalizeMoney(request.amount()));
         e.setVendor(normalize(request.vendor()));
         e.setNote(normalize(request.note()));
+    }
+
+    private void rejectDuplicateBookingCost(String bookingId, String categoryId) {
+        if (costRepository == null || categoryId == null) return;
+        Set<String> equivalents = com.leonsoft.models.ExpenseCategoryOption.equivalentCostCategories(categoryId);
+        if (equivalents.isEmpty()) return;
+        List<BookingCost> costs = costRepository.findByBookingIdOrderByCostDateAsc(bookingId);
+        boolean duplicate = costs.stream().anyMatch(c -> equivalents.contains(com.leonsoft.models.ExpenseCategoryOption.normalizedId(c.getCategory())));
+        if (duplicate) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "This booking already has a " + com.leonsoft.models.ExpenseCategoryOption.labelFor(categoryId)
+                            + " cost. Record it in the booking's Costs instead of a linked expense to avoid double counting.");
+        }
     }
 
     private static String normalize(String value) {

@@ -87,6 +87,11 @@ class BookingsRestControllerTest {
         Booking booking = booking("2026-06-20", "2026-06-23");
         booking.setRoomName("APT 2");
         org.mockito.Mockito.when(bookingsService.getAll()).thenReturn(List.of(booking));
+        com.leonsoft.services.BookingFinancialsService fin = org.mockito.Mockito.mock(com.leonsoft.services.BookingFinancialsService.class);
+        org.mockito.Mockito.when(bookingsService.financials()).thenReturn(fin);
+        org.mockito.Mockito.when(fin.payments(any())).thenReturn(java.util.List.of());
+        org.mockito.Mockito.when(fin.costs(any())).thenReturn(java.util.List.of());
+        org.mockito.Mockito.when(fin.passThroughs(any())).thenReturn(java.util.List.of());
 
         mockMvc.perform(get("/api/v1/booking/getAll"))
               .andExpect(status().isOk())
@@ -100,7 +105,12 @@ class BookingsRestControllerTest {
     @Test
     void saveReturnsBookingResponseDto() throws Exception {
         Booking booking = booking("2026-06-20", "2026-06-23");
-        org.mockito.Mockito.when(bookingsService.create(any())).thenReturn(booking);
+        org.mockito.Mockito.when(bookingsService.create(any(com.leonsoft.models.Booking.class), any(com.leonsoft.api.BookingRequest.class))).thenReturn(booking);
+        com.leonsoft.services.BookingFinancialsService fin = org.mockito.Mockito.mock(com.leonsoft.services.BookingFinancialsService.class);
+        org.mockito.Mockito.when(bookingsService.financials()).thenReturn(fin);
+        org.mockito.Mockito.when(fin.payments(any())).thenReturn(java.util.List.of());
+        org.mockito.Mockito.when(fin.costs(any())).thenReturn(java.util.List.of());
+        org.mockito.Mockito.when(fin.passThroughs(any())).thenReturn(java.util.List.of());
 
         mockMvc.perform(post("/api/v1/booking/save")
                     .contentType(MediaType.APPLICATION_JSON)
@@ -139,7 +149,7 @@ class BookingsRestControllerTest {
                           """))
               .andExpect(status().isBadRequest());
 
-        verify(bookingsService, org.mockito.Mockito.never()).create(any());
+        verify(bookingsService, org.mockito.Mockito.never()).create(any(), any());
     }
 
     private static Booking booking(String startDate, String endDate) {

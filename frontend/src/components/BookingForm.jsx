@@ -1,14 +1,9 @@
 import { useState } from 'react';
 
 import countries from '../countries.json';
-import {
-  defaultDueDateForEndDate,
-  estimateBalance,
-  estimateRentalSubTotal,
-  estimateClimateFee,
-  nightsBetween,
-} from '../bookingLogic.js';
-import { formatMoney, useLanguage } from '../i18n.jsx';
+import { defaultDueDateForEndDate, nightsBetween } from '../bookingLogic.js';
+import { useLanguage } from '../i18n.jsx';
+import { FinancialsSection } from './FinancialsSection.jsx';
 
 const detailFields = [
   { name: 'identification', label: 'Passport / ID' },
@@ -46,10 +41,8 @@ export function BookingForm({
     }
   });
   const nights = nightsBetween(form.startDate, form.endDate);
-  const { locale, t } = useLanguage();
+  const { t } = useLanguage();
   const readOnly = !canManage;
-  const selectedResource = mode.resources.find((resource) => resource.id === form.roomId);
-  const climateFeeEstimate = estimateClimateFee(form.startDate, form.endDate, selectedResource);
 
   function update(name, value) {
     onChange({ ...form, [name]: value });
@@ -80,44 +73,6 @@ export function BookingForm({
     });
   }
 
-  function updateMoney(name, value) {
-    onChange({ ...form, [name]: value });
-  }
-
-  const balanceValue = estimateBalance(form.charge, form.received, form.commission);
-  const rentalSubTotalValue = estimateRentalSubTotal(form.charge, climateFeeEstimate);
-  const balanceStatus = balanceValue === 0 ? 'paid' : balanceValue > 0 ? 'due' : 'overpaid';
-  const balanceStatusText = balanceStatus === 'paid'
-    ? t('Paid in full')
-    : balanceStatus === 'due'
-      ? t('Amount due')
-      : t('Overpaid / credit');
-  const chargeNum = form.charge === '' ? null : Number(form.charge);
-  const receivedNum = form.received === '' ? null : Number(form.received);
-  const commissionNum = form.commission === '' ? null : Number(form.commission);
-  const fieldWarnings = {
-    charge: chargeNum === null && ((receivedNum ?? 0) > 0 || (commissionNum ?? 0) > 0)
-      ? t('Total charged is empty, but received or commission was entered.')
-      : '',
-    received: chargeNum !== null && receivedNum !== null && receivedNum > chargeNum
-      ? t('Received amount is greater than total charged.')
-      : '',
-    commission: chargeNum !== null && commissionNum !== null && commissionNum > chargeNum
-      ? t('Commission is greater than total charged.')
-      : '',
-  };
-  const financeWarnings = [fieldWarnings.charge, fieldWarnings.received, fieldWarnings.commission].filter(Boolean);
-  const financeSummary = t('{charge} − {received} − {commission} = {balance}', {
-    charge: formatMoney(chargeNum ?? 0, locale),
-    received: formatMoney(receivedNum ?? 0, locale),
-    commission: formatMoney(commissionNum ?? 0, locale),
-    balance: formatMoney(balanceValue, locale),
-  });
-  const rentalSubTotalSummary = t('{charge} − {tax} = {rentalSubTotal}', {
-    charge: formatMoney(chargeNum ?? 0, locale),
-    tax: formatMoney(climateFeeEstimate, locale),
-    rentalSubTotal: formatMoney(rentalSubTotalValue, locale),
-  });
   const emailError = form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)
     ? t('Enter a valid email address.')
     : '';
@@ -287,128 +242,7 @@ export function BookingForm({
       </fieldset>
 
       <hr className="section-divider" />
-      <section className="form-section" aria-labelledby="financial-section-heading">
-        <div className="panel-heading">
-          <div>
-            <h3 id="financial-section-heading">{t('Financials')}</h3>
-          </div>
-        </div>
-        <fieldset disabled={readOnly} className="reset-fieldset">
-          <div className="finance-layout">
-            <div>
-              <div className="form-grid finance-grid">
-                <label className="field">
-                  <span>{t('Total charged (€)')}</span>
-                  <input type="number" min="0" step="0.01" value={form.charge} onChange={(event) => updateMoney('charge', event.target.value)} />
-                  <span className="field-hint">{t('Agreed total price.')}</span>
-                  {fieldWarnings.charge && <span className="field-hint field-hint-warning" role="status">{fieldWarnings.charge}</span>}
-                </label>
-
-                <label className="field">
-                  <span>{t('Received (€)')}</span>
-                  <input type="number" min="0" step="0.01" value={form.received} onChange={(event) => updateMoney('received', event.target.value)} />
-                  <span className="field-hint">{t('Amount already received.')}</span>
-                  {fieldWarnings.received && <span className="field-hint field-hint-warning" role="status">{fieldWarnings.received}</span>}
-                </label>
-
-                <label className="field">
-                  <span>{t('Commission (€)')}</span>
-                  <input type="number" min="0" step="0.01" value={form.commission} onChange={(event) => updateMoney('commission', event.target.value)} />
-                  <span className="field-hint">{t('If any.')}</span>
-                  {fieldWarnings.commission && <span className="field-hint field-hint-warning" role="status">{fieldWarnings.commission}</span>}
-                </label>
-              </div>
-              <div className="form-grid finance-grid finance-grid-single">
-                <label className="field">
-                  <span>{t('Balance due date')}</span>
-                  <input type="date" value={form.dueDate ?? ''} onChange={(event) => update('dueDate', event.target.value)} />
-                  <span className="field-hint">{t('Optional due date for outstanding balance.')}</span>
-                </label>
-              </div>
-            </div>
-
-            <div>
-              <div className="form-grid finance-grid">
-                <label className="field">
-                  <span>{t('Climate fee type')}</span>
-                  <input readOnly tabIndex={-1} value={!selectedResource ? '-' : (selectedResource.climateFeeType === 'DETACHED_GT_80' ? t('Detached house > 80 sqm') : (selectedResource.climateFeeType === 'DETACHED_LT_80' ? t('Detached house <= 80 sqm') : t('Apartment / room')))} />
-                </label>
-
-                <label className="field">
-                  <span>{t('Climate fee (€)')}</span>
-                  <input readOnly tabIndex={-1} value={formatMoney(climateFeeEstimate, locale)} />
-                  <span className="field-hint">{t('Calculated by season and room type.')}</span>
-                </label>
-
-                <label className="field">
-                  <span>{t('Accommodation subtotal (€)')}</span>
-                  <input readOnly tabIndex={-1} value={formatMoney(rentalSubTotalValue, locale)} />
-                </label>
-              </div>
-            </div>
-          </div>
-
-          <div className="finance-breakdown-grid">
-            <div className={`finance-balance-card finance-balance-${balanceStatus}`} aria-live="polite">
-              <div className="finance-breakdown-header">
-                <div>
-                  <p className="finance-balance-label">{t('Payment balance')}</p>
-                  <p className="finance-balance-value">{formatMoney(balanceValue, locale)}</p>
-                </div>
-                <div style={{display:'flex', gap:'8px', alignItems:'center', flexWrap:'wrap'}}>
-                  <span className={`finance-status-pill finance-status-pill-${balanceStatus}`}>{balanceStatusText}</span>
-                  {canManage && Number(form.charge || 0) - Number(form.commission || 0) - Number(form.received || 0) > 0 && (
-                    <button
-                      type="button"
-                      className="button button-muted"
-                      onClick={() => {
-                        const charge = Number(form.charge || 0);
-                        const commission = Number(form.commission || 0);
-                        const received = Math.max(charge - commission, 0);
-                        updateMoney('received', received.toFixed(2));
-                        update('status', 'paid');
-                      }}
-                    >
-                      {t('Mark paid')}
-                    </button>
-                  )}
-                </div>
-              </div>
-              <p className="field-hint finance-breakdown-note">
-                {balanceStatus === 'due'
-                  ? t('Customer owes {amount}.', { amount: formatMoney(balanceValue, locale) })
-                  : balanceStatus === 'overpaid'
-                    ? t('Overpaid / credit balance.')
-                    : t('No amount due.')}
-              </p>
-              <div className="finance-formula">
-                <span className="finance-formula-label">{t('Calculation')}</span>
-                <span className="finance-formula-value">{financeSummary}</span>
-              </div>
-            </div>
-
-            <div className="finance-balance-card finance-breakdown-secondary">
-              <div className="finance-breakdown-header">
-                <div>
-                  <p className="finance-balance-label">{t('Accommodation breakdown')}</p>
-                  <p className="finance-breakdown-subvalue">{formatMoney(rentalSubTotalValue, locale)}</p>
-                </div>
-                <span className="finance-status-pill finance-status-pill-neutral">{t('Climate fee')}</span>
-              </div>
-              <p className="field-hint finance-breakdown-note">
-                {t('Climate fee: {total} for {nights} nights (calculated by season and room type).', {
-                  nights: String(Math.max(0, nights)),
-                  total: formatMoney(climateFeeEstimate, locale),
-                })}
-              </p>
-              <div className="finance-formula">
-                <span className="finance-formula-label">{t('Calculation')}</span>
-                <span className="finance-formula-value">{rentalSubTotalSummary}</span>
-              </div>
-            </div>
-          </div>
-        </fieldset>
-      </section>
+      <FinancialsSection form={form} onChange={onChange} mode={mode} canManage={canManage} savedBooking={selectedBooking} />
 
       <section className="form-section" aria-labelledby="details-section-heading">
         <div className="panel-heading">
@@ -490,6 +324,7 @@ export function BookingForm({
       )}
 
       {renderFormActions({ sticky: true, showDelete: true, showState: false })}
+
     </form>
   );
 }

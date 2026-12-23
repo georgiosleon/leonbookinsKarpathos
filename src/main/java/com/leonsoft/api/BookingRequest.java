@@ -1,6 +1,7 @@
 package com.leonsoft.api;
 
 import com.leonsoft.models.Booking;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
@@ -15,6 +16,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 public record BookingRequest(
       @Size(max = 40) String id,
@@ -27,11 +29,8 @@ public record BookingRequest(
       @NotBlank String startDate,
       @NotBlank String endDate,
       Integer numOfNights,
-      @DecimalMin("0.0") BigDecimal charge,
-      @DecimalMin("0.0") BigDecimal commission,
-      @DecimalMin("0.0") BigDecimal received,
+      @DecimalMin("0.0") BigDecimal grossTotal,
       String dueDate,
-      BigDecimal balance,
       @NotBlank @Pattern(regexp = "active|paid|cancelled|closed") String status,
       @Size(max = 120) String identification,
       @Size(max = 40) String afm,
@@ -41,7 +40,10 @@ public record BookingRequest(
       @Size(max = 120) String taxRefNumber,
       @Size(max = 120) String invoiceNumber,
       @Size(max = 2000) String extraInfo,
-      @Size(max = 120) String platformReservationId) {
+      @Size(max = 120) String platformReservationId,
+      @Valid List<BookingPaymentRequest> payments,
+      @Valid List<BookingCostRequest> costs,
+      @Valid List<BookingPassThroughRequest> passThroughs) {
 
     private static final DateTimeFormatter DATE_FORMAT =
           DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
@@ -62,6 +64,9 @@ public record BookingRequest(
         agency = agency == null ? null : agency.trim();
         name = name == null ? null : name.trim();
         roomId = roomId == null ? null : roomId.trim();
+        payments = payments == null ? List.of() : List.copyOf(payments);
+        costs = costs == null ? List.of() : List.copyOf(costs);
+        passThroughs = passThroughs == null ? List.of() : List.copyOf(passThroughs);
     }
 
     @AssertTrue(message = "Due date must be a valid date.")
@@ -102,11 +107,8 @@ public record BookingRequest(
         booking.setStartDate(startDate == null ? null : com.leonsoft.services.BookingsUtils.parseEuroDate(startDate));
         booking.setEndDate(endDate == null ? null : com.leonsoft.services.BookingsUtils.parseEuroDate(endDate));
         booking.setNumOfNights(numOfNights);
-        booking.setCharge(charge);
-        booking.setCommission(commission);
-        booking.setReceived(received);
+        booking.setGrossTotal(grossTotal);
         booking.setDueDate(dueDate == null ? null : com.leonsoft.services.BookingsUtils.parseEuroDate(dueDate));
-        booking.setBalance(balance);
         booking.setStatus(com.leonsoft.models.BookingStatus.from(status));
         booking.setIdentification(identification);
         booking.setAfm(afm);
@@ -126,4 +128,12 @@ public record BookingRequest(
         return trimmed.isEmpty() ? null : trimmed;
     }
 
+    public static LocalDate parseDate(String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            return LocalDate.parse(value.trim(), DATE_FORMAT);
+        } catch (DateTimeParseException e) {
+            return null;
+        }
+    }
 }

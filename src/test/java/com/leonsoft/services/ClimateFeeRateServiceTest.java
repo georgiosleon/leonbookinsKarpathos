@@ -1,9 +1,14 @@
 package com.leonsoft.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import com.leonsoft.models.PassThroughRule;
+import com.leonsoft.repositories.PassThroughRuleRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ClimateFeeRateServiceTest {
@@ -35,6 +40,31 @@ class ClimateFeeRateServiceTest {
         // Detached > 80 sqm crossing: Mar31 low(4), Apr1 high(15) = 19
         assertEquals(new BigDecimal("19.00"),
                 service.totalForStay("DETACHED_GT_80", LocalDate.of(2026, 3, 31), LocalDate.of(2026, 4, 2)));
+    }
+
+    @Test
+    void nightlyRateUsesEditableRulesWhenConfigured() {
+        PassThroughRuleRepository repo = mock(PassThroughRuleRepository.class);
+        PassThroughRule high = rule("APARTMENT_ROOM", "04-01", "10-31", "9.50");
+        PassThroughRule low = rule("APARTMENT_ROOM", "11-01", "03-31", "3.00");
+        when(repo.findByActiveTrueOrderByDisplayOrderAsc()).thenReturn(List.of(high, low));
+        ClimateFeeRateService service = new ClimateFeeRateService(repo);
+
+        assertEquals(new BigDecimal("9.50"), service.nightlyRate("APARTMENT_ROOM", LocalDate.of(2026, 8, 1)));
+        assertEquals(new BigDecimal("3.00"), service.nightlyRate(null, LocalDate.of(2026, 2, 1)));
+        assertEquals(new BigDecimal("0.00"), service.nightlyRate("DETACHED_GT_80", LocalDate.of(2026, 8, 1)));
+    }
+
+    private static PassThroughRule rule(String roomType, String start, String end, String amount) {
+        PassThroughRule r = new PassThroughRule();
+        r.setName("Climate fee");
+        r.setActive(true);
+        r.setAppliesToRoomType(roomType);
+        r.setSeasonStartMmdd(start);
+        r.setSeasonEndMmdd(end);
+        r.setUnit("PER_NIGHT");
+        r.setAmountPerNight(new BigDecimal(amount));
+        return r;
     }
 
     @Test

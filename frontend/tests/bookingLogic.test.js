@@ -23,6 +23,7 @@ import {
   getUnavailableRoomIds,
   hasAvailabilityConflict,
   isoToEuropeanDate,
+  mergePassThroughSuggestions,
   nightsBetween,
   toBookingPayload,
   toTimelineItem,
@@ -287,7 +288,7 @@ test('marks cancelled timeline items for their separate visual treatment', () =>
     agency: 'walkin',
   }, bookingModes.rooms);
 
-  assert.equal(item.className, 'walkin booking-cancelled');
+  assert.equal(item.className, 'booking-status-cancelled');
 });
 
 test('uses create-only by default and validates the global frontend save mode', () => {
@@ -458,6 +459,8 @@ test('summarizes active financials by resource and counts cancellations separate
   assert.equal(summary.nights, 4);
   assert.equal(summary.charge, 400);
   assert.equal(summary.received, 200);
+  assert.equal(summary.grossTotal, 400);
+  assert.equal(summary.receivedTotal, 200);
   assert.equal(summary.commission, 0);
   assert.equal(summary.climateFee, 0);
   assert.equal(summary.balance, 150);
@@ -469,6 +472,8 @@ test('summarizes active financials by resource and counts cancellations separate
     nights: 4,
     charge: 400,
     received: 200,
+    grossTotal: 400,
+    receivedTotal: 200,
     commission: 0,
     climateFee: 0,
     rentalSubTotal: 400,
@@ -483,6 +488,8 @@ test('summarizes active financials by resource and counts cancellations separate
       nights: 4,
       charge: 400,
       received: 200,
+      grossTotal: 400,
+      receivedTotal: 200,
       commission: 0,
       climateFee: 0,
       rentalSubTotal: 400,
@@ -490,6 +497,58 @@ test('summarizes active financials by resource and counts cancellations separate
     },
   ]);
 
+});
+
+test('merges pass-through suggestions by rule id and preserves manual rows', () => {
+  const rows = [
+    { id: 'r1', name: 'Climate fee', amount: '16.00', note: '2 night(s) x 8.00 (rule)', sourceRuleId: 'rule-high' },
+    { id: 'r2', name: 'City tax', amount: '10.00', note: 'manual adjustment', sourceRuleId: '' },
+    { id: 'r3', name: 'Climate fee', amount: '4.00', note: '2 nights (auto)', sourceRuleId: null },
+  ];
+  const { rows: next, skippedManual } = mergePassThroughSuggestions(rows, [
+    { name: 'Climate fee', amount: '24.00', note: '3 night(s) x 8.00 (rule)', sourceRuleId: 'rule-high' },
+    { name: 'City tax', amount: '12.00', note: '3 night(s) x 4.00 (rule)', sourceRuleId: 'rule-city' },
+    { name: 'Tourism tax', amount: '9.00', note: '3 night(s) x 3.00 (rule)', sourceRuleId: 'rule-tourism' },
+  ], { createId: () => 'new-1' });
+
+  assert.equal(next.find((r) => r.id === 'r1').amount, '24.00');
+  assert.deepEqual(next.find((r) => r.id === 'r2'), rows[1]);
+  assert.equal(next.find((r) => r.id === 'r3').amount, '4.00');
+  assert.equal(next.find((r) => r.id === 'new-1').name, 'Tourism tax');
+  assert.deepEqual(skippedManual, ['City tax']);
+
+  const legacy = mergePassThroughSuggestions(
+    [{ id: 'old', name: 'Climate fee', amount: '4.00', note: '2 nights (auto)', sourceRuleId: null }],
+    [{ name: 'Climate fee', amount: '24.00', note: '3 night(s) x 8.00 (rule)', sourceRuleId: 'rule-high' }],
+  );
+  assert.equal(legacy.rows[0].amount, '24.00');
+  assert.equal(legacy.rows[0].sourceRuleId, 'rule-high');
+  assert.deepEqual(legacy.skippedManual, []);
+});
+
+test('summarizes API-shaped bookings using grossTotal and receivedTotal', () => {
+  const summary = summarizeBookings([
+    {
+      id: 'api-1',
+      roomId: 'APT2',
+      status: 'active',
+      numOfGuests: 2,
+      numOfNights: 2,
+      grossTotal: 1000,
+      receivedTotal: 300,
+      costsTotal: 250,
+      passThroughTotal: 6,
+      balance: 700,
+    },
+  ], roomMode);
+
+  assert.equal(summary.grossTotal, 1000);
+  assert.equal(summary.receivedTotal, 300);
+  assert.equal(summary.balance, 700);
+  assert.equal(summary.resources[0].grossTotal, 1000);
+  assert.equal(summary.resources[0].receivedTotal, 300);
+  assert.equal(summary.customerTypes[0].grossTotal, 1000);
+  assert.equal(summary.customerTypes[0].receivedTotal, 300);
 });
 
 test('builds a PDF export URL with the selected resource type, date range, and language', () => {

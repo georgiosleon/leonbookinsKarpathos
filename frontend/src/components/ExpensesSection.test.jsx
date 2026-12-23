@@ -77,4 +77,25 @@ describe('ExpensesSection', () => {
     }));
     expect(await screen.findByRole('status')).toHaveTextContent('Expense added.');
   });
+
+  it('blocks a linked expense that duplicates a booking cost category', async () => {
+    fetchBookings.mockResolvedValue([{
+      id: 'b1', roomId: 'room-1', roomName: 'APT 1', name: 'Guest',
+      startDate: '15/01/2026', endDate: '17/01/2026',
+      costs: [{ category: 'CLEANING', amount: 40 }],
+    }]);
+
+    render(<ExpensesSection />);
+    await waitFor(() => expect(fetchBookings).toHaveBeenCalled());
+
+    fireEvent.change(screen.getByLabelText('Property'), { target: { value: 'room-1' } });
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-01-15' } });
+    fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'CLEANING' } });
+    fireEvent.change(screen.getByLabelText('Amount (€)'), { target: { value: '40' } });
+    fireEvent.change(screen.getByLabelText('Linked booking (optional)'), { target: { value: 'b1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add expense' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('double counting');
+    expect(createExpense).not.toHaveBeenCalled();
+  });
 });

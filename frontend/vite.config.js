@@ -6,7 +6,10 @@ const backendPublic = fileURLToPath(
   new URL('../src/main/resources/public/react-assets', import.meta.url),
 );
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // Built chunks live under /react-assets/ in the Spring Boot classpath;
+  // dynamic imports must resolve there so SecurityConfig permits them.
+  base: command === 'build' ? '/react-assets/' : '/',
   plugins: [react()],
   test: {
     environment: 'jsdom',
@@ -46,4 +49,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

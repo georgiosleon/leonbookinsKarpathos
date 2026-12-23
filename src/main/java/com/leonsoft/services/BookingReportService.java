@@ -31,18 +31,32 @@ public class BookingReportService {
     private final CustomerTypeService customerTypeService;
     private final CurrentUserProvider currentUserProvider;
     private final BookingPdfReportRenderer pdfReportRenderer;
+    private final BookingFinancialsService financialsService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    public BookingReportService(
+            BookingRepository bookingRepository,
+            RoomService resourceService,
+            CustomerTypeService customerTypeService,
+            CurrentUserProvider currentUserProvider,
+            BookingPdfReportRenderer pdfReportRenderer,
+            BookingFinancialsService financialsService) {
+        this.bookingRepository = bookingRepository;
+        this.resourceService = resourceService;
+        this.customerTypeService = customerTypeService;
+        this.currentUserProvider = currentUserProvider;
+        this.pdfReportRenderer = pdfReportRenderer;
+        this.financialsService = financialsService;
+    }
+
+    // Used by unit tests that stub transient booking totals directly.
     public BookingReportService(
             BookingRepository bookingRepository,
             RoomService resourceService,
             CustomerTypeService customerTypeService,
             CurrentUserProvider currentUserProvider,
             BookingPdfReportRenderer pdfReportRenderer) {
-        this.bookingRepository = bookingRepository;
-        this.resourceService = resourceService;
-        this.customerTypeService = customerTypeService;
-        this.currentUserProvider = currentUserProvider;
-        this.pdfReportRenderer = pdfReportRenderer;
+        this(bookingRepository, resourceService, customerTypeService, currentUserProvider, pdfReportRenderer, null);
     }
 
     @Transactional(readOnly = true)
@@ -112,9 +126,12 @@ public class BookingReportService {
 
 
     private List<Booking> getAllBookingsForReport() {
-        return currentUserProvider.getCurrentUser()
+        List<Booking> bookings = currentUserProvider.getCurrentUser()
                 .map(user -> bookingRepository.findAllByOrderByStartDateAsc())
                 .orElse(List.of());
+        // Derived financial totals are transient and come from the financial lines tables.
+        if (financialsService != null) financialsService.loadTotals(bookings);
+        return bookings;
     }
 
     private static boolean isArrivalWithinRange(Booking booking, LocalDate startDate, LocalDate endDate) {
@@ -151,7 +168,7 @@ public class BookingReportService {
     private static boolean matchesPaymentStatus(Booking booking, String paymentStatusFilter) {
         if (paymentStatusFilter == null || paymentStatusFilter.isBlank()) return true;
         java.math.BigDecimal balance = booking.getBalance() != null ? booking.getBalance() : java.math.BigDecimal.ZERO;
-        java.math.BigDecimal received = booking.getReceived() != null ? booking.getReceived() : java.math.BigDecimal.ZERO;
+        java.math.BigDecimal received = booking.getReceivedTotal() != null ? booking.getReceivedTotal() : java.math.BigDecimal.ZERO;
         boolean paidInFull = balance.compareTo(java.math.BigDecimal.ZERO) <= 0;
         boolean unpaid = balance.compareTo(java.math.BigDecimal.ZERO) > 0 && received.compareTo(java.math.BigDecimal.ZERO) <= 0;
         boolean partial = balance.compareTo(java.math.BigDecimal.ZERO) > 0 && received.compareTo(java.math.BigDecimal.ZERO) > 0;

@@ -223,6 +223,33 @@ export async function fetchBookingAgencies() {
   ];
 }
 
+export async function fetchPassThroughRules() {
+  const response = await request('/api/v1/pass-through-rules');
+  return response.json();
+}
+export async function createPassThroughRule(payload) {
+  const csrf = await csrfHeaders();
+  const response = await request('/api/v1/pass-through-rules', { method: 'POST', headers: { 'Content-Type': 'application/json', ...csrf }, body: JSON.stringify(payload) });
+  return response.json();
+}
+export async function updatePassThroughRule(id, payload) {
+  const csrf = await csrfHeaders();
+  const response = await request(`/api/v1/pass-through-rules/${encodeURIComponent(id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...csrf }, body: JSON.stringify(payload) });
+  return response.json();
+}
+export async function deletePassThroughRule(id) {
+  const csrf = await csrfHeaders();
+  await request(`/api/v1/pass-through-rules/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { ...csrf } });
+}
+
+export async function suggestPassThroughs(roomId, startDate, endDate) {
+  const params = new URLSearchParams({ roomId, startDate, endDate });
+  const response = await request(`/api/v1/pass-through-rules/suggest?${params.toString()}`);
+  return response.json();
+}
+
+
+
 
 
 

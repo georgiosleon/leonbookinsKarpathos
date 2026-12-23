@@ -3,12 +3,18 @@ package com.leonsoft.api;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.leonsoft.models.Booking;
+import com.leonsoft.models.BookingPassThrough;
 import com.leonsoft.models.BookingStatus;
 import com.leonsoft.models.Expense;
 import com.leonsoft.models.Room;
+import com.leonsoft.repositories.BookingCostRepository;
+import com.leonsoft.repositories.BookingPassThroughRepository;
 import com.leonsoft.repositories.BookingRepository;
 import com.leonsoft.repositories.ExpenseRepository;
 import com.leonsoft.repositories.RoomRepository;
@@ -34,6 +40,12 @@ class FinancialReportsControllerTest {
     private ExpenseRepository expenseRepository;
     @Mock
     private ClimateFeeRateService climateFeeRateService;
+    @Mock
+    private com.leonsoft.services.BookingFinancialsService financialsService;
+    @Mock
+    private BookingPassThroughRepository passThroughRepository;
+    @Mock
+    private BookingCostRepository costRepository;
     @InjectMocks
     private FinancialReportsController controller;
 
@@ -57,6 +69,7 @@ class FinancialReportsControllerTest {
         expense.setAmount(new BigDecimal("30.00"));
         when(expenseRepository.findByExpenseDateBetweenOrderByExpenseDateDesc(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)))
                 .thenReturn(List.of(expense));
+        when(passThroughRepository.findByBookingId("b1")).thenReturn(List.of(passThrough("Climate fee", "5.00")));
 
         FinancialReportsController.ProfitReport report = controller.profit(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null);
 
@@ -75,6 +88,84 @@ class FinancialReportsControllerTest {
         assertEquals(1, report.expensesByCategory().size());
         assertEquals("Uncategorized", report.expensesByCategory().get(0).categoryName());
         assertEquals(new BigDecimal("30.00"), report.expensesByCategory().get(0).amount());
+    }
+
+    @Test
+    void profitLoadsTransientTotalsFromFinancialLines() {
+        Room room = new Room("room-1", "rooms", "APT 1");
+        when(roomRepository.findAllOrderedForDisplay()).thenReturn(List.of(room));
+
+        Booking booking = booking("b1", "room-1", LocalDate.of(2026, 1, 10), LocalDate.of(2026, 1, 12),
+                BookingStatus.ACTIVE, 2, "100.00", "0.00", "0.00", "0.00", "100.00");
+        when(bookingRepository.findAllByOrderByStartDateAsc()).thenReturn(List.of(booking));
+        doAnswer(invocation -> {
+            @SuppressWarnings("unchecked")
+            List<Booking> loaded = invocation.getArgument(0);
+            loaded.forEach(b -> {
+                b.setCostsTotal(new BigDecimal("10.00"));
+                b.setPassThroughTotal(new BigDecimal("5.00"));
+                b.setReceivedTotal(new BigDecimal("40.00"));
+                b.setBalance(new BigDecimal("60.00"));
+            });
+            return null;
+        }).when(financialsService).loadTotals(anyList());
+        when(passThroughRepository.findByBookingId("b1")).thenReturn(List.of(passThrough("Climate fee", "5.00")));
+
+        FinancialReportsController.ProfitReport report = controller.profit(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null);
+
+        verify(financialsService).loadTotals(anyList());
+        assertEquals(new BigDecimal("10.00"), report.commission());
+        assertEquals(new BigDecimal("5.00"), report.climateFeePassThrough());
+        assertEquals(new BigDecimal("40.00"), report.received());
+        assertEquals(new BigDecimal("60.00"), report.balance());
+        assertEquals(new BigDecimal("85.00"), report.netBeforeOwnerTax());
+    }
+
+    @Test
+    void profitSplitsPassThroughsAndReportsFinancialChecks() {
+        Room room = new Room("room-1", "rooms", "APT 1");
+        when(roomRepository.findAllOrderedForDisplay()).thenReturn(List.of(room));
+        when(climateFeeRateService.nightlyRate(any(), any(LocalDate.class))).thenReturn(new BigDecimal("8.00"));
+
+        Booking booking = booking("b1", "room-1", LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 3),
+                BookingStatus.ACTIVE, 2, "100.00", "20.00", "19.00", "100.00", "0.00");
+        when(bookingRepository.findAllByOrderByStartDateAsc()).thenReturn(List.of(booking));
+        when(passThroughRepository.findByBookingId("b1")).thenReturn(List.of(
+                passThrough("Climate fee", "16.00"), passThrough("City tax", "3.00")));
+
+        Expense expense = new Expense();
+        expense.setId("e1");
+        expense.setPropertyId("room-1");
+        expense.setBookingId("b1");
+        expense.setCategoryId("CLEANING");
+        expense.setExpenseDate(LocalDate.of(2026, 4, 2));
+        expense.setAmount(new BigDecimal("30.00"));
+        when(expenseRepository.findByExpenseDateBetweenOrderByExpenseDateDesc(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 30)))
+                .thenReturn(List.of(expense));
+        com.leonsoft.models.BookingCost cost = new com.leonsoft.models.BookingCost();
+        cost.setCategory("CLEANING");
+        when(costRepository.findByBookingIdOrderByCostDateAsc("b1")).thenReturn(List.of(cost));
+
+        FinancialReportsController.ProfitReport report = controller.profit(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 30), null);
+
+        assertEquals(new BigDecimal("16.00"), report.climateFeePassThrough());
+        assertEquals(new BigDecimal("3.00"), report.otherPassThroughs());
+        assertEquals(new BigDecimal("19.00"), report.passThroughTotal());
+        assertEquals(new BigDecimal("31.00"), report.netBeforeOwnerTax());
+        assertEquals(new BigDecimal("16.00"), report.checks().climateFeeExpected());
+        assertEquals(new BigDecimal("16.00"), report.checks().climateFeeCollected());
+        assertEquals(new BigDecimal("0.00"), report.checks().climateFeeDifference());
+        assertEquals("2026-04", report.checks().climateFeeReportMonth());
+        assertEquals(new BigDecimal("16.00"), report.checks().climateFeeReportTotal());
+        assertEquals(1L, report.checks().duplicateLinkedExpenses());
+        assertEquals(new BigDecimal("30.00"), report.checks().duplicateLinkedExpensesAmount());
+    }
+
+    private static BookingPassThrough passThrough(String name, String amount) {
+        BookingPassThrough line = new BookingPassThrough();
+        line.setName(name);
+        line.setAmount(new BigDecimal(amount));
+        return line;
     }
 
     @Test
@@ -156,7 +247,7 @@ class FinancialReportsControllerTest {
     }
 
     private static Booking booking(String id, String roomId, LocalDate start, LocalDate end, BookingStatus status,
-                                   int nights, String charge, String commission, String climateFee, String received, String balance) {
+                                   int nights, String grossTotal, String costsTotal, String passThroughTotal, String receivedTotal, String balance) {
         Booking b = new Booking();
         b.setId(id);
         b.setRoomId(roomId);
@@ -164,10 +255,11 @@ class FinancialReportsControllerTest {
         b.setEndDate(end);
         b.setStatus(status);
         b.setNumOfNights(nights);
-        b.setCharge(charge == null ? null : new BigDecimal(charge));
-        b.setCommission(new BigDecimal(commission));
-        b.setClimateFee(new BigDecimal(climateFee));
-        b.setReceived(new BigDecimal(received));
+        b.setGrossTotal(grossTotal == null ? null : new BigDecimal(grossTotal));
+        b.setCostsTotal(new BigDecimal(costsTotal));
+        b.setPassThroughTotal(new BigDecimal(passThroughTotal));
+        b.setReceivedTotal(new BigDecimal(receivedTotal));
+        b.setBalance(new BigDecimal(balance));
         b.setBalance(new BigDecimal(balance));
         b.setName("Guest");
         return b;

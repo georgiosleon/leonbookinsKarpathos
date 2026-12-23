@@ -1,5 +1,6 @@
 package com.leonsoft.services;
 
+import com.leonsoft.api.BookingRequest;
 import com.leonsoft.models.Booking;
 import com.leonsoft.models.Room;
 import com.leonsoft.models.User;
@@ -17,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Service class for booking business logic with role-based access control */
 @Service
 public class BookingsService {
 
@@ -32,7 +32,7 @@ public class BookingsService {
     private final BookingAvailabilityPolicy availabilityPolicy;
     private final BookingOverlapChecker overlapChecker;
     private final CurrentUserProvider currentUserProvider;
-    private final ClimateFeeRateService climateFeeRateService;
+    private final BookingFinancialsService financialsService;
     private final TransactionTemplate transactionTemplate;
 
     public BookingsService(
@@ -44,7 +44,7 @@ public class BookingsService {
             BookingAvailabilityPolicy availabilityPolicy,
             BookingOverlapChecker overlapChecker,
             CurrentUserProvider currentUserProvider,
-            ClimateFeeRateService climateFeeRateService,
+            BookingFinancialsService financialsService,
             TransactionTemplate transactionTemplate) {
         this.bookingRepository = bookingRepository;
         this.resourceService = resourceService;
@@ -54,91 +54,62 @@ public class BookingsService {
         this.availabilityPolicy = availabilityPolicy;
         this.overlapChecker = overlapChecker;
         this.currentUserProvider = currentUserProvider;
-        this.climateFeeRateService = climateFeeRateService;
+        this.financialsService = financialsService;
         this.transactionTemplate = transactionTemplate;
     }
 
-    /** Admins and operators can create/update/delete any booking; guests cannot. */
     private boolean canModifyBooking() {
         User currentUser = currentUserProvider.getCurrentUser().orElse(null);
         return currentUser != null && (currentUser.isAdmin() || currentUser.isOperator());
     }
 
-    public Booking create(Booking booking) {
-
+    public Booking create(Booking booking, BookingRequest request) {
         User currentUser = currentUserProvider.getCurrentUser().orElse(null);
         String username = currentUser != null ? currentUser.getUsername() : "unknown";
-        String generatedId = UUID.randomUUID().toString();
         long started = System.nanoTime();
-
-        log.info("action=booking_create status=start user={} roomId={} start={} end={}",
-                username, booking.getRoomId(), booking.getStartDate(), booking.getEndDate());
-        booking.setId(generatedId);
-
-        // Assign current user as the booking owner if authenticated.
-        if (currentUser != null) {
-            booking.setUser(currentUser);
-        }
-
-        Booking saved = saveWithNormalizedValues(booking);
-        long tookMs = (System.nanoTime() - started) / 1_000_000;
-        log.info("action=booking_create status=success user={} bookingId={} roomId={} bookingStatus={} nights={} totalCharged={} durationMs={}",
-                username, saved.getId(), saved.getRoomId(), saved.getStatus(), saved.getNumOfNights(), saved.getCharge(), tookMs);
+        log.info("action=booking_create status=start user={} roomId={} start={} end={}", username, booking.getRoomId(), booking.getStartDate(), booking.getEndDate());
+        booking.setId(UUID.randomUUID().toString());
+        if (currentUser != null) booking.setUser(currentUser);
+        Booking saved = saveWithNormalizedValues(booking, null, request);
+        log.info("action=booking_create status=success user={} bookingId={} roomId={} bookingStatus={} nights={} grossTotal={} durationMs={}",
+                username, saved.getId(), saved.getRoomId(), saved.getStatus(), saved.getNumOfNights(), saved.getGrossTotal(), (System.nanoTime() - started) / 1_000_000);
         return saved;
     }
 
-    public Booking update(Booking booking) {
+    public Booking update(Booking booking, BookingRequest request) {
         long started = System.nanoTime();
         User currentUser = currentUserProvider.getCurrentUser().orElse(null);
         String username = currentUser != null ? currentUser.getUsername() : "unknown";
-        Booking existing = booking.getId() == null
-                ? null
-                : bookingRepository.findById(booking.getId()).orElse(null);
+        Booking existing = booking.getId() == null ? null : bookingRepository.findById(booking.getId()).orElse(null);
         if (existing == null) {
-            log.warn("action=booking_update status=not_found user={} bookingId={} durationMs={}",
-                    username, booking.getId(), (System.nanoTime() - started) / 1_000_000);
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found.");
         }
-
         if (!canModifyBooking()) {
-            log.warn("action=booking_update status=forbidden user={} bookingId={}", username, booking.getId());
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to update this booking.");
         }
-
-        log.info("action=booking_update status=start user={} bookingId={} roomId={} start={} end={}",
-                username, booking.getId(), booking.getRoomId(), booking.getStartDate(), booking.getEndDate());
+        log.info("action=booking_update status=start user={} bookingId={} roomId={} start={} end={}", username, booking.getId(), booking.getRoomId(), booking.getStartDate(), booking.getEndDate());
         booking.setRequestDateTime(existing.getRequestDateTime());
         booking.setUser(existing.getUser());
-        Booking saved = saveWithNormalizedValues(booking, existing);
-        long tookMs = (System.nanoTime() - started) / 1_000_000;
-        log.info("action=booking_update status=success user={} bookingId={} roomId={} bookingStatus={} nights={} totalCharged={} durationMs={}",
-                username, saved.getId(), saved.getRoomId(), saved.getStatus(), saved.getNumOfNights(), saved.getCharge(), tookMs);
+        Booking saved = saveWithNormalizedValues(booking, existing, request);
+        log.info("action=booking_update status=success user={} bookingId={} roomId={} bookingStatus={} nights={} grossTotal={} durationMs={}",
+                username, saved.getId(), saved.getRoomId(), saved.getStatus(), saved.getNumOfNights(), saved.getGrossTotal(), (System.nanoTime() - started) / 1_000_000);
         return saved;
     }
 
-    private Booking saveWithNormalizedValues(Booking booking) {
-        return saveWithNormalizedValues(booking, null);
-    }
-
-    private Booking saveWithNormalizedValues(Booking booking, Booking existing) {
+    private Booking saveWithNormalizedValues(Booking booking, Booking existing, BookingRequest request) {
         Room resource = resourceService.requireExisting(booking.getRoomId());
         if (!resource.isActive()) {
             boolean sameExistingResource = existing != null && booking.getRoomId().equals(existing.getRoomId());
-            if (!sameExistingResource) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected room is not available.");
-            }
+            if (!sameExistingResource) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected room is not available.");
         }
-
         if (booking.getAgency() != null && !booking.getAgency().isBlank()) {
             var agency = bookingAgencyService.requireExisting(booking.getAgency());
             booking.setAgency(agency.id());
         }
-
         if (booking.getNumOfGuests() != null) {
             var guestCount = guestCountOptionService.requireExistingByValue(booking.getNumOfGuests());
             booking.setNumOfGuests(guestCount.value());
         }
-
         com.leonsoft.models.CustomerTypeOption customerType = null;
         if (booking.getCustomerTypeId() != null && !booking.getCustomerTypeId().isBlank()) {
             customerType = customerTypeService.requireExisting(booking.getCustomerTypeId());
@@ -161,30 +132,18 @@ public class BookingsService {
                         && overlapChecker.blocksAvailability(booking.getStatus())
                         && availabilityPolicy.preventsOverlap(resource.getType())
                         && overlapChecker.hasOverlap(booking, stDate, edDate)) {
-                    String unavailableMessage = "Resource is not available for those dates.";
-                    log.warn("action=booking_save status=conflict roomId={} bookingId={} start={} end={} bookingStatus={}",
-                            resource.getId(), booking.getId(), stDate, edDate, booking.getStatus());
-                    throw new ResponseStatusException(HttpStatus.CONFLICT, unavailableMessage);
+                    log.warn("action=booking_save status=conflict roomId={} bookingId={} start={} end={} bookingStatus={}", resource.getId(), booking.getId(), stDate, edDate, booking.getStatus());
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Resource is not available for those dates.");
                 }
 
                 booking.setStartDate(stDate);
                 booking.setEndDate(edDate);
-
                 booking.setNumOfNights(Math.toIntExact(ChronoUnit.DAYS.between(stDate, edDate)));
-                booking.setCharge(BookingsUtils.normalizeMoney(booking.getCharge()));
-                booking.setCommission(BookingsUtils.normalizeMoney(booking.getCommission()));
-                booking.setReceived(BookingsUtils.normalizeMoney(booking.getReceived()));
-                if (booking.getDueDate() == null && booking.getBalance() != null && booking.getBalance().compareTo(java.math.BigDecimal.ZERO) > 0) {
-                    // keep null; due date is optional
-                }
-                java.math.BigDecimal climateFee = climateFeeRateService.totalForStay(
-                        resource.getClimateFeeType(), stDate, edDate);
-                booking.setClimateFee(climateFee);
-                // Balance excludes rental tax; rental subtotal is derived separately (charge - climateFee).
-                booking.setBalance(BookingsUtils.calculateBalance(
-                        booking.getCharge(), booking.getReceived(), booking.getCommission()));
+                booking.setGrossTotal(BookingsUtils.normalizeMoney(booking.getGrossTotal()));
 
                 Booking saved = bookingRepository.save(booking);
+                financialsService.replaceLines(saved.getId(), request);
+                financialsService.loadTotals(saved);
                 saved.setRoomName(resource.getName());
                 saved.setCustomerTypeName(resolvedCustomerType != null ? resolvedCustomerType.label() : null);
                 return saved;
@@ -198,43 +157,31 @@ public class BookingsService {
         User currentUser = currentUserProvider.getCurrentUser().orElse(null);
         String username = currentUser != null ? currentUser.getUsername() : "unknown";
         log.info("action=booking_delete status=start user={} bookingId={}", username, bookingId);
-        bookingRepository.findById(bookingId)
-                .orElseThrow(() -> {
-                    log.warn("action=booking_delete status=not_found user={} bookingId={} durationMs={}",
-                            username, bookingId, (System.nanoTime() - started) / 1_000_000);
-                    return new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found.");
-                });
-
+        bookingRepository.findById(bookingId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found."));
         if (!canModifyBooking()) {
-            log.warn("action=booking_delete status=forbidden user={} bookingId={}", username, bookingId);
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to delete this booking.");
         }
-
+        financialsService.deleteByBookingId(bookingId);
         bookingRepository.deleteById(bookingId);
-        log.info("action=booking_delete status=success user={} bookingId={} durationMs={}",
-                username, bookingId, (System.nanoTime() - started) / 1_000_000);
+        log.info("action=booking_delete status=success user={} bookingId={} durationMs={}", username, bookingId, (System.nanoTime() - started) / 1_000_000);
         return true;
     }
 
     @Transactional(readOnly = true)
     public List<Booking> getAll() {
         User currentUser = currentUserProvider.getCurrentUser().orElse(null);
-        if (currentUser == null) {
-            return List.of();
-        }
-        // All authenticated roles can view all bookings; mutation permissions differ.
+        if (currentUser == null) return List.of();
         List<Booking> bookings = bookingRepository.findAllByOrderByStartDateAsc();
         Map<String, String> roomNames = resourceService.namesById();
         Map<String, String> customerTypeNames = customerTypeService.namesById();
         for (Booking booking : bookings) {
             String name = roomNames.get(booking.getRoomId());
-            if (name != null && !name.isBlank()) {
-                booking.setRoomName(name);
-            }
-            if (booking.getCustomerTypeId() != null) {
-                booking.setCustomerTypeName(customerTypeNames.get(booking.getCustomerTypeId()));
-            }
+            if (name != null && !name.isBlank()) booking.setRoomName(name);
+            if (booking.getCustomerTypeId() != null) booking.setCustomerTypeName(customerTypeNames.get(booking.getCustomerTypeId()));
         }
+        financialsService.loadTotals(bookings);
         return bookings;
     }
+
+    public BookingFinancialsService financials() { return financialsService; }
 }

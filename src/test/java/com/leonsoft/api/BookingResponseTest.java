@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.leonsoft.models.Booking;
-import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class BookingResponseTest {
@@ -15,7 +15,7 @@ class BookingResponseTest {
         booking.setStartDate(java.time.LocalDate.parse("2026-06-20"));
         booking.setEndDate(java.time.LocalDate.parse("2026-06-23"));
 
-        BookingResponse response = BookingResponse.from(booking);
+        BookingResponse response = BookingResponse.from(booking, List.of(), List.of(), List.of());
 
         assertEquals("20/06/2026", response.startDate());
         assertEquals("23/06/2026", response.endDate());
@@ -23,13 +23,11 @@ class BookingResponseTest {
 
     @Test
     void fromHandlesNullOrBlankDatesAndMapsFields() {
-        LocalDateTime requestDateTime = LocalDateTime.of(2026, 6, 1, 12, 30);
         Booking booking = booking();
         booking.setStartDate(null);
         booking.setEndDate(null);
-        booking.setRequestDateTime(requestDateTime);
 
-        BookingResponse response = BookingResponse.from(booking);
+        BookingResponse response = BookingResponse.from(booking, List.of(), List.of(), List.of());
 
         assertNull(response.startDate());
         assertNull(response.endDate());
@@ -37,8 +35,18 @@ class BookingResponseTest {
         assertEquals("Ada", response.name());
         assertEquals("APT 2", response.roomName());
         assertEquals("active", response.status());
-        assertEquals(new java.math.BigDecimal("5.00"), response.climateFee());
-        assertEquals(requestDateTime, response.requestDateTime());
+    }
+
+    @Test
+    void fromComputesNetAfterBookingCosts() {
+        Booking booking = booking();
+        booking.setGrossTotal(new java.math.BigDecimal("100.00"));
+        booking.setPassThroughTotal(new java.math.BigDecimal("16.00"));
+        booking.setCostsTotal(new java.math.BigDecimal("20.00"));
+
+        BookingResponse response = BookingResponse.from(booking, List.of(), List.of(), List.of());
+
+        assertEquals(new java.math.BigDecimal("64.00"), response.netAfterBookingCosts());
     }
 
     private static Booking booking() {
@@ -50,11 +58,7 @@ class BookingResponseTest {
         booking.setRoomName("APT 2");
         booking.setNumOfGuests(2);
         booking.setNumOfNights(3);
-        booking.setCharge(new java.math.BigDecimal("100.0"));
-        booking.setReceived(new java.math.BigDecimal("20.0"));
-        booking.setCommission(new java.math.BigDecimal("10.0"));
-        booking.setClimateFee(new java.math.BigDecimal("5.00"));
-        booking.setBalance(new java.math.BigDecimal("65.0"));
+        booking.setGrossTotal(new java.math.BigDecimal("100.0"));
         booking.setStatus(com.leonsoft.models.BookingStatus.ACTIVE);
         return booking;
     }

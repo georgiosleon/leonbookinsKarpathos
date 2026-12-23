@@ -5,7 +5,7 @@ export const pageHelp = {
       '📝 Fill required fields: Guest name, From/To, Room, Guests, and Agency (then add optional details as needed).',
       '💾 SAVE creates or updates the booking. ↺ RESET clears the form (you’ll be asked if there are unsaved changes).',
       '📅 Click a booking on the timeline to load it into the form. The selected date range is highlighted on the timeline.',
-      '🧮 Financials: Balance = Total charged − Received − Commission. Climate fee is calculated automatically by room type and season (per night). Accommodation subtotal = Total charged − Climate fee.',
+      '🧮 Financials: Gross total = guest charge incl. pass-throughs. Balance = Gross total − Payments received. Net = Gross total − Pass-throughs − Booking costs. Auto-calc climate fee adds a pass-through line; add the fee to Gross total if not already included.',
       '🔎 Use Search to jump to bookings by guest name, phone, or email. Use Next to move through matches.',
       '🟦 The highlighted range on the timeline shows the selected From/To dates. 🔴 The red line marks today.',
       '⌨️ Shortcuts: Alt+A = new/reset booking, Alt+S = save form, Alt+F = focus search, ←/→ = move timeline 30 days (double press = 60 days).',

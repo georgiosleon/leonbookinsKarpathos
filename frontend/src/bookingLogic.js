@@ -71,8 +71,9 @@ export function climateFeeNightlyRate(climateFeeType, isoDate) {
   return high ? 8 : 2; // APARTMENT_ROOM / DETACHED_LT_80 default
 }
 
-// Display-only estimate. Backend is authoritative (ClimateFeeRateService) and
-// recalculates from climate fee type + stay dates when a booking is saved.
+// Display-only fallback estimate used when the rules API is unavailable.
+// Pass-through rules in the database (Booking Options) are authoritative for
+// auto-calc, the Climate fee report, and PDF exports.
 export function estimateClimateFee(startDate, endDate, resource) {
   const nights = Math.max(0, nightsBetween(startDate, endDate));
   if (!startDate || !endDate || nights === 0) return 0;
@@ -86,6 +87,35 @@ export function estimateClimateFee(startDate, endDate, resource) {
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
   return total;
+}
+
+export function mergePassThroughSuggestions(rows = [], suggestions = [], { fallbackRuleId = null, createId = () => '' } = {}) {
+  const next = [...rows];
+  const skippedManual = [];
+  for (const suggestion of suggestions) {
+    const name = suggestion.name || 'Pass-through';
+    const ruleId = suggestion.sourceRuleId || fallbackRuleId;
+    const row = {
+      name,
+      amount: Number(suggestion.amount ?? 0).toFixed(2),
+      note: suggestion.note || 'auto (rule)',
+      sourceRuleId: ruleId || null,
+    };
+    // Prefer rule lineage (same sourceRuleId survives reloads and edits).
+    let index = ruleId ? next.findIndex((item) => item.sourceRuleId === ruleId) : -1;
+    // Legacy rows created by earlier auto-calc had no sourceRuleId but an "(auto)" / "(rule)" note.
+    if (index < 0) {
+      index = next.findIndex((item) => (item.name || '').toLowerCase() === name.toLowerCase()
+        && !item.sourceRuleId && /\(auto\)|\(rule\)/i.test(item.note || ''));
+    }
+    if (index < 0 && next.some((item) => (item.name || '').toLowerCase() === name.toLowerCase())) {
+      skippedManual.push(name);
+      continue;
+    }
+    if (index >= 0) next[index] = { ...next[index], ...row };
+    else next.push({ id: createId(), ...row });
+  }
+  return { rows: next, skippedManual };
 }
 
 // Balance excludes rental tax. Rental subtotal is shown separately (charge - climateFee).
@@ -159,9 +189,7 @@ export function toBookingPayload(form) {
     country: form.country.trim(),
     startDate: isoToEuropeanDate(form.startDate),
     endDate: isoToEuropeanDate(form.endDate),
-    charge: form.charge === '' ? null : Number(form.charge),
-    commission: form.commission === '' ? null : Number(form.commission),
-    received: form.received === '' ? null : Number(form.received),
+    grossTotal: form.grossTotal === '' ? null : Number(form.grossTotal),
     dueDate: form.dueDate ? isoToEuropeanDate(form.dueDate) : null,
     status: form.status,
     identification: form.identification.trim(),
@@ -173,6 +201,9 @@ export function toBookingPayload(form) {
     invoiceNumber: form.invoiceNumber.trim(),
     platformReservationId: (form.platformReservationId ?? '').trim(),
     extraInfo: form.extraInfo.trim(),
+    payments: (form.payments || []).map((p) => ({ paymentDate: p.paymentDate ? isoToEuropeanDate(p.paymentDate) : null, amount: Number(p.amount || 0), method: p.method || null, note: p.note || null })),
+    costs: (form.costs || []).map((c) => ({ costDate: c.costDate ? isoToEuropeanDate(c.costDate) : null, category: c.category || null, amount: Number(c.amount || 0), note: c.note || null })),
+    passThroughs: (form.passThroughs || []).map((p) => ({ name: p.name || 'Pass-through', amount: Number(p.amount || 0), note: p.note || null, sourceRuleId: p.sourceRuleId || null })),
   };
 }
 
@@ -186,9 +217,7 @@ export function bookingToForm(booking) {
     country: booking.country ?? '',
     startDate: europeanToIsoDate(booking.startDate),
     endDate: europeanToIsoDate(booking.endDate),
-    charge: booking.charge == null ? '' : String(booking.charge),
-    commission: booking.commission == null ? '' : String(booking.commission),
-    received: booking.received == null ? '' : String(booking.received),
+    grossTotal: booking.grossTotal == null ? '' : String(booking.grossTotal),
     dueDate: europeanToIsoDate(booking.dueDate),
     status: booking.status ?? 'active',
     identification: booking.identification ?? '',
@@ -200,6 +229,9 @@ export function bookingToForm(booking) {
     invoiceNumber: booking.invoiceNumber ?? '',
     platformReservationId: booking.platformReservationId ?? '',
     extraInfo: booking.extraInfo ?? '',
+    payments: (booking.payments || []).map((p) => ({ id: p.id, paymentDate: europeanToIsoDate(p.paymentDate), amount: p.amount ?? '', method: p.method ?? '', note: p.note ?? '' })),
+    costs: (booking.costs || []).map((c) => ({ id: c.id, costDate: europeanToIsoDate(c.costDate), category: c.category ?? '', amount: c.amount ?? '', note: c.note ?? '' })),
+    passThroughs: (booking.passThroughs || []).map((p) => ({ id: p.id, name: p.name ?? '', amount: p.amount ?? '', note: p.note ?? '', sourceRuleId: p.sourceRuleId ?? '' })),
   };
 }
 

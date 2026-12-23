@@ -28,7 +28,7 @@ import { BookingTimeline } from './BookingTimeline.jsx';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { AppHeader } from './AppHeader.jsx';
 import { PageHelp } from './PageHelp.jsx';
-import { useLanguage } from '../i18n.jsx';
+import { formatMoney, useLanguage } from '../i18n.jsx';
 import { useCurrentUser } from '../useCurrentUser.js';
 
 function todayAsIsoDate() {
@@ -51,9 +51,7 @@ function emptyForm() {
     country: '',
     startDate: today,
     endDate: today,
-    charge: '',
-    commission: '',
-    received: '',
+    grossTotal: '',
     dueDate: defaultDueDateForEndDate(today),
     status: 'active',
     identification: '',
@@ -65,6 +63,9 @@ function emptyForm() {
     invoiceNumber: '',
     platformReservationId: '',
     extraInfo: '',
+    payments: [],
+    costs: [],
+    passThroughs: [],
   };
 }
 
@@ -248,7 +249,21 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     if (key === 'customerTypeId') { const ct = customerTypes.find((x) => x.id === v); return ct ? `${ct.emoji ? ct.emoji + ' ' : ''}${ct.name}` : (v || '—'); }
     if (key === 'status') { const st = mode.statuses.find((x) => x.id === v); return st ? `${st.emoji ? st.emoji + ' ' : ''}${t(st.text)}` : (v || '—'); }
     if (key === 'numOfGuests') return v ? `${v}P` : '—';
+    if (Array.isArray(value)) {
+      const total = value.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
+      return `${value.length} × ${formatMoney(total, locale)}`;
+    }
     return v || '—';
+  }
+
+  function normalizeLineItems(rows) {
+    return (rows || []).map((row) => JSON.stringify([
+      row.paymentDate ?? row.costDate ?? '',
+      row.amount ?? '',
+      row.method ?? row.category ?? row.name ?? '',
+      row.note ?? '',
+      row.sourceRuleId ?? '',
+    ])).join('|');
   }
 
   function bookingChanges(currentForm, originalBooking) {
@@ -262,9 +277,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
       country: t('Country'),
       startDate: t('From'),
       endDate: t('To'),
-      charge: t('Total charged (€)'),
-      commission: t('Commission (€)'),
-      received: t('Received (€)'),
+      grossTotal: t('Gross total (€)'),
       dueDate: t('Balance due date'),
       status: t('Status'),
       identification: t('Passport / ID'),
@@ -276,9 +289,16 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
       invoiceNumber: t('Invoice number'),
       platformReservationId: t('Platform reservation ID'),
       extraInfo: t('Notes'),
+      payments: t('Payments received'),
+      costs: t('Costs (owner)'),
+      passThroughs: t('Pass-throughs'),
     };
     return Object.keys(labels)
-      .filter((key) => String(currentForm[key] ?? '') !== String(original[key] ?? ''))
+      .filter((key) => (
+        ['payments', 'costs', 'passThroughs'].includes(key)
+          ? normalizeLineItems(currentForm[key]) !== normalizeLineItems(original[key])
+          : String(currentForm[key] ?? '') !== String(original[key] ?? '')
+      ))
       .map((key) => ({ key, label: labels[key], from: displayValueForChange(key, original[key]), to: displayValueForChange(key, currentForm[key]) }));
   }
 

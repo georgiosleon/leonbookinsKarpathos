@@ -294,24 +294,19 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
           <div className="panel" style={{padding:'12px 14px', background:'var(--app-surface-2, #f7f9fc)'}}>
             <p style={{margin:'0 0 6px', fontWeight:700}}>{t('How to read this report')}</p>
             <p style={{margin:0, fontSize:'0.95rem'}}>
-              {t('Balance')} = {t('Total charged')} − {t('Received')} − {t('Commission')} &nbsp;|&nbsp; {t('Accommodation subtotal')} = {t('Total charged')} − {t('Climate fee')}
+              {t('Balance')} = {t('Gross total')} − {t('Received')}
             </p>
             <p className="field-hint" style={{margin:'8px 0 0'}}>
-              {t('Note: Financial totals exclude cancelled bookings. Climate fee is included in total charged and shown separately as pass-through.')}
+              {t('Financial totals exclude cancelled/closed bookings. Pass-throughs and booking costs are shown in booking financials and Profit/P&L.')}
             </p>
           </div>
 
           <section className="report-summary-grid" aria-label={t('Period totals')}>
-            <SummaryCard label={t('Bookings')} value={summary.totalBookings} detail={t('{count} active/paid bookings', { count: summary.activeBookings })} />
-            <SummaryCard label={t('Cancelled bookings')} value={summary.cancelledBookings} detail={t('Excluded from financial totals')} />
-            <SummaryCard label={t('Guests')} value={summary.guests} detail={t('Active and paid bookings')} />
+            <SummaryCard label={t('Bookings')} value={summary.totalBookings} detail={t('{count} active/paid', { count: summary.activeBookings })} />
             <SummaryCard label={t('Nights')} value={summary.nights} detail={t('Active and paid bookings')} />
-            <SummaryCard label={t('Total charged (incl. climate fee)')} value={formatMoney(summary.charge, locale)} detail={t('Total collected (active/paid)')} />
-            <SummaryCard label={t('Received')} value={formatMoney(summary.received, locale)} detail={t('Amount received (active/paid)')} />
-            <SummaryCard label={t('Commission')} value={formatMoney(summary.commission, locale)} detail={t('Commission (active/paid)')} />
-            <SummaryCard label={t('Climate fee (pass-through)')} value={formatMoney(summary.climateFee, locale)} detail={t('Collected for government, not owner income')} />
-            <SummaryCard label={t('Accommodation subtotal (€)')} value={formatMoney((Number(summary.charge)||0)-(Number(summary.climateFee)||0), locale)} detail={t('Total charged less climate fee')} />
-            <SummaryCard label={t('Outstanding balance')} value={formatMoney(summary.balance, locale)} detail={t('What customers still owe')} />
+            <SummaryCard label={t('Gross total')} value={formatMoney(summary.grossTotal, locale)} detail={t('Active/paid bookings')} />
+            <SummaryCard label={t('Received')} value={formatMoney(summary.receivedTotal, locale)} detail={t('Payments received')} />
+            <SummaryCard label={t('Outstanding balance')} value={formatMoney(summary.balance, locale)} detail={t('Gross total - received')} />
           </section>
 
           <SummaryTable
@@ -358,59 +353,42 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
               <table className="report-table">
                 <thead>
                   <tr>
-                    <th>{t('Status')}</th>
                     <th>{t('Arrival')}</th>
                     <th>{t('Departure')}</th>
                     <th>{t(mode.resourceLabel)}</th>
                     <th>{t('Name')}</th>
                     <th>{t('Agency')}</th>
-                    <th>{t('Customer type')}</th>
-                    <th>{t('Guests')}</th>
-                    <th>{t('Nights')}</th>
-                    <th>{t('Avg. climate fee / night (€)')}</th>
-                    <th>{t('Total charged')}</th>
+                    <th>{t('Status')}</th>
+                    <th>{t('Gross total')}</th>
                     <th>{t('Received')}</th>
-                    <th>{t('Climate fee (€)')}</th>
-                    <th>{t('Accommodation subtotal (€)')}</th>
                     <th>{t('Balance')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredBookings.map((booking) => (
                     <tr key={booking.id} className={booking.status === 'cancelled' ? 'report-row-cancelled' : undefined}>
-                      <td>{t(booking.status)}</td>
                       <td>{formatBookingDate(booking.startDate, locale)}</td>
                       <td>{formatBookingDate(booking.endDate, locale)}</td>
                       <td>{booking.roomName ?? booking.roomId}</td>
                       <td>{booking.name}</td>
                       <td>{t(mode.agencies.find((agency) => agency.id === booking.agency)?.text ?? booking.agency)}</td>
-                      <td>{booking.customerTypeName || '—'}</td>
-                      <td>{booking.numOfGuests ?? 0}</td>
-                      <td>{booking.numOfNights ?? 0}</td>
-                      <td>{formatMoney((Number(booking.numOfNights) || 0) > 0 ? (Number(booking.climateFee) || 0) / (Number(booking.numOfNights) || 1) : 0, locale)}</td>
-                      <td>{formatMoney(Number(booking.charge) || 0, locale)}</td>
-                      <td>{formatMoney(Number(booking.received) || 0, locale)}</td>
-                      <td>{formatMoney(Number(booking.climateFee) || 0, locale)}</td>
-                      <td>{formatMoney((Number(booking.charge)||0)-(Number(booking.climateFee)||0), locale)}</td>
+                      <td>{t(booking.status)}</td>
+                      <td>{formatMoney(Number(booking.grossTotal) || 0, locale)}</td>
+                      <td>{formatMoney(Number(booking.receivedTotal) || 0, locale)}</td>
                       <td>{formatMoney(Number(booking.balance) || 0, locale)}</td>
                     </tr>
                   ))}
                   {filteredBookings.length > 0 && (
                     <tr style={{fontWeight:700, borderTop:'2px solid #cbd5e1'}}>
-                      <td colSpan="7">{t('Total (excluding cancelled)')}</td>
-                      <td>{summary.guests}</td>
-                      <td>{summary.nights}</td>
-                      <td>—</td>
-                      <td>{formatMoney(summary.charge, locale)}</td>
-                      <td>{formatMoney(summary.received, locale)}</td>
-                      <td>{formatMoney(summary.climateFee, locale)}</td>
-                      <td>{formatMoney((Number(summary.charge)||0)-(Number(summary.climateFee)||0), locale)}</td>
+                      <td colSpan="6">{t('Total (excluding cancelled)')}</td>
+                      <td>{formatMoney(summary.grossTotal, locale)}</td>
+                      <td>{formatMoney(summary.receivedTotal, locale)}</td>
                       <td>{formatMoney(summary.balance, locale)}</td>
                     </tr>
                   )}
                   {filteredBookings.length === 0 && (
                     <tr>
-                      <td colSpan="15" className="report-empty-row">{t('No bookings start in this period.')}</td>
+                      <td colSpan="9" className="report-empty-row">{t('No bookings start in this period.')}</td>
                     </tr>
                   )}
                 </tbody>
@@ -532,49 +510,104 @@ function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
         )}
       </div>
 
-      {isProfit && profit && (
+      {isProfit && profit && (() => {
+        const checks = profit.checks || null;
+        const climateMismatch = checks && Math.abs(Number(checks.climateFeeDifference) || 0) > 0.005;
+        const hasDuplicates = checks && Number(checks.duplicateLinkedExpenses) > 0;
+        return (
         <details open style={{marginTop:'1rem'}}>
-          <summary className="panel-heading" style={{cursor:'pointer', listStyle:'revert'}}><div><h3 style={{display:'inline'}}>{t('Profit summary')}</h3><p>{t('Understand how gross charged becomes net before owner tax.')}</p></div></summary>
+          <summary className="panel-heading" style={{cursor:'pointer', listStyle:'revert'}}><div><h3 style={{display:'inline'}}>{t('Profit summary')}</h3><p>{t('Understand how gross total becomes net before tax.')}</p></div></summary>
           <div className="action-row" style={{marginTop:'0.5rem'}}><button type="button" className="button button-muted" onClick={() => exportPdf(`/api/v1/financial-reports/profit/pdf?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, `profit-${from}-${to}.pdf`)}>{t('Export PDF')}</button></div>
 
           <div className="panel" style={{marginTop:'0.75rem', padding:'12px 14px', background:'var(--app-surface-2, #f7f9fc)'}}>
             <p style={{margin:'0 0 6px', fontWeight:700}}>{t('Money flow')}</p>
             <p style={{margin:0, fontSize:'0.95rem'}}>
-              {t('Gross charged')} <strong>{money(profit.grossRent)}</strong>
-              {' − '}{t('Commission')} <strong>{money(profit.commission)}</strong>
+              {t('Gross total')} <strong>{money(profit.grossRent)}</strong>
               {' − '}{t('Climate fee (pass-through)')} <strong>{money(profit.climateFeePassThrough)}</strong>
-              {' − '}{t('Owner expenses')} <strong>{money(profit.ownerExpenses)}</strong>
-              {' = '}{t('Net before owner tax')} <strong>{money(profit.netBeforeOwnerTax)}</strong>
+              {' − '}{t('Other pass-throughs')} <strong>{money(profit.otherPassThroughs)}</strong>
+              {' − '}{t('Booking costs')} <strong>{money(profit.commission)}</strong>
+              {' − '}{t('Property expenses')} <strong>{money(profit.ownerExpenses)}</strong>
+              {' = '}{t('Net before tax')} <strong>{money(profit.netBeforeOwnerTax)}</strong>
             </p>
             <p className="field-hint" style={{margin:'8px 0 0'}}>
-              {t('Note: Climate fee is collected from guests and remitted separately (pass-through). It is included in gross charged but excluded from net.')}
+              {t('Period basis: bookings by arrival date; expenses by expense date; climate fee report by stay nights in month. Pass-throughs are collected from guests and remitted separately.')}
             </p>
           </div>
 
           <div className="report-summary-grid" style={{marginTop:'0.75rem'}}>
-            <SummaryCard label={t('Gross charged (incl. climate fee)')} value={money(profit.grossRent)} detail={t('Total collected from bookings')} />
-            <SummaryCard label={t('Commission')} value={money(profit.commission)} detail={t('Platform/agency commission')} />
-            <SummaryCard label={t('Climate fee (pass-through)')} value={money(profit.climateFeePassThrough)} detail={t('Collected for government, not owner income')} />
-            <SummaryCard label={t('Owner expenses')} value={money(profit.ownerExpenses)} detail={t('Your recorded costs')} />
-            <SummaryCard label={t('Net before owner tax')} value={money(profit.netBeforeOwnerTax)} detail={t('What remains for owner')} />
+            <SummaryCard label={t('Gross total')} value={money(profit.grossRent)} detail={t('Total charged (incl. pass-throughs)')} />
+            <SummaryCard label={t('Booking costs')} value={money(profit.commission)} detail={t('Per-booking costs (commission, cleaning, etc.)')} />
+            <SummaryCard label={t('Climate fee (pass-through)')} value={money(profit.climateFeePassThrough)} detail={t('Statutory climate fee collected')} />
+            <SummaryCard label={t('Other pass-throughs')} value={money(profit.otherPassThroughs)} detail={t('Other collected & remitted lines')} />
+            <SummaryCard label={t('Property expenses')} value={money(profit.ownerExpenses)} detail={t('From Expenses page')} />
+            <SummaryCard label={t('Net before tax')} value={money(profit.netBeforeOwnerTax)} detail={t('Gross - pass-throughs - booking costs - property expenses')} />
           </div>
+
+          {checks && (
+            <div className="fin-checks" aria-label={t('Financial checks')}>
+              <div className="fin-checks-head">
+                <h4>{t('Financial checks')}</h4>
+                <span className="field-hint">{t('Reconciles pass-throughs with climate fee rules and flags duplicated costs.')}</span>
+              </div>
+              <div className="fin-checks-grid">
+                <div className="fin-check-item">
+                  <span>{t('Climate fee expected (rules)')}</span>
+                  <strong>{money(checks.climateFeeExpected)}</strong>
+                  <small>{t('Nights of bookings arriving in this period')}</small>
+                </div>
+                <div className="fin-check-item">
+                  <span>{t('Climate fee collected (booking lines)')}</span>
+                  <strong>{money(checks.climateFeeCollected)}</strong>
+                  <small>{t('Pass-through lines named Climate fee')}</small>
+                </div>
+                <div className="fin-check-item">
+                  <span>{t('Climate fee difference')}</span>
+                  <strong>{money(checks.climateFeeDifference)}</strong>
+                  <small>{climateMismatch ? t('Check auto-calc on bookings') : t('Matches configured rules')}</small>
+                </div>
+                {checks.climateFeeReportTotal != null && (
+                  <div className="fin-check-item">
+                    <span>{t('Monthly climate fee report')}</span>
+                    <strong>{money(checks.climateFeeReportTotal)}</strong>
+                    <small>{t('Includes stays crossing in from earlier months')}</small>
+                  </div>
+                )}
+                <div className="fin-check-item">
+                  <span>{t('Potential duplicate linked expenses')}</span>
+                  <strong>{checks.duplicateLinkedExpenses} ({money(checks.duplicateLinkedExpensesAmount)})</strong>
+                  <small>{hasDuplicates ? t('Review Expenses linked to bookings') : t('No duplicate booking costs detected')}</small>
+                </div>
+              </div>
+              {(climateMismatch || hasDuplicates) ? (
+                <p className="feedback feedback-warn" role="status" style={{margin:'8px 0 0'}}>
+                  {t('Financial checks found items to review: {climate} climate fee difference, {count} possible duplicate linked expense(s).', {
+                    climate: money(checks.climateFeeDifference), count: checks.duplicateLinkedExpenses,
+                  })}
+                </p>
+              ) : (
+                <p className="fin-check-ok" style={{margin:'8px 0 0'}}>✓ {t('No financial discrepancies detected.')}</p>
+              )}
+            </div>
+          )}
+
           <div className="report-table-wrap" role="region" aria-label={t('Profit by property')} tabIndex="0">
-            <table className="report-table report-table-stack"><thead><tr><th>{t('Property')}</th><th className="num">{t('Bookings')}</th><th className="num">{t('Nights')}</th><th className="num">{t('Gross charged (incl. climate fee)')}</th><th className="num">{t('Commission')}</th><th className="num">{t('Climate fee (pass-through)')}</th><th className="num">{t('Owner expenses')}</th><th className="num">{t('Net before owner tax')}</th></tr></thead>
+            <table className="report-table report-table-stack"><thead><tr><th>{t('Property')}</th><th className="num">{t('Bookings')}</th><th className="num">{t('Nights')}</th><th className="num">{t('Gross total')}</th><th className="num">{t('Climate fee (pass-through)')}</th><th className="num">{t('Other pass-throughs')}</th><th className="num">{t('Booking costs')}</th><th className="num">{t('Property expenses')}</th><th className="num">{t('Net before tax')}</th></tr></thead>
             <tbody>
-              {(profit.rows||[]).map((r)=>(<tr key={r.propertyId}><th scope="row" data-label={t('Property')}>{r.propertyName}</th><td data-label={t('Bookings')} className="num">{r.bookings}</td><td data-label={t('Nights')} className="num">{r.nights}</td><td data-label={t('Gross charged (incl. climate fee)')} className="num">{money(r.grossRent)}</td><td data-label={t('Commission')} className="num">{money(r.commission)}</td><td data-label={t('Climate fee (pass-through)')} className="num">{money(r.climateFeePassThrough)}</td><td data-label={t('Owner expenses')} className="num">{money(r.ownerExpenses)}</td><td data-label={t('Net before owner tax')} className="num">{money(r.netBeforeOwnerTax)}</td></tr>))}
+              {(profit.rows||[]).map((r)=>(<tr key={r.propertyId}><th scope="row" data-label={t('Property')}>{r.propertyName}</th><td data-label={t('Bookings')} className="num">{r.bookings}</td><td data-label={t('Nights')} className="num">{r.nights}</td><td data-label={t('Gross total')} className="num">{money(r.grossRent)}</td><td data-label={t('Climate fee (pass-through)')} className="num">{money(r.climateFeePassThrough)}</td><td data-label={t('Other pass-throughs')} className="num">{money(r.otherPassThroughs)}</td><td data-label={t('Booking costs')} className="num">{money(r.commission)}</td><td data-label={t('Property expenses')} className="num">{money(r.ownerExpenses)}</td><td data-label={t('Net before tax')} className="num">{money(r.netBeforeOwnerTax)}</td></tr>))}
               {(profit.rows||[]).length > 0 && (
                 <tr style={{fontWeight:700, borderTop:'2px solid #cbd5e1'}}>
                   <th scope="row" data-label={t('Property')}>{t('Total')}</th>
                   <td data-label={t('Bookings')} className="num">{(profit.rows||[]).reduce((s,r)=>s+Number(r.bookings||0),0)}</td>
                   <td data-label={t('Nights')} className="num">{(profit.rows||[]).reduce((s,r)=>s+Number(r.nights||0),0)}</td>
-                  <td data-label={t('Gross charged (incl. climate fee)')} className="num">{money(profit.grossRent)}</td>
-                  <td data-label={t('Commission')} className="num">{money(profit.commission)}</td>
+                  <td data-label={t('Gross total')} className="num">{money(profit.grossRent)}</td>
                   <td data-label={t('Climate fee (pass-through)')} className="num">{money(profit.climateFeePassThrough)}</td>
-                  <td data-label={t('Owner expenses')} className="num">{money(profit.ownerExpenses)}</td>
-                  <td data-label={t('Net before owner tax')} className="num">{money(profit.netBeforeOwnerTax)}</td>
+                  <td data-label={t('Other pass-throughs')} className="num">{money(profit.otherPassThroughs)}</td>
+                  <td data-label={t('Booking costs')} className="num">{money(profit.commission)}</td>
+                  <td data-label={t('Property expenses')} className="num">{money(profit.ownerExpenses)}</td>
+                  <td data-label={t('Net before tax')} className="num">{money(profit.netBeforeOwnerTax)}</td>
                 </tr>
               )}
-              {(!profit.rows||profit.rows.length===0) && <tr><td colSpan="8" className="report-empty-row">{t('No data for this period.')}</td></tr>}
+              {(!profit.rows||profit.rows.length===0) && <tr><td colSpan="9" className="report-empty-row">{t('No data for this period.')}</td></tr>}
             </tbody></table>
           </div>
           {(profit.expensesByCategory || []).length > 0 && (
@@ -591,7 +624,8 @@ function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
             </div>
           )}
         </details>
-      )}
+        );
+      })()}
 
       {!isProfit && str && (() => {
         const rows = str.rows || [];
@@ -621,7 +655,7 @@ function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
           {missingRent > 0 && <p className="feedback feedback-error" role="status" style={{marginTop:'0.75rem'}}>{t('Missing rent values: {count}', { count: missingRent })}</p>}
 
           <div className="report-table-wrap" role="region" aria-label={t('AADE STR declarations table')} tabIndex="0">
-            <table className="report-table report-table-stack"><thead><tr><th>{t('Property')}</th><th>{t('AMA')}</th><th>{t('Guest')}</th><th>{t('ID/Passport')}</th><th>{t('Arrival')}</th><th>{t('Departure')}</th><th className="num">{t('Nights')}</th><th className="num">{t('Gross charged (incl. climate fee)')}</th><th>{t('Status')}</th><th>{t('Warnings')}</th></tr></thead>
+            <table className="report-table report-table-stack"><thead><tr><th>{t('Property')}</th><th>{t('AMA')}</th><th>{t('Guest')}</th><th>{t('ID/Passport')}</th><th>{t('Arrival')}</th><th>{t('Departure')}</th><th className="num">{t('Nights')}</th><th className="num">{t('Gross total')}</th><th>{t('Status')}</th><th>{t('Warnings')}</th></tr></thead>
             <tbody>
               {visible.map((r)=>(
                 <tr key={r.bookingId}>
@@ -632,7 +666,7 @@ function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
                   <td data-label={t('Arrival')}>{r.checkIn}</td>
                   <td data-label={t('Departure')}>{r.checkOut}</td>
                   <td data-label={t('Nights')} className="num">{r.nights}</td>
-                  <td data-label={t('Gross charged (incl. climate fee)')} className="num">{money(r.grossRent)}</td>
+                  <td data-label={t('Gross total')} className="num">{money(r.grossRent)}</td>
                   <td data-label={t('Status')}>{r.status ? <span className={`status-badge ${r.status === 'confirmed' || r.status === 'completed' ? 'status-badge-success' : r.status === 'cancelled' ? 'status-badge-muted' : 'status-badge-warn'}`}>{r.status}</span> : '—'}</td>
                   <td data-label={t('Warnings')}>{(r.warnings || '').split(',').filter(Boolean).map((w) => <span key={w} className="status-badge status-badge-warn">{warningLabel(w)}</span>)}{!(r.warnings||'').trim() && <span className="status-badge status-badge-success">{t('OK')}</span>}</td>
                 </tr>
@@ -641,7 +675,7 @@ function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
                 <tr style={{fontWeight:700, borderTop:'2px solid #cbd5e1'}}>
                   <td colSpan="6" data-label={t('Total')}>{t('Total')}</td>
                   <td data-label={t('Nights')} className="num">{rows.reduce((s,r)=>s+Number(r.nights||0),0)}</td>
-                  <td data-label={t('Gross charged (incl. climate fee)')} className="num">{money(str.totalGrossRent)}</td>
+                  <td data-label={t('Gross total')} className="num">{money(str.totalGrossRent)}</td>
                   <td colSpan="2" data-label={t('Warnings')}>{warningRows.length === 0 ? t('No warnings') : t('{count} warning rows', { count: warningRows.length })}</td>
                 </tr>
               )}
@@ -709,14 +743,14 @@ function summaryByAgency(bookings, mode, t) {
   for (const b of bookable) {
     const id = b.agency || '__none__';
     const label = id === '__none__' ? t('Unspecified') : t(mode.agencies.find((a) => a.id === id)?.text ?? id);
-    const existing = groups.get(id) || { id, name: label, bookings: 0, guests: 0, nights: 0, charge: 0, received: 0, commission: 0, climateFee: 0, balance: 0 };
+    const existing = groups.get(id) || { id, name: label, bookings: 0, guests: 0, nights: 0, grossTotal: 0, receivedTotal: 0, costsTotal: 0, passThroughTotal: 0, balance: 0 };
     existing.bookings += 1;
     existing.guests += Number(b.numOfGuests) || 0;
     existing.nights += Number(b.numOfNights) || 0;
-    existing.charge += Number(b.charge) || 0;
-    existing.received += Number(b.received) || 0;
-    existing.commission += Number(b.commission) || 0;
-    existing.climateFee += Number(b.climateFee) || 0;
+    existing.grossTotal += Number(b.grossTotal) || 0;
+    existing.receivedTotal += Number(b.receivedTotal) || 0;
+    existing.costsTotal += Number(b.costsTotal) || 0;
+    existing.passThroughTotal += Number(b.passThroughTotal) || 0;
     existing.balance += Number(b.balance) || 0;
     groups.set(id, existing);
   }
@@ -730,14 +764,11 @@ function summaryByAgency(bookings, mode, t) {
 function SummaryTable({ title, note, firstColumn, rows, locale, t }) {
   const totals = rows.reduce((acc, row) => ({
     bookings: acc.bookings + (Number(row.bookings) || 0),
-    guests: acc.guests + (Number(row.guests) || 0),
     nights: acc.nights + (Number(row.nights) || 0),
-    charge: acc.charge + (Number(row.charge) || 0),
-    received: acc.received + (Number(row.received) || 0),
-    commission: acc.commission + (Number(row.commission) || 0),
-    climateFee: acc.climateFee + (Number(row.climateFee) || 0),
+    grossTotal: acc.grossTotal + (Number(row.grossTotal) || 0),
+    receivedTotal: acc.receivedTotal + (Number(row.receivedTotal) || 0),
     balance: acc.balance + (Number(row.balance) || 0),
-  }), { bookings: 0, guests: 0, nights: 0, charge: 0, received: 0, commission: 0, climateFee: 0, balance: 0 });
+  }), { bookings: 0, nights: 0, grossTotal: 0, receivedTotal: 0, balance: 0 });
   const money = (v) => formatMoney(v, locale);
   return (
     <section className="panel" aria-labelledby={`${title}-heading`}>
@@ -754,13 +785,9 @@ function SummaryTable({ title, note, firstColumn, rows, locale, t }) {
               <tr>
                 <th>{firstColumn}</th>
                 <th>{t('Bookings')}</th>
-                <th>{t('Guests')}</th>
                 <th>{t('Nights')}</th>
-                <th>{t('Total charged')}</th>
+                <th>{t('Gross total')}</th>
                 <th>{t('Received')}</th>
-                <th>{t('Commission')}</th>
-                <th>{t('Climate fee (€)')}</th>
-                <th>{t('Accommodation subtotal (€)')}</th>
                 <th>{t('Balance')}</th>
               </tr>
             </thead>
@@ -769,18 +796,14 @@ function SummaryTable({ title, note, firstColumn, rows, locale, t }) {
                 <tr key={row.id}>
                   <th scope="row">{row.name}</th>
                   <td>{row.bookings}</td>
-                  <td>{row.guests}</td>
                   <td>{row.nights}</td>
-                  <td>{money(row.charge)}</td>
-                  <td>{money(row.received)}</td>
-                  <td>{money(row.commission ?? 0)}</td>
-                  <td>{money(row.climateFee)}</td>
-                  <td>{money((Number(row.charge)||0)-(Number(row.climateFee)||0))}</td>
+                  <td>{money(row.grossTotal)}</td>
+                  <td>{money(row.receivedTotal)}</td>
                   <td>{money(row.balance)}</td>
                 </tr>
               ))}
               {rows.length === 0 && (
-                <tr><td colSpan="10" className="report-empty-row">{t('No bookings start in this period.')}</td></tr>
+                <tr><td colSpan="6" className="report-empty-row">{t('No bookings start in this period.')}</td></tr>
               )}
             </tbody>
             {rows.length > 0 && (
@@ -788,13 +811,9 @@ function SummaryTable({ title, note, firstColumn, rows, locale, t }) {
                 <tr>
                   <th scope="row">{t('Total')}</th>
                   <td>{totals.bookings}</td>
-                  <td>{totals.guests}</td>
                   <td>{totals.nights}</td>
-                  <td>{money(totals.charge)}</td>
-                  <td>{money(totals.received)}</td>
-                  <td>{money(totals.commission)}</td>
-                  <td>{money(totals.climateFee)}</td>
-                  <td>{money(totals.charge - totals.climateFee)}</td>
+                  <td>{money(totals.grossTotal)}</td>
+                  <td>{money(totals.receivedTotal)}</td>
                   <td>{money(totals.balance)}</td>
                 </tr>
               </tfoot>

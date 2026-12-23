@@ -54,7 +54,7 @@ class BookingsServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private ClimateFeeRateService climateFeeRateService;
+    private BookingFinancialsService financialsService;
 
     @Mock
     private TransactionTemplate transactionTemplate;
@@ -69,7 +69,7 @@ class BookingsServiceTest {
 
         bookingsService = new BookingsService(
               bookingRepository, resourceService, customerTypeService, bookingAgencyService, guestCountOptionService,
-              new BookingAvailabilityPolicy(env), new BookingOverlapChecker(bookingRepository), new CurrentUserProvider(userRepository), climateFeeRateService, transactionTemplate);
+              new BookingAvailabilityPolicy(env), new BookingOverlapChecker(bookingRepository), new CurrentUserProvider(userRepository), financialsService, transactionTemplate);
         User admin = new User();
         admin.setId(1);
         admin.setUsername("admin");
@@ -82,7 +82,9 @@ class BookingsServiceTest {
             String id = inv.getArgument(0);
             return new com.leonsoft.models.BookingAgencyOption(id, id, true, 1);
         });
-        lenient().when(climateFeeRateService.totalForStay(any(), any(), any())).thenReturn(java.math.BigDecimal.ZERO);
+        lenient().doNothing().when(financialsService).replaceLines(any(), any());
+        lenient().doNothing().when(financialsService).loadTotals(any(com.leonsoft.models.Booking.class));
+        lenient().doNothing().when(financialsService).loadTotals(any(java.util.List.class));
         lenient().when(transactionTemplate.execute(any())).thenAnswer(inv -> {
             org.springframework.transaction.support.TransactionCallback<?> cb = inv.getArgument(0);
             return cb.doInTransaction(null);
@@ -105,7 +107,7 @@ class BookingsServiceTest {
     void createNormalizesDatesAndRecalculatesNightsAndBalance() {
         Booking booking = booking("20/06/2026", "23/06/2026");
         booking.setNumOfNights(99);
-        booking.setBalance(new java.math.BigDecimal("999.0"));
+        booking.setGrossTotal(new java.math.BigDecimal("100.0"));
         when(resourceService.requireExisting("APT2"))
               .thenReturn(new Room("APT2", "rooms", "APT 2"));
 
@@ -114,18 +116,20 @@ class BookingsServiceTest {
             assertEquals(java.time.LocalDate.parse("2026-06-20"), saved.getStartDate());
             assertEquals(java.time.LocalDate.parse("2026-06-23"), saved.getEndDate());
             assertEquals(3, saved.getNumOfNights());
-            assertEquals(new java.math.BigDecimal("70.00"), saved.getBalance());
+            assertEquals(new java.math.BigDecimal("100.00"), saved.getGrossTotal());
             return saved;
         });
 
-        Booking result = bookingsService.create(booking);
+        Booking result = bookingsService.create(booking, requestFor(booking));
 
         assertNotNull(result.getId());
         assertEquals(java.time.LocalDate.parse("2026-06-20"), result.getStartDate());
         assertEquals(java.time.LocalDate.parse("2026-06-23"), result.getEndDate());
         assertEquals(3, result.getNumOfNights());
-        assertEquals(new java.math.BigDecimal("70.00"), result.getBalance());
+        assertEquals(new java.math.BigDecimal("100.00"), result.getGrossTotal());
         assertEquals("APT 2", result.getRoomName());
+        verify(financialsService).replaceLines(any(), any());
+        verify(financialsService).loadTotals(any(com.leonsoft.models.Booking.class));
     }
 
     @Test
@@ -155,7 +159,7 @@ class BookingsServiceTest {
         when(resourceService.requireExisting("APT2"))
               .thenReturn(new Room("APT2", "rooms", "APT 2"));
 
-        Booking result = bookingsService.update(update);
+        Booking result = bookingsService.update(update, requestFor(update));
 
         assertEquals(createdAt, result.getRequestDateTime());
         assertEquals(originalOwner, result.getUser());
@@ -170,7 +174,7 @@ class BookingsServiceTest {
         update.setId("missing");
 
         ResponseStatusException exception = assertThrows(
-              ResponseStatusException.class, () -> bookingsService.update(update));
+              ResponseStatusException.class, () -> bookingsService.update(update, requestFor(update)));
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
     }
@@ -183,9 +187,10 @@ class BookingsServiceTest {
         when(bookingRepository.findByRoomIdAndStatusIn("APT2", BookingStatus.BOOKABLE))
               .thenReturn(List.of(existing));
 
+        Booking overlap = booking("22/06/2026", "24/06/2026", "active");
         ResponseStatusException exception = assertThrows(
               ResponseStatusException.class,
-              () -> bookingsService.create(booking("22/06/2026", "24/06/2026", "active")));
+              () -> bookingsService.create(overlap, requestFor(overlap)));
 
         assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
         verify(bookingRepository, never()).save(any(Booking.class));
@@ -199,7 +204,7 @@ class BookingsServiceTest {
         when(bookingRepository.save(any(Booking.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Booking cancelled = booking("22/06/2026", "24/06/2026", "cancelled");
-        assertNotNull(bookingsService.create(cancelled).getId());
+        assertNotNull(bookingsService.create(cancelled, requestFor(cancelled)).getId());
         verify(bookingRepository, never())
               .findByRoomIdAndStatusIn("APT2", BookingStatus.BOOKABLE);
     }
@@ -269,7 +274,7 @@ class BookingsServiceTest {
         Booking update = booking("21/06/2026", "23/06/2026");
         update.setId("booking-1");
 
-        Booking result = bookingsService.update(update);
+        Booking result = bookingsService.update(update, requestFor(update));
 
         assertEquals(java.time.LocalDate.parse("2026-06-21"), result.getStartDate());
         verify(bookingRepository).save(any(Booking.class));
@@ -286,7 +291,7 @@ class BookingsServiceTest {
         Booking update = booking("21/06/2026", "23/06/2026");
         update.setId("booking-1");
 
-        Booking result = bookingsService.update(update);
+        Booking result = bookingsService.update(update, requestFor(update));
 
         assertEquals(java.time.LocalDate.parse("2026-06-21"), result.getStartDate());
         verify(bookingRepository).save(any(Booking.class));
@@ -320,8 +325,9 @@ class BookingsServiceTest {
         inactive.setActive(false);
         when(resourceService.requireExisting("APT2")).thenReturn(inactive);
 
+        Booking b2 = booking("20/06/2026", "23/06/2026");
         ResponseStatusException exception = assertThrows(
-              ResponseStatusException.class, () -> bookingsService.create(booking("20/06/2026", "23/06/2026")));
+              ResponseStatusException.class, () -> bookingsService.create(b2, requestFor(b2)));
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
         verify(bookingRepository, never()).save(any(Booking.class));
@@ -339,7 +345,7 @@ class BookingsServiceTest {
         when(resourceService.requireExisting("APT2")).thenReturn(inactive);
         when(bookingRepository.save(any(Booking.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Booking result = bookingsService.update(update);
+        Booking result = bookingsService.update(update, requestFor(update));
 
         assertEquals("APT2", result.getRoomId());
     }
@@ -357,7 +363,7 @@ class BookingsServiceTest {
         when(resourceService.requireExisting("APT6")).thenReturn(inactive);
 
         ResponseStatusException exception = assertThrows(
-              ResponseStatusException.class, () -> bookingsService.update(update));
+              ResponseStatusException.class, () -> bookingsService.update(update, requestFor(update)));
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
         verify(bookingRepository, never()).save(any(Booking.class));
@@ -371,7 +377,7 @@ class BookingsServiceTest {
         when(bookingAgencyService.requireExisting("nope"))
                 .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected agency does not exist."));
 
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> bookingsService.create(booking));
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> bookingsService.create(booking, requestFor(booking)));
 
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
         verify(bookingRepository, never()).save(any(Booking.class));
@@ -387,7 +393,7 @@ class BookingsServiceTest {
         when(guestCountOptionService.requireExistingByValue(99))
                 .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected guest count is not available."));
 
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> bookingsService.create(booking));
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> bookingsService.create(booking, requestFor(booking)));
 
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
         verify(bookingRepository, never()).save(any(Booking.class));
@@ -401,12 +407,28 @@ class BookingsServiceTest {
         Booking booking = new Booking();
         booking.setStartDate(com.leonsoft.services.BookingsUtils.parseStoredDate(startDate));
         booking.setEndDate(com.leonsoft.services.BookingsUtils.parseStoredDate(endDate));
-        booking.setCharge(new java.math.BigDecimal("100.0"));
-        booking.setCommission(new java.math.BigDecimal("10.0"));
-        booking.setReceived(new java.math.BigDecimal("20.0"));
+        booking.setGrossTotal(new java.math.BigDecimal("100.0"));
         booking.setRoomId("APT2");
         booking.setStatus(status == null ? null : com.leonsoft.models.BookingStatus.from(status));
         return booking;
+    }
+
+    private static com.leonsoft.api.BookingRequest requestFor(Booking booking) {
+        java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu");
+        String start = booking.getStartDate() == null ? "01/01/2026" : booking.getStartDate().format(f);
+        String end = booking.getEndDate() == null ? "02/01/2026" : booking.getEndDate().format(f);
+        return new com.leonsoft.api.BookingRequest(
+                booking.getId(), booking.getName() == null ? "Guest" : booking.getName(),
+                booking.getNumOfGuests() == null ? 1 : booking.getNumOfGuests(),
+                booking.getAgency() == null ? "direct" : booking.getAgency(),
+                booking.getRoomId() == null ? "APT2" : booking.getRoomId(),
+                booking.getCustomerTypeId(), booking.getCountry(), start, end, booking.getNumOfNights(),
+                booking.getGrossTotal(), booking.getDueDate() == null ? null : booking.getDueDate().format(f),
+                booking.getStatus() == null ? "active" : booking.getStatus().getValue(),
+                booking.getIdentification(), booking.getAfm(), booking.getEmail(), booking.getTel(),
+                booking.getVoucher(), booking.getTaxRefNumber(), booking.getInvoiceNumber(),
+                booking.getExtraInfo(), booking.getPlatformReservationId(),
+                java.util.List.of(), java.util.List.of(), java.util.List.of());
     }
 
     private static Booking savedBooking(String id, String startDate, String endDate, String status) {

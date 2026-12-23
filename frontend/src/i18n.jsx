@@ -89,5 +89,7 @@ export function useLanguage() {
 }
 
 export function formatMoney(value, locale) {
-  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(value);
+  const amount = Number(value);
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' })
+    .format(Number.isFinite(amount) ? amount : 0);
 }
