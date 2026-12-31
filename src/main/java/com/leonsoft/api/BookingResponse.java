@@ -1,9 +1,9 @@
 package com.leonsoft.api;
 
 import com.leonsoft.models.Booking;
-import com.leonsoft.models.BookingCost;
-import com.leonsoft.models.BookingPassThrough;
-import com.leonsoft.models.BookingPayment;
+import com.leonsoft.models.Cost;
+import com.leonsoft.models.Passthrough;
+import com.leonsoft.models.Payment;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -49,7 +49,7 @@ public record BookingResponse(
     public record CostLine(String id, String costDate, String category, BigDecimal amount, String note) {}
     public record PassThroughLine(String id, String name, BigDecimal amount, String note, String sourceRuleId) {}
 
-    public static BookingResponse from(Booking booking, List<BookingPayment> payments, List<BookingCost> costs, List<BookingPassThrough> passThroughs) {
+    public static BookingResponse from(Booking booking, List<Payment> payments, List<Cost> costs, List<Passthrough> passThroughs) {
         return new BookingResponse(
                 booking.getId(),
                 booking.getName(),

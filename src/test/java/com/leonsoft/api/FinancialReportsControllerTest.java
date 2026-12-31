@@ -9,12 +9,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.leonsoft.models.Booking;
-import com.leonsoft.models.BookingPassThrough;
+import com.leonsoft.models.Passthrough;
 import com.leonsoft.models.BookingStatus;
 import com.leonsoft.models.Expense;
 import com.leonsoft.models.Room;
-import com.leonsoft.repositories.BookingCostRepository;
-import com.leonsoft.repositories.BookingPassThroughRepository;
+import com.leonsoft.repositories.CostRepository;
+import com.leonsoft.repositories.PassthroughRepository;
 import com.leonsoft.repositories.BookingRepository;
 import com.leonsoft.repositories.ExpenseRepository;
 import com.leonsoft.repositories.RoomRepository;
@@ -43,9 +43,9 @@ class FinancialReportsControllerTest {
     @Mock
     private com.leonsoft.services.BookingFinancialsService financialsService;
     @Mock
-    private BookingPassThroughRepository passThroughRepository;
+    private PassthroughRepository passThroughRepository;
     @Mock
-    private BookingCostRepository costRepository;
+    private CostRepository costRepository;
     @InjectMocks
     private FinancialReportsController controller;
 
@@ -142,7 +142,7 @@ class FinancialReportsControllerTest {
         expense.setAmount(new BigDecimal("30.00"));
         when(expenseRepository.findByExpenseDateBetweenOrderByExpenseDateDesc(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 30)))
                 .thenReturn(List.of(expense));
-        com.leonsoft.models.BookingCost cost = new com.leonsoft.models.BookingCost();
+        com.leonsoft.models.Cost cost = new com.leonsoft.models.Cost();
         cost.setCategory("CLEANING");
         when(costRepository.findByBookingIdOrderByCostDateAsc("b1")).thenReturn(List.of(cost));
 
@@ -161,8 +161,8 @@ class FinancialReportsControllerTest {
         assertEquals(new BigDecimal("30.00"), report.checks().duplicateLinkedExpensesAmount());
     }
 
-    private static BookingPassThrough passThrough(String name, String amount) {
-        BookingPassThrough line = new BookingPassThrough();
+    private static Passthrough passThrough(String name, String amount) {
+        Passthrough line = new Passthrough();
         line.setName(name);
         line.setAmount(new BigDecimal(amount));
         return line;

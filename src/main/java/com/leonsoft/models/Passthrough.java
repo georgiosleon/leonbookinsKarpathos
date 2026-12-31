@@ -2,23 +2,22 @@ package com.leonsoft.models;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import lombok.Getter; import lombok.NoArgsConstructor; import lombok.Setter;
 
-@Entity @Table(name = "booking_payments")
+@Entity @Table(name = "passthroughs")
 @Getter @Setter @NoArgsConstructor
-public class BookingPayment {
+public class Passthrough {
     @Id @Column(name = "id")
     private String id;
     @Column(name = "booking_id", nullable = false)
     private String bookingId;
-    @Column(name = "payment_date")
-    private LocalDate paymentDate;
+    @Column(name = "name", nullable = false)
+    private String name;
     @Convert(converter = MoneyCentsConverter.class)
     @Column(name = "amount", columnDefinition = "integer")
     private BigDecimal amount = BigDecimal.ZERO;
-    @Column(name = "method")
-    private String method;
     @Column(name = "note")
     private String note;
+    @Column(name = "source_rule_id")
+    private String sourceRuleId;
 }

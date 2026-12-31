@@ -1,16 +1,16 @@
 package com.leonsoft.services;
 
-import com.leonsoft.api.BookingCostRequest;
-import com.leonsoft.api.BookingPassThroughRequest;
-import com.leonsoft.api.BookingPaymentRequest;
+import com.leonsoft.api.CostRequest;
+import com.leonsoft.api.PassthroughRequest;
+import com.leonsoft.api.PaymentRequest;
 import com.leonsoft.api.BookingRequest;
 import com.leonsoft.models.Booking;
-import com.leonsoft.models.BookingCost;
-import com.leonsoft.models.BookingPassThrough;
-import com.leonsoft.models.BookingPayment;
-import com.leonsoft.repositories.BookingCostRepository;
-import com.leonsoft.repositories.BookingPassThroughRepository;
-import com.leonsoft.repositories.BookingPaymentRepository;
+import com.leonsoft.models.Cost;
+import com.leonsoft.models.Passthrough;
+import com.leonsoft.models.Payment;
+import com.leonsoft.repositories.CostRepository;
+import com.leonsoft.repositories.PassthroughRepository;
+import com.leonsoft.repositories.PaymentRepository;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -18,11 +18,11 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class BookingFinancialsService {
-    private final BookingPaymentRepository paymentRepo;
-    private final BookingCostRepository costRepo;
-    private final BookingPassThroughRepository passThroughRepo;
+    private final PaymentRepository paymentRepo;
+    private final CostRepository costRepo;
+    private final PassthroughRepository passThroughRepo;
 
-    public BookingFinancialsService(BookingPaymentRepository paymentRepo, BookingCostRepository costRepo, BookingPassThroughRepository passThroughRepo) {
+    public BookingFinancialsService(PaymentRepository paymentRepo, CostRepository costRepo, PassthroughRepository passThroughRepo) {
         this.paymentRepo = paymentRepo;
         this.costRepo = costRepo;
         this.passThroughRepo = passThroughRepo;
@@ -33,8 +33,8 @@ public class BookingFinancialsService {
         costRepo.deleteByBookingId(bookingId);
         passThroughRepo.deleteByBookingId(bookingId);
 
-        for (BookingPaymentRequest r : request.payments()) {
-            BookingPayment p = new BookingPayment();
+        for (PaymentRequest r : request.payments()) {
+            Payment p = new Payment();
             p.setId(UUID.randomUUID().toString());
             p.setBookingId(bookingId);
             p.setPaymentDate(parseDate(r.paymentDate()));
@@ -43,8 +43,8 @@ public class BookingFinancialsService {
             p.setNote(trim(r.note()));
             paymentRepo.save(p);
         }
-        for (BookingCostRequest r : request.costs()) {
-            BookingCost c = new BookingCost();
+        for (CostRequest r : request.costs()) {
+            Cost c = new Cost();
             c.setId(UUID.randomUUID().toString());
             c.setBookingId(bookingId);
             c.setCostDate(parseDate(r.costDate()));
@@ -53,8 +53,8 @@ public class BookingFinancialsService {
             c.setNote(trim(r.note()));
             costRepo.save(c);
         }
-        for (BookingPassThroughRequest r : request.passThroughs()) {
-            BookingPassThrough p = new BookingPassThrough();
+        for (PassthroughRequest r : request.passThroughs()) {
+            Passthrough p = new Passthrough();
             p.setId(UUID.randomUUID().toString());
             p.setBookingId(bookingId);
             p.setName(trim(r.name()));
@@ -68,11 +68,11 @@ public class BookingFinancialsService {
     public void loadTotals(Booking booking) {
         if (booking == null || booking.getId() == null) return;
         BigDecimal received = paymentRepo.findByBookingIdOrderByPaymentDateAsc(booking.getId()).stream()
-                .map(BookingPayment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+                .map(Payment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal costs = costRepo.findByBookingIdOrderByCostDateAsc(booking.getId()).stream()
-                .map(BookingCost::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+                .map(Cost::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal pass = passThroughRepo.findByBookingId(booking.getId()).stream()
-                .map(BookingPassThrough::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+                .map(Passthrough::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         booking.setReceivedTotal(BookingsUtils.normalizeMoney(received));
         booking.setCostsTotal(BookingsUtils.normalizeMoney(costs));
         booking.setPassThroughTotal(BookingsUtils.normalizeMoney(pass));
@@ -84,9 +84,9 @@ public class BookingFinancialsService {
         for (Booking b : bookings) loadTotals(b);
     }
 
-    public List<BookingPayment> payments(String bookingId) { return paymentRepo.findByBookingIdOrderByPaymentDateAsc(bookingId); }
-    public List<BookingCost> costs(String bookingId) { return costRepo.findByBookingIdOrderByCostDateAsc(bookingId); }
-    public List<BookingPassThrough> passThroughs(String bookingId) { return passThroughRepo.findByBookingId(bookingId); }
+    public List<Payment> payments(String bookingId) { return paymentRepo.findByBookingIdOrderByPaymentDateAsc(bookingId); }
+    public List<Cost> costs(String bookingId) { return costRepo.findByBookingIdOrderByCostDateAsc(bookingId); }
+    public List<Passthrough> passThroughs(String bookingId) { return passThroughRepo.findByBookingId(bookingId); }
 
     public void deleteByBookingId(String bookingId) {
         paymentRepo.deleteByBookingId(bookingId);

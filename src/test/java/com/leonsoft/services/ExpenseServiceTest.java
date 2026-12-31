@@ -38,7 +38,7 @@ class ExpenseServiceTest {
     @Mock
     private CurrentUserProvider currentUserProvider;
     @Mock
-    private com.leonsoft.repositories.BookingCostRepository costRepository;
+    private com.leonsoft.repositories.CostRepository costRepository;
     @InjectMocks
     private ExpenseService service;
 
@@ -114,10 +114,10 @@ class ExpenseServiceTest {
     }
 
     @Test
-    void rejectsLinkedExpenseThatDuplicatesABookingCost() {
+    void rejectsLinkedExpenseThatDuplicatesACost() {
         Booking booking = new Booking();
         booking.setRoomId("room-1");
-        com.leonsoft.models.BookingCost cost = new com.leonsoft.models.BookingCost();
+        com.leonsoft.models.Cost cost = new com.leonsoft.models.Cost();
         cost.setCategory("CLEANING");
         cost.setAmount(new BigDecimal("40.00"));
         when(roomRepository.existsById("room-1")).thenReturn(true);

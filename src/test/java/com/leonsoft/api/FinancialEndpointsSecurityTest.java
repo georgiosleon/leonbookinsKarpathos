@@ -69,9 +69,9 @@ class FinancialEndpointsSecurityTest {
     @MockitoBean
     private com.leonsoft.services.BookingFinancialsService bookingFinancialsService;
     @MockitoBean
-    private com.leonsoft.repositories.BookingPassThroughRepository bookingPassThroughRepository;
+    private com.leonsoft.repositories.PassthroughRepository passthroughRepository;
     @MockitoBean
-    private com.leonsoft.repositories.BookingCostRepository bookingCostRepository;
+    private com.leonsoft.repositories.CostRepository costRepository;
 
     @Test
     void financialEndpointsRequireAuthentication() throws Exception {

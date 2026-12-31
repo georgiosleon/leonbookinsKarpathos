@@ -5,20 +5,20 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import lombok.Getter; import lombok.NoArgsConstructor; import lombok.Setter;
 
-@Entity @Table(name = "booking_costs")
+@Entity @Table(name = "payments")
 @Getter @Setter @NoArgsConstructor
-public class BookingCost {
+public class Payment {
     @Id @Column(name = "id")
     private String id;
     @Column(name = "booking_id", nullable = false)
     private String bookingId;
-    @Column(name = "cost_date")
-    private LocalDate costDate;
-    @Column(name = "category")
-    private String category;
+    @Column(name = "payment_date")
+    private LocalDate paymentDate;
     @Convert(converter = MoneyCentsConverter.class)
     @Column(name = "amount", columnDefinition = "integer")
     private BigDecimal amount = BigDecimal.ZERO;
+    @Column(name = "method")
+    private String method;
     @Column(name = "note")
     private String note;
 }

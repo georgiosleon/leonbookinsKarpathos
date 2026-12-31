@@ -41,9 +41,9 @@ public record BookingRequest(
       @Size(max = 120) String invoiceNumber,
       @Size(max = 2000) String extraInfo,
       @Size(max = 120) String platformReservationId,
-      @Valid List<BookingPaymentRequest> payments,
-      @Valid List<BookingCostRequest> costs,
-      @Valid List<BookingPassThroughRequest> passThroughs) {
+      @Valid List<PaymentRequest> payments,
+      @Valid List<CostRequest> costs,
+      @Valid List<PassthroughRequest> passThroughs) {
 
     private static final DateTimeFormatter DATE_FORMAT =
           DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);

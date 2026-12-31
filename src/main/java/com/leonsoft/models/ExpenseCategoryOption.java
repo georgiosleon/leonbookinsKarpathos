@@ -6,7 +6,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Single category catalog shared by booking costs (booking_costs) and property
+ * Single category catalog shared by booking costs (costs) and property
  * expenses (expenses). Keeping both ledgers on the same IDs prevents category
  * mismatches in Profit reports and makes duplicate detection possible.
  */

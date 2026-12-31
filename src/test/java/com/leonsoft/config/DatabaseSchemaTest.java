@@ -35,6 +35,12 @@ class DatabaseSchemaTest {
             assertTrue(tableExists(connection, "rooms"));
             assertTrue(tableExists(connection, "users"));
             assertTrue(tableExists(connection, "expenses"));
+            assertTrue(tableExists(connection, "costs"));
+            assertTrue(tableExists(connection, "passthroughs"));
+            assertTrue(tableExists(connection, "payments"));
+            assertFalse(tableExists(connection, "booking_costs"));
+            assertFalse(tableExists(connection, "booking_pass_throughs"));
+            assertFalse(tableExists(connection, "booking_payments"));
             assertFalse(tableExists(connection, "audit_log"));
         }
     }

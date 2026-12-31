@@ -1,13 +1,13 @@
 package com.leonsoft.api;
 
 import com.leonsoft.models.Booking;
-import com.leonsoft.models.BookingCost;
-import com.leonsoft.models.BookingPassThrough;
+import com.leonsoft.models.Cost;
+import com.leonsoft.models.Passthrough;
 import com.leonsoft.models.Expense;
 import com.leonsoft.models.ExpenseCategoryOption;
 import com.leonsoft.models.Room;
-import com.leonsoft.repositories.BookingCostRepository;
-import com.leonsoft.repositories.BookingPassThroughRepository;
+import com.leonsoft.repositories.CostRepository;
+import com.leonsoft.repositories.PassthroughRepository;
 import com.leonsoft.repositories.BookingRepository;
 import com.leonsoft.repositories.ExpenseRepository;
 import com.leonsoft.repositories.RoomRepository;
@@ -31,8 +31,8 @@ public class FinancialReportsController {
     private final com.leonsoft.services.ClimateFeeRateService climateFeeRateService;
 
     private final com.leonsoft.services.BookingFinancialsService financialsService;
-    private final BookingPassThroughRepository passThroughRepository;
-    private final BookingCostRepository costRepository;
+    private final PassthroughRepository passThroughRepository;
+    private final CostRepository costRepository;
 
     // Kept for unit tests that stub transient totals directly.
     public FinancialReportsController(BookingRepository bookingRepository, RoomRepository roomRepository, ExpenseRepository expenseRepository,
@@ -43,7 +43,7 @@ public class FinancialReportsController {
     @Autowired
     public FinancialReportsController(BookingRepository bookingRepository, RoomRepository roomRepository, ExpenseRepository expenseRepository,
                                       com.leonsoft.services.ClimateFeeRateService climateFeeRateService, com.leonsoft.services.BookingFinancialsService financialsService,
-                                      BookingPassThroughRepository passThroughRepository, BookingCostRepository costRepository) {
+                                      PassthroughRepository passThroughRepository, CostRepository costRepository) {
         this.bookingRepository = bookingRepository;
         this.roomRepository = roomRepository;
         this.expenseRepository = expenseRepository;
@@ -96,7 +96,7 @@ public class FinancialReportsController {
             for (Booking b : inPeriod) {
                 BigDecimal climate = BigDecimal.ZERO;
                 BigDecimal other = BigDecimal.ZERO;
-                for (BookingPassThrough line : passThroughRepository.findByBookingId(b.getId())) {
+                for (Passthrough line : passThroughRepository.findByBookingId(b.getId())) {
                     BigDecimal amount = line.getAmount() == null ? BigDecimal.ZERO : line.getAmount();
                     String name = line.getName() == null ? "" : line.getName().trim();
                     if ("Climate fee".equalsIgnoreCase(name)) climate = climate.add(amount);
@@ -160,12 +160,12 @@ public class FinancialReportsController {
         long duplicateCount = 0;
         BigDecimal duplicateAmount = BigDecimal.ZERO;
         if (costRepository != null) {
-            Map<String, List<BookingCost>> costsByBooking = new HashMap<>();
+            Map<String, List<Cost>> costsByBooking = new HashMap<>();
             for (Expense e : expenses) {
                 if (e.getBookingId() == null || e.getBookingId().isBlank()) continue;
                 Set<String> equivalents = ExpenseCategoryOption.equivalentCostCategories(e.getCategoryId());
                 if (equivalents.isEmpty()) continue;
-                List<BookingCost> costs = costsByBooking.computeIfAbsent(e.getBookingId(), id -> costRepository.findByBookingIdOrderByCostDateAsc(id));
+                List<Cost> costs = costsByBooking.computeIfAbsent(e.getBookingId(), id -> costRepository.findByBookingIdOrderByCostDateAsc(id));
                 boolean matches = costs.stream().anyMatch(c -> equivalents.contains(ExpenseCategoryOption.normalizedId(c.getCategory())));
                 if (matches) {
                     duplicateCount++;
