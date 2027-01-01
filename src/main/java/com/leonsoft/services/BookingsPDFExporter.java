@@ -1,7 +1,7 @@
 package com.leonsoft.services;
 
 import com.leonsoft.models.BookingStatus;
-import com.leonsoft.models.Room;
+import com.leonsoft.models.Asset;
 import com.lowagie.text.Document;
 import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
@@ -37,7 +37,7 @@ public class BookingsPDFExporter {
             "guests", "nights", "climateFeePerNight", "charge", "received", "climateFee", "rentalSubTotal", "balance");
 
     private final List<BookingReportView> bookings;
-    private final List<Room> resources;
+    private final List<Asset> resources;
     private final String resourceType;
     private final LocalDate startDate;
     private final LocalDate endDate;
@@ -52,7 +52,7 @@ public class BookingsPDFExporter {
 
     public BookingsPDFExporter(
           List<BookingReportView> bookings,
-          List<Room> resources,
+          List<Asset> resources,
           String resourceType,
           LocalDate startDate,
           LocalDate endDate,
@@ -164,7 +164,7 @@ public class BookingsPDFExporter {
     private void addResourceSummary(Document document) throws DocumentException {
         addGroupSummary(document, text("byResource"), text(resourceType), resources.stream()
                 .map(r -> new GroupRow(r.getId(), r.getName()))
-                .toList(), BookingReportView::roomId);
+                .toList(), BookingReportView::assetId);
     }
 
     private void addAgencySummary(Document document) throws DocumentException {
@@ -276,7 +276,7 @@ public class BookingsPDFExporter {
                 addCell(table, status(booking.status()), font, Element.ALIGN_LEFT);
                 addCell(table, formatBookingDate(booking.startDate()), font, Element.ALIGN_LEFT);
                 addCell(table, formatBookingDate(booking.endDate()), font, Element.ALIGN_LEFT);
-                addCell(table, booking.roomName(), font, Element.ALIGN_LEFT);
+                addCell(table, booking.assetName(), font, Element.ALIGN_LEFT);
                 addCell(table, booking.name(), font, Element.ALIGN_LEFT);
                 addCell(table, agency(booking.agency()), font, Element.ALIGN_LEFT);
                 addCell(table, String.valueOf(Objects.requireNonNullElse(booking.numOfGuests(), 0)), font, Element.ALIGN_RIGHT);

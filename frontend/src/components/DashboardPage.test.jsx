@@ -1,14 +1,14 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DashboardPage } from './DashboardPage.jsx';
-import { fetchBookings, fetchResources, updateRoomHousekeeping } from '../bookingApi.js';
+import { fetchBookings, updateAssetHousekeeping } from '../bookingApi.js';
+import { OptionsProvider } from '../optionsContext.jsx';
 
 vi.mock('../bookingApi.js', () => ({
   fetchBookings: vi.fn(),
-  fetchResources: vi.fn(),
   isAuthRedirectError: (error) => error?.name === 'AuthRedirectError',
   logout: vi.fn(),
-  updateRoomHousekeeping: vi.fn(),
+  updateAssetHousekeeping: vi.fn(),
 }));
 
 vi.mock('../useCurrentUser.js', () => ({
@@ -37,24 +37,28 @@ describe('DashboardPage', () => {
     vi.clearAllMocks();
     const today = todayDdMmYyyy();
     fetchBookings.mockResolvedValue([
-      { id: 'b1', roomId: 'r1', status: 'active', startDate: '01/01/2026', endDate: today, name: 'Guest', balance: 0, received: 0 },
+      { id: 'b1', assetId: 'r1', status: 'active', startDate: '01/01/2026', endDate: today, name: 'Guest', balance: 0, received: 0 },
     ]);
-    fetchResources.mockResolvedValue([
-      { id: 'r1', type: 'rooms', name: 'APT 1', active: true, displayOrder: 1, housekeepingStatus: 'DIRTY' },
-    ]);
+
   });
 
   it('changes housekeeping status via action buttons', async () => {
-    updateRoomHousekeeping.mockResolvedValue({
+    updateAssetHousekeeping.mockResolvedValue({
       id: 'r1', type: 'rooms', name: 'APT 1', active: true, displayOrder: 1, housekeepingStatus: 'CLEAN',
     });
+    const options = {
+      assetTypes: [{ id: 'rooms', label: 'Room', emoji: '🏠', preventOverlap: true, housekeeping: true, statutoryReports: true, attributeFields: [] }],
+      assets: [{ id: 'r1', type: 'rooms', name: 'APT 1', active: true, displayOrder: 1, housekeepingStatus: 'DIRTY' }],
+      statuses: [], agencies: [], customerTypes: [], guestCounts: [], countries: [], paymentMethods: [], costCategories: [],
+      passThroughNames: [], expenseCategories: [], housekeepingStatuses: [{id:'CLEAN',label:'Clean'},{id:'DIRTY',label:'Dirty'}], statutoryReports: {},
+    };
 
-    render(<DashboardPage />);
+    render(<OptionsProvider options={options}><DashboardPage /></OptionsProvider>);
 
     expect((await screen.findAllByText('APT 1')).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: '✅ Clean' }));
 
-    await waitFor(() => expect(updateRoomHousekeeping).toHaveBeenCalledWith('r1', 'CLEAN'));
+    await waitFor(() => expect(updateAssetHousekeeping).toHaveBeenCalledWith('r1', 'CLEAN'));
     expect(await screen.findByRole('status')).toHaveTextContent('Housekeeping status updated for APT 1.');
   });
 });

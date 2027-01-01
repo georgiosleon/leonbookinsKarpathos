@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.leonsoft.models.Booking;
-import com.leonsoft.models.Room;
+import com.leonsoft.models.Asset;
 import com.leonsoft.models.User;
 import com.leonsoft.repositories.BookingRepository;
 import com.leonsoft.repositories.UserRepository;
@@ -39,7 +39,7 @@ class BookingsReportPdfServiceTest {
     private BookingRepository bookingRepository;
 
     @Mock
-    private RoomService resourceService;
+    private AssetService resourceService;
 
     @Mock
     private CustomerTypeService customerTypeService;
@@ -70,7 +70,7 @@ class BookingsReportPdfServiceTest {
     void exportsOnlyTheSelectedModeAndArrivalDateRange() throws Exception {
         Booking roomBooking = booking("APT2", "Room Guest");
         when(resourceService.getAll()).thenReturn(List.of(
-              new Room("APT2", "rooms", "APT 2")));
+              new Asset("APT2", "rooms", "APT 2")));
         when(resourceService.namesById()).thenReturn(Map.of("APT2", "APT 2"));
         when(bookingRepository.findAllByOrderByStartDateAsc()).thenReturn(List.of(roomBooking));
 
@@ -130,7 +130,7 @@ class BookingsReportPdfServiceTest {
         byEmail.setTel("");
         byEmail.setEmail("findme@test.com");
 
-        when(resourceService.getAll()).thenReturn(List.of(new Room("APT2", "rooms", "APT 2")));
+        when(resourceService.getAll()).thenReturn(List.of(new Asset("APT2", "rooms", "APT 2")));
         when(resourceService.namesById()).thenReturn(Map.of("APT2", "APT 2"));
         when(bookingRepository.findAllByOrderByStartDateAsc()).thenReturn(List.of(byName, byPhone, byEmail));
 
@@ -175,7 +175,7 @@ class BookingsReportPdfServiceTest {
         paid.setReceivedTotal(new java.math.BigDecimal("300.00"));
         paid.setBalance(new java.math.BigDecimal("0.00"));
 
-        when(resourceService.getAll()).thenReturn(List.of(new Room("APT2", "rooms", "APT 2")));
+        when(resourceService.getAll()).thenReturn(List.of(new Asset("APT2", "rooms", "APT 2")));
         when(resourceService.namesById()).thenReturn(Map.of("APT2", "APT 2"));
         when(bookingRepository.findAllByOrderByStartDateAsc()).thenReturn(List.of(unpaid, paid));
 
@@ -195,13 +195,13 @@ class BookingsReportPdfServiceTest {
         }
     }
 
-    private static Booking booking(String roomId, String name) {
+    private static Booking booking(String assetId, String name) {
         Booking booking = new Booking();
         booking.setId(name);
         booking.setStartDate(java.time.LocalDate.parse("2026-06-12"));
         booking.setEndDate(java.time.LocalDate.parse("2026-06-15"));
         booking.setStatus(com.leonsoft.models.BookingStatus.ACTIVE);
-        booking.setRoomId(roomId);
+        booking.setAssetId(assetId);
         booking.setName(name);
         booking.setAgency("abnb");
         booking.setNumOfGuests(2);

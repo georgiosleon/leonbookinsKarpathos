@@ -1,9 +1,8 @@
 package com.leonsoft.api;
 
 import com.leonsoft.models.Booking;
-import com.leonsoft.models.Cost;
-import com.leonsoft.models.Passthrough;
-import com.leonsoft.models.Payment;
+import com.leonsoft.models.FinancialLine;
+import com.leonsoft.services.FinancialLedgerService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -14,8 +13,9 @@ public record BookingResponse(
         String name,
         Integer numOfGuests,
         String agency,
-        String roomId,
-        String roomName,
+        String assetId,
+        String assetType,
+        String assetName,
         String customerTypeId,
         String customerTypeName,
         String country,
@@ -47,16 +47,17 @@ public record BookingResponse(
 
     public record PaymentLine(String id, String paymentDate, BigDecimal amount, String method, String note) {}
     public record CostLine(String id, String costDate, String category, BigDecimal amount, String note) {}
-    public record PassThroughLine(String id, String name, BigDecimal amount, String note, String sourceRuleId) {}
+    public record PassThroughLine(String id, String name, BigDecimal amount, String note, String sourceRuleId, String category) {}
 
-    public static BookingResponse from(Booking booking, List<Payment> payments, List<Cost> costs, List<Passthrough> passThroughs) {
+    public static BookingResponse from(Booking booking, List<FinancialLine> lines) {
         return new BookingResponse(
                 booking.getId(),
                 booking.getName(),
                 booking.getNumOfGuests(),
                 booking.getAgency(),
-                booking.getRoomId(),
-                booking.getRoomName(),
+                booking.getAssetId(),
+                booking.getAssetType(),
+                booking.getAssetName(),
                 booking.getCustomerTypeId(),
                 booking.getCustomerTypeName(),
                 booking.getCountry(),
@@ -83,9 +84,12 @@ public record BookingResponse(
                 booking.getInvoiceNumber(),
                 booking.getExtraInfo(),
                 booking.getPlatformReservationId(),
-                payments.stream().map(p -> new PaymentLine(p.getId(), formatDate(p.getPaymentDate()), p.getAmount(), p.getMethod(), p.getNote())).toList(),
-                costs.stream().map(c -> new CostLine(c.getId(), formatDate(c.getCostDate()), c.getCategory(), c.getAmount(), c.getNote())).toList(),
-                passThroughs.stream().map(p -> new PassThroughLine(p.getId(), p.getName(), p.getAmount(), p.getNote(), p.getSourceRuleId())).toList()
+                FinancialLedgerService.byKind(lines, FinancialLine.PAYMENT).stream()
+                        .map(p -> new PaymentLine(p.getId(), formatDate(p.getLineDate()), p.getAmount(), p.getMethod(), p.getNote())).toList(),
+                FinancialLedgerService.byKind(lines, FinancialLine.COST).stream()
+                        .map(c -> new CostLine(c.getId(), formatDate(c.getLineDate()), c.getCategory(), c.getAmount(), c.getNote())).toList(),
+                FinancialLedgerService.byKind(lines, FinancialLine.PASSTHROUGH).stream()
+                        .map(p -> new PassThroughLine(p.getId(), p.getName(), p.getAmount(), p.getNote(), p.getSourceRuleId(), p.getCategory())).toList()
         );
     }
 

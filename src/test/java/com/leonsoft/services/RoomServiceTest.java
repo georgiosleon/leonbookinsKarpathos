@@ -1,130 +1,122 @@
 package com.leonsoft.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.leonsoft.api.RoomRequest;
-import com.leonsoft.api.RoomUpdateRequest;
-import com.leonsoft.models.Room;
+import com.leonsoft.api.AssetRequest;
+import com.leonsoft.api.AssetUpdateRequest;
+import com.leonsoft.models.Asset;
+import com.leonsoft.repositories.AssetAttributeDefinitionRepository;
+import com.leonsoft.repositories.AssetRepository;
 import com.leonsoft.repositories.BookingRepository;
-import com.leonsoft.repositories.RoomRepository;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
-class RoomServiceTest {
+class AssetServiceTest {
 
     @Mock
-    private RoomRepository resourceRepository;
+    private AssetRepository assetRepository;
 
     @Mock
     private BookingRepository bookingRepository;
 
-    @InjectMocks
-    private RoomService resourceService;
+    @Mock
+    private AssetAttributeDefinitionRepository attributeDefinitionRepository;
+
+    @Mock
+    private AuditService auditService;
 
     @Test
-    void createsNamedResourceWithGeneratedId() {
-        RoomRequest request = new RoomRequest("rooms", "  Suite 1  ", "note", null, "CLEAN", null, "INDIVIDUAL_1_2", "APARTMENT_ROOM", false, false);
-        when(resourceRepository.save(any(Room.class)))
-              .thenAnswer(invocation -> invocation.getArgument(0));
+    void createsResource() {
+        when(assetRepository.existsByAssetTypeAndNameIgnoreCase("rooms", "APT 1")).thenReturn(false);
+        when(assetRepository.save(any(Asset.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Room result = resourceService.create(request);
+        AssetService assetService = new AssetService(assetRepository, bookingRepository, attributeDefinitionRepository, auditService);
 
-        assertEquals("rooms", result.getType());
-        assertEquals("Suite 1", result.getName());
-        assertEquals("note", result.getNotes());
-        assertEquals("CLEAN", result.getHousekeepingStatus());
-        assertEquals(1, result.getDisplayOrder());
-        assertEquals(null, result.getAmaNumber());
-        assertEquals("INDIVIDUAL_1_2", result.getTaxProfile());
-        assertEquals("APARTMENT_ROOM", result.getClimateFeeType());
-        assertEquals(false, result.isVatApplicable());
-        assertEquals(false, result.isStayoverFeeApplicable());
-        assertNotNull(result.getId());
-        verify(resourceRepository).save(any(Room.class));
+        Asset saved = assetService.create(new AssetRequest("rooms", "APT 1", "  sea view  ", 2));
+
+        ArgumentCaptor<Asset> captor = ArgumentCaptor.forClass(Asset.class);
+        verify(assetRepository).save(captor.capture());
+        assertEquals("rooms", captor.getValue().getAssetType());
+        assertEquals("APT 1", captor.getValue().getName());
+        assertEquals("sea view", captor.getValue().getNotes());
+        assertEquals(2, captor.getValue().getDisplayOrder());
+        assertEquals(true, captor.getValue().isActive());
+        assertEquals("APT 1", saved.getName());
     }
 
     @Test
-    void rejectsDuplicateNameWithinResourceType() {
-        when(resourceRepository.existsByTypeAndNameIgnoreCase("rooms", "Room 1")).thenReturn(true);
+    void rejectsDuplicateNames() {
+        when(assetRepository.existsByAssetTypeAndNameIgnoreCase("rooms", "APT 1")).thenReturn(true);
+        AssetService assetService = new AssetService(assetRepository, bookingRepository, attributeDefinitionRepository, auditService);
 
-        ResponseStatusException exception = assertThrows(
-              ResponseStatusException.class,
-              () -> resourceService.create(new RoomRequest("rooms", "Room 1", null, null, null, null, null, null, null, null)));
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> assetService.create(new AssetRequest("rooms", "APT 1", null, 1)));
 
         assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
     }
 
     @Test
-    void requireExistingReturnsInactiveResource() {
-        Room inactive = new Room("inactive", "rooms", "APT 1");
-        inactive.setActive(false);
-        when(resourceRepository.findById("inactive")).thenReturn(Optional.of(inactive));
+    void rejectsUnsupportedType() {
+        AssetService assetService = new AssetService(assetRepository, bookingRepository, attributeDefinitionRepository, auditService);
 
-        Room result = resourceService.requireExisting("inactive");
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> assetService.create(new AssetRequest("cars", "Car 1", null, 1)));
 
-        assertEquals("inactive", result.getId());
-        assertEquals(false, result.isActive());
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
     }
 
     @Test
-    void updatesRoomNameAndActive() {
-        Room resource = new Room("r1", "rooms", "APT 1");
-        when(resourceRepository.findById("r1")).thenReturn(Optional.of(resource));
-        when(resourceRepository.existsByTypeAndNameIgnoreCaseAndIdNot("rooms", "APT 2", "r1")).thenReturn(false);
-        when(resourceRepository.save(any(Room.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    void updatesResource() {
+        Asset resource = new Asset("r1", "rooms", "APT 1");
+        resource.setDisplayOrder(1);
+        when(assetRepository.findById("r1")).thenReturn(Optional.of(resource));
+        when(assetRepository.existsByAssetTypeAndNameIgnoreCaseAndIdNot("rooms", "APT 2", "r1")).thenReturn(false);
+        when(assetRepository.save(any(Asset.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Room updated = resourceService.update("r1",
-                new RoomUpdateRequest("  APT 2  ", false, "note", 3, "DIRTY", "AMA-1", "INDIVIDUAL_1_2", "APARTMENT_ROOM", false, false));
+        AssetService assetService = new AssetService(assetRepository, bookingRepository, attributeDefinitionRepository, auditService);
+
+        Asset updated = assetService.update("r1", new AssetUpdateRequest("APT 2", false, "note", 3));
 
         assertEquals("APT 2", updated.getName());
         assertEquals(false, updated.isActive());
         assertEquals(3, updated.getDisplayOrder());
-        assertEquals("DIRTY", updated.getHousekeepingStatus());
+        assertEquals("note", updated.getNotes());
     }
 
     @Test
     void rejectsDuplicateNameOnUpdate() {
-        Room resource = new Room("r1", "rooms", "APT 1");
-        when(resourceRepository.findById("r1")).thenReturn(Optional.of(resource));
-        when(resourceRepository.existsByTypeAndNameIgnoreCaseAndIdNot("rooms", "APT 2", "r1")).thenReturn(true);
+        Asset resource = new Asset("r1", "rooms", "APT 1");
+        when(assetRepository.findById("r1")).thenReturn(Optional.of(resource));
+        when(assetRepository.existsByAssetTypeAndNameIgnoreCaseAndIdNot("rooms", "APT 2", "r1")).thenReturn(true);
 
+        AssetService assetService = new AssetService(assetRepository, bookingRepository, attributeDefinitionRepository, auditService);
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> resourceService.update("r1", new RoomUpdateRequest("APT 2", true, null, null, null, null, null, null, null, null)));
+                () -> assetService.update("r1", new AssetUpdateRequest("APT 2", true, null, null)));
 
         assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
     }
 
     @Test
-    void updatesHousekeepingStatus() {
-        Room resource = new Room("r1", "rooms", "APT 1");
-        when(resourceRepository.findById("r1")).thenReturn(Optional.of(resource));
-        when(resourceRepository.save(any(Room.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    void deleteRejectsWhenBookingsExist() {
+        Asset resource = new Asset("r1", "rooms", "APT 1");
+        when(assetRepository.findById("r1")).thenReturn(Optional.of(resource));
+        when(bookingRepository.existsByAssetId("r1")).thenReturn(true);
 
-        Room updated = resourceService.updateHousekeeping("r1", "DIRTY");
+        AssetService assetService = new AssetService(assetRepository, bookingRepository, attributeDefinitionRepository, auditService);
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> assetService.delete("r1"));
 
-        assertEquals("DIRTY", updated.getHousekeepingStatus());
-    }
-
-    @Test
-    void normalizesLegacyInspectedStatusToClean() {
-        Room resource = new Room("r1", "rooms", "APT 1");
-        when(resourceRepository.findById("r1")).thenReturn(Optional.of(resource));
-        when(resourceRepository.save(any(Room.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        Room updated = resourceService.updateHousekeeping("r1", "INSPECTED");
-
-        assertEquals("CLEAN", updated.getHousekeepingStatus());
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
     }
 }

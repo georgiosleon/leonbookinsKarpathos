@@ -4,20 +4,25 @@ import { ThemeSelector } from './ThemeSelector.jsx';
 import { AppSupportActions } from './AppSupportActions.jsx';
 import { GuidedHelpAssistant } from './GuidedHelpAssistant.jsx';
 import { useLanguage } from '../i18n.jsx';
+import { useOptions } from '../optionsContext.jsx';
 
-const TYPE_NAV = {
-  rooms: { emoji: '📋', labelKey: 'Resources' },
-};
-
-function buildNavItems(allowedResourceTypes) {
-  const typeItems = allowedResourceTypes.map((type) => {
-    const meta = TYPE_NAV[type] || { emoji: '📦', labelKey: type.charAt(0).toUpperCase() + type.slice(1) };
-    return { key: type, emoji: meta.emoji, labelKey: meta.labelKey, href: () => `/?type=${type}`, resourceType: type };
+function buildNavItems(allowedResourceTypes, config) {
+  const types = Array.isArray(allowedResourceTypes) ? allowedResourceTypes : [];
+  const defaultType = types[0] || '';
+  const typeItems = types.map((type) => {
+    const meta = config.bookingModes[type] || {};
+    return {
+      key: type,
+      emoji: meta.emoji || '📦',
+      label: meta.label || type.charAt(0).toUpperCase() + type.slice(1),
+      href: () => `/?type=${type}`,
+      resourceType: type,
+    };
   });
   return [
-    { key: 'dashboard', emoji: '🗓️', labelKey: 'Dashboard', href: (modeId) => `/?type=${modeId || allowedResourceTypes[0] || 'rooms'}&page=dashboard` },
+    { key: 'dashboard', emoji: '🗓️', labelKey: 'Dashboard', href: (modeId) => `/?type=${modeId || defaultType}&page=dashboard` },
     ...typeItems,
-    { key: 'reports', emoji: '📊', labelKey: 'Reports', href: (modeId) => `/?type=${modeId || allowedResourceTypes[0] || 'rooms'}&page=reports`, reportsAccess: true },
+    { key: 'reports', emoji: '📊', labelKey: 'Reports', href: (modeId) => `/?type=${modeId || defaultType}&page=reports`, reportsAccess: true },
     { key: 'expenses', emoji: '💸', labelKey: 'Expenses', href: () => '/?page=expenses', adminOnly: true },
     { key: 'booking-options', emoji: '⚙️', labelKey: 'Options', href: () => '/?page=booking-options', adminOnly: true },
     { key: 'users', emoji: '👥', labelKey: 'Manage users', href: () => '/?page=users', adminOnly: true },
@@ -34,7 +39,7 @@ function formatClock(date, locale) {
 
 export function AppHeader({
   currentPage,
-  modeId = 'rooms',
+  modeId = '',
   isAdmin = false,
   canAccessReports = isAdmin,
   currentUser = null,
@@ -42,9 +47,13 @@ export function AppHeader({
   extraControls = null,
   currentDate = null,
   clock = null,
-  allowedResourceTypes = ['rooms'],
+  allowedResourceTypes,
 }) {
   const { locale, t } = useLanguage();
+  const { config, visibleResourceTypes } = useOptions();
+  const types = (allowedResourceTypes && allowedResourceTypes.length > 0)
+    ? allowedResourceTypes
+    : (visibleResourceTypes || []);
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -54,7 +63,7 @@ export function AppHeader({
 
   const resolvedCurrentDate = currentDate ?? formatHeaderDate(now, locale);
   const resolvedClock = clock ?? formatClock(now, locale);
-  const navItems = buildNavItems(allowedResourceTypes)
+  const navItems = buildNavItems(types, config)
     .filter((item) => (!item.adminOnly || isAdmin) && (!item.reportsAccess || canAccessReports));
 
   useEffect(() => {
@@ -109,7 +118,7 @@ export function AppHeader({
                 title={shortcut}
               >
                 <span aria-hidden="true" className="app-nav-emoji">{item.emoji}</span>
-                <span>{t(item.labelKey)}</span>
+                <span>{t(item.label || item.labelKey)}</span>
                 <small className="app-nav-shortcut" aria-hidden="true">{shortcut}</small>
               </a>
             );

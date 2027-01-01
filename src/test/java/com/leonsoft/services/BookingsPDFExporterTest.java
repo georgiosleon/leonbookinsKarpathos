@@ -3,7 +3,7 @@ package com.leonsoft.services;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.leonsoft.models.Booking;
-import com.leonsoft.models.Room;
+import com.leonsoft.models.Asset;
 import com.lowagie.text.pdf.PdfReader;
 import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import java.time.LocalDate;
@@ -21,8 +21,8 @@ class BookingsPDFExporterTest {
         booking.setStartDate(java.time.LocalDate.parse("2026-11-20"));
         booking.setEndDate(java.time.LocalDate.parse("2026-11-29"));
         booking.setStatus(com.leonsoft.models.BookingStatus.CANCELLED);
-        booking.setRoomId("APT2");
-        booking.setRoomName("Δωμάτιο");
+        booking.setAssetId("APT2");
+        booking.setAssetName("Δωμάτιο");
         booking.setName("Κράτηση");
         booking.setNumOfGuests(2);
         booking.setNumOfNights(9);
@@ -33,7 +33,7 @@ class BookingsPDFExporterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         new BookingsPDFExporter(
               List.of(BookingReportView.from(booking, "Δωμάτιο")),
-              List.of(new Room("APT2", "rooms", "Δωμάτιο")),
+              List.of(new Asset("APT2", "rooms", "Δωμάτιο")),
               "rooms",
               LocalDate.of(2026, 11, 1),
               LocalDate.of(2026, 11, 30),
@@ -68,8 +68,8 @@ class BookingsPDFExporterTest {
             booking.setStartDate(java.time.LocalDate.parse("2026-06-20"));
             booking.setEndDate(java.time.LocalDate.parse("2026-06-22"));
             booking.setStatus(index == 0 ? com.leonsoft.models.BookingStatus.CANCELLED : com.leonsoft.models.BookingStatus.ACTIVE);
-            booking.setRoomId("APT2");
-            booking.setRoomName("APT 2");
+            booking.setAssetId("APT2");
+            booking.setAssetName("APT 2");
             booking.setName("Guest " + index);
             booking.setAgency("abnb");
             booking.setNumOfGuests(2);
@@ -82,7 +82,7 @@ class BookingsPDFExporterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         BookingsPDFExporter exporter = new BookingsPDFExporter(
               bookings,
-              List.of(new Room("APT2", "rooms", "APT 2")),
+              List.of(new Asset("APT2", "rooms", "APT 2")),
               "rooms",
               LocalDate.of(2026, 6, 1),
               LocalDate.of(2026, 6, 30),

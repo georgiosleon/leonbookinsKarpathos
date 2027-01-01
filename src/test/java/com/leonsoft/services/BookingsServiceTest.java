@@ -11,7 +11,7 @@ import static org.mockito.Mockito.when;
 
 import com.leonsoft.models.Booking;
 import com.leonsoft.models.BookingStatus;
-import com.leonsoft.models.Room;
+import com.leonsoft.models.Asset;
 import com.leonsoft.models.User;
 import com.leonsoft.repositories.BookingRepository;
 import com.leonsoft.repositories.UserRepository;
@@ -39,7 +39,7 @@ class BookingsServiceTest {
 
 
     @Mock
-    private RoomService resourceService;
+    private AssetService resourceService;
 
     @Mock
     private CustomerTypeService customerTypeService;
@@ -54,7 +54,7 @@ class BookingsServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private BookingFinancialsService financialsService;
+    private FinancialLedgerService financialsService;
 
     @Mock
     private TransactionTemplate transactionTemplate;
@@ -69,7 +69,7 @@ class BookingsServiceTest {
 
         bookingsService = new BookingsService(
               bookingRepository, resourceService, customerTypeService, bookingAgencyService, guestCountOptionService,
-              new BookingAvailabilityPolicy(env), new BookingOverlapChecker(bookingRepository), new CurrentUserProvider(userRepository), financialsService, transactionTemplate);
+              new BookingAvailabilityPolicy(env), new BookingOverlapChecker(bookingRepository), new CurrentUserProvider(userRepository), financialsService, transactionTemplate, org.mockito.Mockito.mock(AuditService.class));
         User admin = new User();
         admin.setId(1);
         admin.setUsername("admin");
@@ -80,7 +80,7 @@ class BookingsServiceTest {
         lenient().when(customerTypeService.namesById()).thenReturn(java.util.Map.of());
         lenient().when(bookingAgencyService.requireExisting(any())).thenAnswer(inv -> {
             String id = inv.getArgument(0);
-            return new com.leonsoft.models.BookingAgencyOption(id, id, true, 1);
+            return new com.leonsoft.models.BookingAgencyOption(id, id, null, true, 1);
         });
         lenient().doNothing().when(financialsService).replaceLines(any(), any());
         lenient().doNothing().when(financialsService).loadTotals(any(com.leonsoft.models.Booking.class));
@@ -109,7 +109,7 @@ class BookingsServiceTest {
         booking.setNumOfNights(99);
         booking.setGrossTotal(new java.math.BigDecimal("100.0"));
         when(resourceService.requireExisting("APT2"))
-              .thenReturn(new Room("APT2", "rooms", "APT 2"));
+              .thenReturn(new Asset("APT2", "rooms", "APT 2"));
 
         when(bookingRepository.save(any(Booking.class))).thenAnswer(invocation -> {
             Booking saved = invocation.getArgument(0);
@@ -127,8 +127,8 @@ class BookingsServiceTest {
         assertEquals(java.time.LocalDate.parse("2026-06-23"), result.getEndDate());
         assertEquals(3, result.getNumOfNights());
         assertEquals(new java.math.BigDecimal("100.00"), result.getGrossTotal());
-        assertEquals("APT 2", result.getRoomName());
-        verify(financialsService).replaceLines(any(), any());
+        assertEquals("APT 2", result.getAssetName());
+        verify(financialsService).replaceLines(any(), any(), any(), any());
         verify(financialsService).loadTotals(any(com.leonsoft.models.Booking.class));
     }
 
@@ -157,13 +157,13 @@ class BookingsServiceTest {
         Booking update = booking("20/06/2026", "22/06/2026");
         update.setId("booking-1");
         when(resourceService.requireExisting("APT2"))
-              .thenReturn(new Room("APT2", "rooms", "APT 2"));
+              .thenReturn(new Asset("APT2", "rooms", "APT 2"));
 
         Booking result = bookingsService.update(update, requestFor(update));
 
         assertEquals(createdAt, result.getRequestDateTime());
         assertEquals(originalOwner, result.getUser());
-        assertEquals("APT 2", result.getRoomName());
+        assertEquals("APT 2", result.getAssetName());
         verify(bookingRepository).save(update);
     }
 
@@ -183,8 +183,8 @@ class BookingsServiceTest {
     void rejectsOverlappingRoomBookingWhenRoomFlagIsEnabled() {
         Booking existing = savedBooking("existing", "2026-06-20", "2026-06-23", "active");
         when(resourceService.requireExisting("APT2"))
-              .thenReturn(new Room("APT2", "rooms", "APT 2"));
-        when(bookingRepository.findByRoomIdAndStatusIn("APT2", BookingStatus.BOOKABLE))
+              .thenReturn(new Asset("APT2", "rooms", "APT 2"));
+        when(bookingRepository.findByAssetIdAndStatusIn("APT2", BookingStatus.BLOCKING))
               .thenReturn(List.of(existing));
 
         Booking overlap = booking("22/06/2026", "24/06/2026", "active");
@@ -200,13 +200,13 @@ class BookingsServiceTest {
     @Test
     void cancelledBookingsDoNotBlockAvailability() {
         when(resourceService.requireExisting("APT2"))
-              .thenReturn(new Room("APT2", "rooms", "APT 2"));
+              .thenReturn(new Asset("APT2", "rooms", "APT 2"));
         when(bookingRepository.save(any(Booking.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Booking cancelled = booking("22/06/2026", "24/06/2026", "cancelled");
         assertNotNull(bookingsService.create(cancelled, requestFor(cancelled)).getId());
         verify(bookingRepository, never())
-              .findByRoomIdAndStatusIn("APT2", BookingStatus.BOOKABLE);
+              .findByAssetIdAndStatusIn("APT2", BookingStatus.BLOCKING);
     }
 
     @Test
@@ -222,8 +222,8 @@ class BookingsServiceTest {
         assertEquals(java.time.LocalDate.of(2026, 11, 23), bookings.get(0).getEndDate());
         assertEquals(java.time.LocalDate.parse("2026-11-24"), bookings.get(1).getStartDate());
         assertEquals(java.time.LocalDate.parse("2026-11-27"), bookings.get(1).getEndDate());
-        assertEquals("APT 2", bookings.get(0).getRoomName());
-        assertEquals("APT 2", bookings.get(1).getRoomName());
+        assertEquals("APT 2", bookings.get(0).getAssetName());
+        assertEquals("APT 2", bookings.get(1).getAssetName());
     }
 
     @Test
@@ -247,8 +247,8 @@ class BookingsServiceTest {
         List<Booking> bookings = bookingsService.getAll();
 
         assertEquals(2, bookings.size());
-        assertEquals("APT 2", bookings.get(0).getRoomName());
-        assertEquals("APT 2", bookings.get(1).getRoomName());
+        assertEquals("APT 2", bookings.get(0).getAssetName());
+        assertEquals("APT 2", bookings.get(1).getAssetName());
         verify(bookingRepository).findAllByOrderByStartDateAsc();
     }
 
@@ -268,7 +268,7 @@ class BookingsServiceTest {
         existing.setUser(new User());
         when(bookingRepository.findById("booking-1")).thenReturn(Optional.of(existing));
         when(resourceService.requireExisting("APT2"))
-              .thenReturn(new Room("APT2", "rooms", "APT 2"));
+              .thenReturn(new Asset("APT2", "rooms", "APT 2"));
         when(bookingRepository.save(any(Booking.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Booking update = booking("21/06/2026", "23/06/2026");
@@ -285,7 +285,7 @@ class BookingsServiceTest {
         Booking existing = savedBooking("booking-1", "2026-06-20", "2026-06-23", "active");
         when(bookingRepository.findById("booking-1")).thenReturn(Optional.of(existing));
         when(resourceService.requireExisting("APT2"))
-              .thenReturn(new Room("APT2", "rooms", "APT 2"));
+              .thenReturn(new Asset("APT2", "rooms", "APT 2"));
         when(bookingRepository.save(any(Booking.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Booking update = booking("21/06/2026", "23/06/2026");
@@ -321,7 +321,7 @@ class BookingsServiceTest {
 
     @Test
     void createRejectsAnInactiveResource() {
-        Room inactive = new Room("APT2", "rooms", "APT 2");
+        Asset inactive = new Asset("APT2", "rooms", "APT 2");
         inactive.setActive(false);
         when(resourceService.requireExisting("APT2")).thenReturn(inactive);
 
@@ -339,7 +339,7 @@ class BookingsServiceTest {
         existing.setId("booking-1");
         Booking update = booking("20/06/2026", "23/06/2026");
         update.setId("booking-1");
-        Room inactive = new Room("APT2", "rooms", "APT 2");
+        Asset inactive = new Asset("APT2", "rooms", "APT 2");
         inactive.setActive(false);
         when(bookingRepository.findById("booking-1")).thenReturn(Optional.of(existing));
         when(resourceService.requireExisting("APT2")).thenReturn(inactive);
@@ -347,7 +347,7 @@ class BookingsServiceTest {
 
         Booking result = bookingsService.update(update, requestFor(update));
 
-        assertEquals("APT2", result.getRoomId());
+        assertEquals("APT2", result.getAssetId());
     }
 
     @Test
@@ -356,8 +356,8 @@ class BookingsServiceTest {
         existing.setId("booking-1");
         Booking update = booking("20/06/2026", "23/06/2026");
         update.setId("booking-1");
-        update.setRoomId("APT6");
-        Room inactive = new Room("APT6", "rooms", "APT 6");
+        update.setAssetId("APT6");
+        Asset inactive = new Asset("APT6", "rooms", "APT 6");
         inactive.setActive(false);
         when(bookingRepository.findById("booking-1")).thenReturn(Optional.of(existing));
         when(resourceService.requireExisting("APT6")).thenReturn(inactive);
@@ -373,7 +373,7 @@ class BookingsServiceTest {
     void rejectsUnknownAgency() {
         Booking booking = booking("20/06/2026", "23/06/2026", "active");
         booking.setAgency("nope");
-        when(resourceService.requireExisting("APT2")).thenReturn(new Room("APT2", "rooms", "APT 2"));
+        when(resourceService.requireExisting("APT2")).thenReturn(new Asset("APT2", "rooms", "APT 2"));
         when(bookingAgencyService.requireExisting("nope"))
                 .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected agency does not exist."));
 
@@ -388,7 +388,7 @@ class BookingsServiceTest {
         Booking booking = booking("20/06/2026", "23/06/2026", "active");
         booking.setAgency("bookingcom");
         booking.setNumOfGuests(99);
-        when(resourceService.requireExisting("APT2")).thenReturn(new Room("APT2", "rooms", "APT 2"));
+        when(resourceService.requireExisting("APT2")).thenReturn(new Asset("APT2", "rooms", "APT 2"));
         when(bookingAgencyService.requireExisting("bookingcom")).thenReturn(new com.leonsoft.models.BookingAgencyOption("bookingcom", "Booking.com", true, 1));
         when(guestCountOptionService.requireExistingByValue(99))
                 .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected guest count is not available."));
@@ -408,7 +408,7 @@ class BookingsServiceTest {
         booking.setStartDate(com.leonsoft.services.BookingsUtils.parseStoredDate(startDate));
         booking.setEndDate(com.leonsoft.services.BookingsUtils.parseStoredDate(endDate));
         booking.setGrossTotal(new java.math.BigDecimal("100.0"));
-        booking.setRoomId("APT2");
+        booking.setAssetId("APT2");
         booking.setStatus(status == null ? null : com.leonsoft.models.BookingStatus.from(status));
         return booking;
     }
@@ -421,7 +421,7 @@ class BookingsServiceTest {
                 booking.getId(), booking.getName() == null ? "Guest" : booking.getName(),
                 booking.getNumOfGuests() == null ? 1 : booking.getNumOfGuests(),
                 booking.getAgency() == null ? "direct" : booking.getAgency(),
-                booking.getRoomId() == null ? "APT2" : booking.getRoomId(),
+                booking.getAssetId() == null ? "APT2" : booking.getAssetId(),
                 booking.getCustomerTypeId(), booking.getCountry(), start, end, booking.getNumOfNights(),
                 booking.getGrossTotal(), booking.getDueDate() == null ? null : booking.getDueDate().format(f),
                 booking.getStatus() == null ? "active" : booking.getStatus().getValue(),
@@ -436,7 +436,7 @@ class BookingsServiceTest {
         booking.setId(id);
         booking.setStartDate(com.leonsoft.services.BookingsUtils.parseStoredDate(startDate));
         booking.setEndDate(com.leonsoft.services.BookingsUtils.parseStoredDate(endDate));
-        booking.setRoomId("APT2");
+        booking.setAssetId("APT2");
         booking.setStatus(status == null ? null : com.leonsoft.models.BookingStatus.from(status));
         return booking;
     }

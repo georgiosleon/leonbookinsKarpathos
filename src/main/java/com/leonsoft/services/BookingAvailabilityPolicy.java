@@ -27,7 +27,7 @@ public class BookingAvailabilityPolicy {
 
     public Map<String, Boolean> settings() {
         Map<String, Boolean> settings = new LinkedHashMap<>();
-        for (String type : com.leonsoft.models.RoomType.all()) {
+        for (String type : com.leonsoft.models.AssetType.ids()) {
             settings.put(type, preventsOverlap(type));
         }
         return settings;

@@ -14,11 +14,11 @@ export function selectBookingsForReport(bookings, mode, startDate, endDate, cust
   const end = normalizeIsoDate(endDate);
   if (!start || !end || start > end) return [];
 
-  const roomIds = new Set(mode.resources.map(({ id }) => id));
+  const assetIds = new Set(mode.resources.map(({ id }) => id));
   return bookings
     .filter((booking) => {
       const arrival = europeanToIsoDate(booking.startDate);
-      if (!arrival || !roomIds.has(booking.roomId) || arrival < start || arrival > end) return false;
+      if (!arrival || !assetIds.has(booking.assetId) || arrival < start || arrival > end) return false;
       if (agency) {
         if (agency === '__none__') { if (booking.agency) return false; }
         else if (booking.agency !== agency) return false;
@@ -46,7 +46,7 @@ export function summarizeBookings(bookings, mode) {
   const cancelledBookings = bookings.filter((booking) => booking.status === 'cancelled');
 
   const resources = mode.resources.map(({ id, text }) => {
-    const resourceBookings = bookableBookings.filter((booking) => booking.roomId === id);
+    const resourceBookings = bookableBookings.filter((booking) => booking.assetId === id);
     return {
       id,
       name: text,

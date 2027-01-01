@@ -2,15 +2,18 @@ package com.leonsoft.api;
 
 import com.leonsoft.config.LoginRateLimiter;
 import com.leonsoft.config.SecurityConfig;
-import com.leonsoft.models.Expense;
+import com.leonsoft.models.Booking;
+import com.leonsoft.models.FinancialLine;
+import com.leonsoft.plugins.rooms.RoomsStatutoryReportsController;
+import com.leonsoft.plugins.rooms.RoomsStatutoryService;
+import com.leonsoft.repositories.AssetRepository;
 import com.leonsoft.repositories.BookingRepository;
-import com.leonsoft.repositories.ExpenseRepository;
-import com.leonsoft.repositories.RoomRepository;
 import com.leonsoft.repositories.UserRepository;
-import com.leonsoft.services.ClimateFeeRateService;
 import com.leonsoft.services.ExpenseService;
+import com.leonsoft.services.FinancialLedgerService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,7 +36,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = {
         ExpenseController.class,
-        FinancialReportsController.class
+        FinancialReportsController.class,
+        RoomsStatutoryReportsController.class,
+        OptionsController.class
 })
 @Import({SecurityConfig.class, LoginRateLimiter.class})
 class FinancialEndpointsSecurityTest {
@@ -41,14 +46,14 @@ class FinancialEndpointsSecurityTest {
     private static final String[] READ_ENDPOINTS = {
             "/api/v1/expenses",
             "/api/v1/financial-reports/profit?from=2026-01-01&to=2026-12-31",
-            "/api/v1/financial-reports/str-declarations?month=2026-01",
-            "/api/v1/financial-reports/climate-fee?month=2026-01"
+            "/api/v1/rooms/statutory/str-declarations?month=2026-01",
+            "/api/v1/rooms/statutory/climate-fee?month=2026-01"
     };
 
     private static final String[] PDF_ENDPOINTS = {
             "/api/v1/financial-reports/profit/pdf?from=2026-01-01&to=2026-12-31",
-            "/api/v1/financial-reports/str-declarations/pdf?month=2026-01",
-            "/api/v1/financial-reports/climate-fee/pdf?month=2026-01"
+            "/api/v1/rooms/statutory/str-declarations/pdf?month=2026-01",
+            "/api/v1/rooms/statutory/climate-fee/pdf?month=2026-01"
     };
 
     @Autowired
@@ -61,17 +66,13 @@ class FinancialEndpointsSecurityTest {
     @MockitoBean
     private BookingRepository bookingRepository;
     @MockitoBean
-    private RoomRepository roomRepository;
+    private AssetRepository assetRepository;
     @MockitoBean
-    private ExpenseRepository expenseRepository;
+    private FinancialLedgerService ledger;
     @MockitoBean
-    private ClimateFeeRateService climateFeeRateService;
+    private RoomsStatutoryService roomsStatutoryService;
     @MockitoBean
-    private com.leonsoft.services.BookingFinancialsService bookingFinancialsService;
-    @MockitoBean
-    private com.leonsoft.repositories.PassthroughRepository passthroughRepository;
-    @MockitoBean
-    private com.leonsoft.repositories.CostRepository costRepository;
+    private com.leonsoft.services.OptionsService optionsService;
 
     @Test
     void financialEndpointsRequireAuthentication() throws Exception {
@@ -81,6 +82,7 @@ class FinancialEndpointsSecurityTest {
         for (String endpoint : PDF_ENDPOINTS) {
             mockMvc.perform(get(endpoint)).andExpect(status().isUnauthorized());
         }
+        mockMvc.perform(get("/api/v1/options")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -94,6 +96,8 @@ class FinancialEndpointsSecurityTest {
                 mockMvc.perform(get(endpoint).with(user("u").roles(role)))
                       .andExpect(status().isForbidden());
             }
+            mockMvc.perform(get("/api/v1/options").with(user("u").roles(role)))
+                  .andExpect(status().isOk());
         }
     }
 
@@ -140,10 +144,9 @@ class FinancialEndpointsSecurityTest {
 
     @Test
     void adminCanMutateFinancialData() throws Exception {
-        Expense expense = new Expense();
-        expense.setId("e1");
-        expense.setPropertyId("room-1");
-        expense.setExpenseDate(LocalDate.of(2026, 1, 15));
+        FinancialLine expense = new FinancialLine("e1", FinancialLine.EXPENSE);
+        expense.setAssetId("room-1");
+        expense.setLineDate(LocalDate.of(2026, 1, 15));
         expense.setAmount(new BigDecimal("12.50"));
         when(expenseService.create(any(ExpenseRequest.class))).thenReturn(expense);
         when(expenseService.update(eq("e1"), any(ExpenseRequest.class))).thenReturn(expense);
@@ -160,10 +163,10 @@ class FinancialEndpointsSecurityTest {
 
     @Test
     void malformedMonthReturnsBadRequestInsteadOfServerError() throws Exception {
-        mockMvc.perform(get("/api/v1/financial-reports/str-declarations?month=abc")
+        mockMvc.perform(get("/api/v1/rooms/statutory/str-declarations?month=abc")
                         .with(user("admin").roles("ADMIN")))
               .andExpect(status().isBadRequest());
-        mockMvc.perform(get("/api/v1/financial-reports/climate-fee?month=2026-13")
+        mockMvc.perform(get("/api/v1/rooms/statutory/climate-fee?month=2026-13")
                         .with(user("admin").roles("ADMIN")))
               .andExpect(status().isBadRequest());
     }
@@ -176,14 +179,17 @@ class FinancialEndpointsSecurityTest {
     }
 
     private void stubReports() {
-        when(expenseService.getAll()).thenReturn(List.of());
+        when(ledger.expensesBetween(any(LocalDate.class), any(LocalDate.class))).thenReturn(List.of());
+        when(ledger.checkDuplicateLinkedExpenses(any())).thenReturn(new FinancialLedgerService.DuplicateChecks(0, BigDecimal.ZERO));
         when(bookingRepository.findAllByOrderByStartDateAsc()).thenReturn(List.of());
-        when(roomRepository.findAllOrderedForDisplay()).thenReturn(List.of());
-        when(expenseRepository.findByExpenseDateBetweenOrderByExpenseDateDesc(any(LocalDate.class), any(LocalDate.class)))
-              .thenReturn(List.of());
+        when(assetRepository.findAllOrderedForDisplay()).thenReturn(List.of());
+        when(roomsStatutoryService.strDeclarations(any(YearMonth.class), any())).thenReturn(
+                new RoomsStatutoryService.StrDeclarationReport("2026-01", LocalDate.of(2026, 2, 20), 0, BigDecimal.ZERO, List.of()));
+        when(roomsStatutoryService.climateFee(any(YearMonth.class), any())).thenReturn(
+                new RoomsStatutoryService.ClimateFeeReport("2026-01", LocalDate.of(2026, 2, 28), 0, BigDecimal.ZERO, List.of()));
     }
 
     private static String validExpenseJson() {
-        return "{\"propertyId\":\"room-1\",\"expenseDate\":\"2026-01-15\",\"amount\":12.50}";
+        return "{\"assetId\":\"room-1\",\"expenseDate\":\"2026-01-15\",\"amount\":12.50}";
     }
 }

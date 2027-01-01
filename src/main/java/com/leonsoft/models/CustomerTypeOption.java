@@ -1,35 +1,40 @@
 package com.leonsoft.models;
 
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-public record CustomerTypeOption(String id, String label, String emoji) {
+@Entity
+@Table(name = "customer_types")
+@Getter
+@Setter
+@NoArgsConstructor
+public class CustomerTypeOption {
+    @Id
+    @Column(name = "id")
+    private String id;
 
-    public static final List<CustomerTypeOption> ALL = List.of(
-            new CustomerTypeOption("NORMAL", "Normal", "🙂"),
-            new CustomerTypeOption("GENIUS", "Genius", "⭐"),
-            new CustomerTypeOption("BUSINESS", "Business", "💼"),
-            new CustomerTypeOption("VIP", "VIP", "👑")
-    );
+    @Column(name = "label", nullable = false)
+    private String label;
 
-    public static Optional<CustomerTypeOption> find(String id) {
-        if (id == null || id.isBlank()) return Optional.empty();
-        String normalized = id.trim().toUpperCase(Locale.ROOT);
-        return ALL.stream().filter(o -> o.id.equals(normalized)).findFirst();
+    @Column(name = "emoji")
+    private String emoji;
+
+    @Column(name = "active", nullable = false)
+    private boolean active = true;
+
+    @Column(name = "display_order")
+    private Integer displayOrder;
+
+    public CustomerTypeOption(String id, String label, String emoji, boolean active, Integer displayOrder) {
+        this.id = id; this.label = label; this.emoji = emoji; this.active = active; this.displayOrder = displayOrder;
     }
 
-    public static boolean isValid(String id) {
-        return find(id).isPresent();
-    }
-
-    public static String normalizedId(String id) {
-        if (id == null || id.isBlank()) return null;
-        String trimmed = id.trim().toUpperCase(Locale.ROOT);
-        return isValid(trimmed) ? trimmed : null;
-    }
-
-    public static String labelFor(String id) {
-        return find(id).map(o -> o.emoji + " " + o.label).orElse(id);
-    }
+    public String id() { return id; }
+    public String label() { return label; }
+    public String emoji() { return emoji; }
 }

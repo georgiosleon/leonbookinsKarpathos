@@ -1,7 +1,13 @@
 package com.leonsoft.api;
-import com.leonsoft.models.Expense;
+
+import com.leonsoft.models.FinancialLine;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-public record ExpenseResponse(String id, String propertyId, String bookingId, String categoryId, LocalDate expenseDate, BigDecimal amount, String vendor, String note) {
-    public static ExpenseResponse from(Expense e) { return new ExpenseResponse(e.getId(), e.getPropertyId(), e.getBookingId(), e.getCategoryId(), e.getExpenseDate(), e.getAmount(), e.getVendor(), e.getNote()); }
+
+public record ExpenseResponse(String id, String assetId, String bookingId, String categoryId,
+                              LocalDate expenseDate, BigDecimal amount, String vendor, String note) {
+    public static ExpenseResponse from(FinancialLine line) {
+        return new ExpenseResponse(line.getId(), line.getAssetId(), line.getBookingId(), line.getCategory(),
+                line.getLineDate(), line.getAmount(), line.getMethod(), line.getNote());
+    }
 }

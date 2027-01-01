@@ -1,7 +1,8 @@
 import { useState } from 'react';
 
-import countries from '../countries.json';
+import fallbackCountries from '../countries.json';
 import { defaultDueDateForEndDate, nightsBetween } from '../bookingLogic.js';
+import { useOptions } from '../optionsContext.jsx';
 import { useLanguage } from '../i18n.jsx';
 import { FinancialsSection } from './FinancialsSection.jsx';
 
@@ -42,6 +43,10 @@ export function BookingForm({
   });
   const nights = nightsBetween(form.startDate, form.endDate);
   const { t } = useLanguage();
+  const { options } = useOptions();
+  const countries = options.countries?.length
+    ? options.countries.map((c) => ({ code: c.id, name: c.label }))
+    : fallbackCountries;
   const readOnly = !canManage;
 
   function update(name, value) {
@@ -148,20 +153,20 @@ export function BookingForm({
 
             <label className="field field-room-primary field-room-new-row">
               <span>{t(mode.resourceLabel)} *</span>
-              <select required value={form.roomId} onChange={(event) => update('roomId', event.target.value)}>
+              <select required value={form.assetId} onChange={(event) => update('assetId', event.target.value)}>
                 <option value="">{t('Select')}</option>
-                {mode.resources.filter(({ id, active = true }) => active || id === form.roomId).map(({ id, text, active = true }) => {
+                {mode.resources.filter(({ id, active = true }) => active || id === form.assetId).map(({ id, text, active = true }) => {
                   const unavailable = unavailableRoomIds.has(id);
                   const suffix = !active ? ` (${t('Inactive')})` : unavailable ? ` (${t('Unavailable for these dates')})` : '';
                   return (
-                    <option value={id} key={id} disabled={unavailable && id !== form.roomId}>
+                    <option value={id} key={id} disabled={unavailable && id !== form.assetId}>
                       {text}{suffix}
                     </option>
                   );
                 })}
               </select>
-              {form.roomId && unavailableRoomIds.has(form.roomId) && (
-                <span className="field-hint field-hint-warning" role="status">{t('Selected room is not available for these dates.')}</span>
+              {form.assetId && unavailableRoomIds.has(form.assetId) && (
+                <span className="field-hint field-hint-warning" role="status">{t('Resource is not available for those dates.')}</span>
               )}
             </label>
             <label className="field">
@@ -297,7 +302,11 @@ export function BookingForm({
                           autoComplete="off"
                         />
                         <datalist id="country-options">
-                          {countries.map((country) => <option value={country} key={country} />)}
+                          {countries.map((country) => {
+                            const val = typeof country === 'string' ? country : (country.id || country.label || '');
+                            const label = typeof country === 'string' ? country : (country.label || country.id || '');
+                            return <option value={val} key={val} label={label}>{label}</option>;
+                          })}
                         </datalist>
                       </label>
                     </div>

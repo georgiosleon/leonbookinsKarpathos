@@ -3,24 +3,18 @@ package com.leonsoft.api;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.leonsoft.models.Room;
+import com.leonsoft.models.Asset;
 import org.junit.jupiter.api.Test;
 
-class RoomResponseTest {
+class AssetResponseTest {
 
     @Test
     void fromMapsResourceFields() {
-        Room resource = new Room("r1", "rooms", "APT 2");
-        resource.setNotes("Sea view");
-        resource.setDisplayOrder(3);
-        resource.setHousekeepingStatus("DIRTY");
-        resource.setAmaNumber("AMA-123");
-        resource.setTaxProfile("INDIVIDUAL_1_2");
-        resource.setClimateFeeType("APARTMENT_ROOM");
-        resource.setVatApplicable(true);
-        resource.setStayoverFeeApplicable(true);
+        Asset asset = new Asset("r1", "rooms", "APT 2");
+        asset.setNotes("Sea view");
+        asset.setDisplayOrder(3);
 
-        RoomResponse response = RoomResponse.from(resource);
+        AssetResponse response = AssetResponse.from(asset);
 
         assertEquals("r1", response.id());
         assertEquals("rooms", response.type());
@@ -28,11 +22,5 @@ class RoomResponseTest {
         assertTrue(response.active());
         assertEquals("Sea view", response.notes());
         assertEquals(3, response.displayOrder());
-        assertEquals("DIRTY", response.housekeepingStatus());
-        assertEquals("AMA-123", response.amaNumber());
-        assertEquals("INDIVIDUAL_1_2", response.taxProfile());
-        assertEquals("APARTMENT_ROOM", response.climateFeeType());
-        assertTrue(response.vatApplicable());
-        assertTrue(response.stayoverFeeApplicable());
     }
 }

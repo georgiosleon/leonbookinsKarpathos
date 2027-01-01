@@ -5,8 +5,8 @@ import java.util.Objects;
 
 public record BookingReportView(
         String id,
-        String roomId,
-        String roomName,
+        String assetId,
+        String assetName,
         java.time.LocalDate startDate,
         java.time.LocalDate endDate,
         String name,
@@ -33,13 +33,13 @@ public record BookingReportView(
         String extraInfo,
         String platformReservationId) {
 
-    public static BookingReportView from(Booking booking, String roomName) {
-        String resolvedName = roomName == null || roomName.isBlank()
-                ? booking.getRoomId()
-                : roomName;
+    public static BookingReportView from(Booking booking, String assetName) {
+        String resolvedName = (assetName != null && !assetName.isBlank())
+                ? assetName
+                : (booking.getAssetName() != null && !booking.getAssetName().isBlank() ? booking.getAssetName() : booking.getAssetId());
         return new BookingReportView(
                 booking.getId(),
-                booking.getRoomId(),
+                booking.getAssetId(),
                 resolvedName,
                 booking.getStartDate(),
                 booking.getEndDate(),

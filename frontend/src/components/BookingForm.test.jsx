@@ -1,10 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { BookingForm } from './BookingForm.jsx';
-import { suggestPassThroughs } from '../bookingApi.js';
+import { suggestFees } from '../bookingApi.js';
+import { OptionsProvider } from '../optionsContext.jsx';
 
 vi.mock('../bookingApi.js', () => ({
-  suggestPassThroughs: vi.fn(),
+  suggestFees: vi.fn(),
 }));
 
 vi.mock('../i18n.jsx', () => ({
@@ -20,12 +21,35 @@ const mode = {
   resources: [{ id: 'APT2', text: 'APT 2', active: true }],
   statuses: [{ id: 'active', text: 'Active' }],
   agencies: [{ id: 'bookingcom', text: 'Booking.com' }],
+  customerTypes: [],
+  guestCounts: [{ value: 1, label: '1P', active: true }, { value: 2, label: '2P', active: true }],
+  paymentMethods: [{ id: 'Cash', label: 'Cash' }],
+  costCategories: [{ id: 'COMMISSION', label: 'Commission/Platform' }],
+  passThroughNames: [{ id: 'Climate fee', label: 'Climate fee' }],
 };
+
+const options = {
+  assetTypes: [{ id: 'rooms', label: 'Room', emoji: '🏠', preventOverlap: true, housekeeping: true, statutoryReports: true, attributeFields: [] }],
+  assets: [{ id: 'APT2', type: 'rooms', name: 'APT 2', active: true }],
+  statuses: [{ id: 'active', label: 'Active' }],
+  agencies: [{ id: 'bookingcom', label: 'Booking.com', active: true }],
+  customerTypes: [],
+  guestCounts: [{ id: '1', value: 1, label: '1P' }, { id: '2', value: 2, label: '2P' }],
+  countries: [],
+  paymentMethods: [{ id: 'Cash', label: 'Cash' }],
+  costCategories: [{ id: 'COMMISSION', label: 'Commission/Platform' }],
+  passThroughNames: [{ id: 'Climate fee', label: 'Climate fee' }],
+  expenseCategories: [{ id: 'COMMISSION', label: 'Commission/Platform' }],
+  housekeepingStatuses: [],
+  statutoryReports: {},
+};
+
+function R(ui){ return render(<OptionsProvider options={options}>{ui}</OptionsProvider>); }
 
 const form = {
   startDate: '2026-12-12',
   endDate: '2026-12-15',
-  roomId: 'APT2',
+  assetId: 'APT2',
   status: 'active',
   numOfGuests: '2',
   name: 'Test Guest',
@@ -47,7 +71,7 @@ const form = {
 
 describe('BookingForm', () => {
   it('renders booking fields without the email import helper', () => {
-    render(
+    R(
       <BookingForm
         mode={mode}
         form={form}
@@ -66,7 +90,7 @@ describe('BookingForm', () => {
 
   it('updates form values through onChange', () => {
     const onChange = vi.fn();
-    render(
+    R(
       <BookingForm
         mode={mode}
         form={form}
@@ -90,7 +114,7 @@ describe('BookingForm', () => {
       passThroughs: [{ id: 'pt1', name: 'Climate fee', amount: '30', note: '' }],
     };
     const onChange = vi.fn();
-    render(
+    R(
       <BookingForm
         mode={mode}
         form={financialForm}
@@ -118,7 +142,7 @@ describe('BookingForm', () => {
       payments: [{ id: 'p1', paymentDate: '2026-12-12', amount: '200', method: 'Cash', note: 'Deposit' }],
     };
     const onChange = vi.fn();
-    render(
+    R(
       <BookingForm
         mode={mode}
         form={financialForm}
@@ -137,7 +161,7 @@ describe('BookingForm', () => {
 
   it('offers a Mark paid shortcut for outstanding balances', () => {
     const onChange = vi.fn();
-    render(
+    R(
       <BookingForm
         mode={mode}
         form={{ ...form, grossTotal: '500' }}
@@ -156,11 +180,11 @@ describe('BookingForm', () => {
     }));
   });
 
-  it('disables auto-calc until a room and valid stay are selected', () => {
-    render(
+  it('disables fee suggestions until a room and valid stay are selected', () => {
+    R(
       <BookingForm
         mode={mode}
-        form={{ ...form, roomId: '', startDate: '2026-12-12', endDate: '2026-12-12' }}
+        form={{ ...form, assetId: '', startDate: '2026-12-12', endDate: '2026-12-12' }}
         onChange={vi.fn()}
         onSubmit={vi.fn((event) => event.preventDefault())}
         onReset={vi.fn()}
@@ -168,16 +192,16 @@ describe('BookingForm', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: 'Auto-calc climate fee' })).toBeDisabled();
-    expect(screen.getByText('Select a room and stay dates first')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Get fee suggestions' })).toBeDisabled();
+    expect(screen.getAllByText('Select a resource and stay dates first').length).toBeGreaterThan(0);
   });
 
-  it('adds suggested pass-throughs and offers to add the fee to Gross total', async () => {
-    suggestPassThroughs.mockResolvedValue([
-      { name: 'Climate fee', amount: '24.00', note: '3 night(s) x 8.00 (rule)', sourceRuleId: 'rule-high' },
+  it('shows suggested pass-throughs and applies them explicitly', async () => {
+    suggestFees.mockResolvedValue([
+      { name: 'Climate fee', amount: '24.00', note: '3 night(s) x 8.00 (rule)', sourceRuleId: 'rule-high', category: 'CLIMATE_FEE' },
     ]);
     const onChange = vi.fn();
-    const { rerender } = render(
+    const { rerender } = R(
       <BookingForm
         mode={mode}
         form={{ ...form, grossTotal: '500' }}
@@ -188,27 +212,33 @@ describe('BookingForm', () => {
       />,
     );
 
-    await vi.waitFor(() => expect(suggestPassThroughs).toHaveBeenCalled());
-    const autoCalcButton = screen.getByRole('button', { name: 'Auto-calc climate fee' });
-    expect(autoCalcButton).toBeEnabled();
-    fireEvent.click(autoCalcButton);
+    const suggestButton = screen.getByRole('button', { name: 'Get fee suggestions' });
+    expect(suggestButton).toBeEnabled();
+    fireEvent.click(suggestButton);
     await vi.waitFor(() => {
-      expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
-        passThroughs: [expect.objectContaining({ name: 'Climate fee', amount: '24.00', sourceRuleId: 'rule-high' })],
-      }));
+      expect(suggestFees).toHaveBeenCalled();
     });
+    expect(await screen.findByText('Climate fee')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Apply all suggestions' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Apply all suggestions' }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
+      passThroughs: [expect.objectContaining({ name: 'Climate fee', amount: '24.00', sourceRuleId: 'rule-high' })],
+    }));
     expect(await screen.findByRole('button', { name: 'Add 24 to Gross total' })).toBeInTheDocument();
 
     const updatedForm = onChange.mock.calls.at(-1)[0];
     rerender(
-      <BookingForm
-        mode={mode}
-        form={updatedForm}
-        onChange={onChange}
-        onSubmit={vi.fn((event) => event.preventDefault())}
-        onReset={vi.fn()}
-        saveMode="edit"
-      />,
+      <OptionsProvider options={options}>
+        <BookingForm
+          mode={mode}
+          form={updatedForm}
+          onChange={onChange}
+          onSubmit={vi.fn((event) => event.preventDefault())}
+          onReset={vi.fn()}
+          saveMode="edit"
+        />
+      </OptionsProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Add 24 to Gross total' }));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ grossTotal: '524.00' }));

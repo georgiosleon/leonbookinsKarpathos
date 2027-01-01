@@ -1,17 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getBookingMode, resourcesForMode } from '../bookingConfig.js';
+import { getBookingMode } from '../bookingConfig.js';
+import { useOptions } from '../optionsContext.jsx';
 import {
-  fetchBookingAgencies,
   fetchBookings,
-  fetchCustomerTypes,
-  fetchResources,
   bookingPdfUrl,
   isAuthRedirectError,
   logout,
   fetchProfitReport,
-  fetchStrDeclarationReport,
-  fetchClimateFeeReport,
+  fetchStatutoryReport,
   downloadReportPdf,
+  fetchEnabledReportDefinitions,
 } from '../bookingApi.js';
 import { selectBookingsForReport, summarizeBookings } from '../reportLogic.js';
 
@@ -48,15 +46,23 @@ function formatBookingDate(value, locale) {
   return new Intl.DateTimeFormat(locale).format(new Date(Number(year), Number(month) - 1, Number(day)));
 }
 
-export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
+export function ReportsPage({ allowedResourceTypes } = {}) {
+  const { config, options, visibleResourceTypes, hasAssets, optionsLoaded } = useOptions();
+  const types = (allowedResourceTypes && allowedResourceTypes.length ? allowedResourceTypes : (visibleResourceTypes || []));
+  const noAssets = optionsLoaded && !hasAssets;
   const baseMode = useMemo(() => {
     const requestedMode = new URLSearchParams(window.location.search).get('type');
-    return getBookingMode(requestedMode, allowedResourceTypes);
-  }, [allowedResourceTypes]);
+    return getBookingMode(requestedMode, types, config);
+  }, [types, config]);
+  const [reportAssetType, setReportAssetType] = useState(() => baseMode.id || 'ALL');
+  const [reportAssetId, setReportAssetId] = useState('');
+  const typeOptions = useMemo(() => (options.assetTypes || []).filter((t) => (options.assets || []).some((a) => a.type === t.id)), [options.assetTypes, options.assets]);
+  const assetOptions = useMemo(() => {
+    const all = (options.assets || []).filter((a) => reportAssetType === 'ALL' || a.type === reportAssetType);
+    return all;
+  }, [options.assets, reportAssetType]);
+  useEffect(() => { setReportAssetId(''); }, [reportAssetType]);
   const [bookings, setBookings] = useState([]);
-  const [resources, setResources] = useState([]);
-  const [customerTypes, setCustomerTypes] = useState([]);
-  const [agencies, setAgencies] = useState([]);
   const [range, setRange] = useState(() => {
     const d = currentMonthRange();
     return { startDate: stored('reports.range.start', d.startDate), endDate: stored('reports.range.end', d.endDate) };
@@ -66,7 +72,10 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
   const [nameFilter, setNameFilter] = useState('');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('');
   const [reportSection, setReportSection] = useState(() => stored('reports.section', 'bookings'));
+  const [reportDefs, setReportDefs] = useState([]);
+  const [selectedReportDefId, setSelectedReportDefId] = useState(() => stored('reports.defId', ''));
   useEffect(() => { store('reports.section', reportSection); }, [reportSection]);
+  useEffect(() => { store('reports.defId', selectedReportDefId); }, [selectedReportDefId]);
   useEffect(() => { store('reports.range.start', range.startDate); store('reports.range.end', range.endDate); }, [range.startDate, range.endDate]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -91,14 +100,9 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
       return undefined;
     }
     let active = true;
-    Promise.all([fetchBookings(), fetchResources(), fetchCustomerTypes(), fetchBookingAgencies()])
-      .then(([data, resourceData, customerTypeData, agencyData]) => {
-        if (active) {
-          setBookings(data);
-          setResources(resourceData);
-          setCustomerTypes(customerTypeData);
-          setAgencies(agencyData);
-        }
+    fetchBookings()
+      .then((data) => {
+        if (active) setBookings(data);
       })
       .catch((requestError) => {
         if (active && !isAuthRedirectError(requestError)) {
@@ -114,13 +118,53 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
     };
   }, [t, userLoading, canAccessReports]);
 
-  const mode = useMemo(() => ({
-    ...baseMode,
-    resources: resourcesForMode(resources, baseMode),
-    agencies: agencies.length
-      ? agencies.map((a) => ({ id: a.id, text: a.name, active: a.active !== false, displayOrder: a.displayOrder ?? null }))
-      : baseMode.agencies,
-  }), [baseMode, resources, agencies]);
+  useEffect(() => {
+    if (userLoading || !canAccessReports) return undefined;
+    let active = true;
+    fetchEnabledReportDefinitions()
+      .then((defs) => {
+        if (!active) return;
+        const list = Array.isArray(defs) ? defs : [];
+        setReportDefs(list);
+        if (list.length > 0) {
+          const found = list.find((d) => d.id === selectedReportDefId) || list[0];
+          setSelectedReportDefId(found.id);
+          applyReportDef(found);
+        }
+      })
+      .catch((e) => { if (active && !isAuthRedirectError(e)) showError(e.message); });
+    return () => { active = false; };
+  }, [userLoading, canAccessReports]);
+
+  function parseDefConfig(def) { try { return def?.configJson ? JSON.parse(def.configJson) : {}; } catch { return {}; } }
+  function applyReportDef(def) {
+    if (!def) return;
+    const kind = def.kind;
+    if (kind === 'PROFIT') setReportSection('profit');
+    else if (kind === 'EXPENSES_BY_CATEGORY') setReportSection('profit'); // shown inside profit view
+    else if (kind === 'BOOKINGS') setReportSection('bookings');
+    else if (kind === 'STATUTORY_PLUGIN') setReportSection('compliance');
+    setReportAssetType(def.assetType || 'ALL');
+    setReportAssetId('');
+  }
+  const selectedReportDef = useMemo(() => reportDefs.find((d) => d.id === selectedReportDefId) || null, [reportDefs, selectedReportDefId]);
+  const selectedReportConfig = useMemo(() => parseDefConfig(selectedReportDef), [selectedReportDef]);
+  const showFilter = (name, def = true) => (selectedReportConfig?.filters?.[name] ?? def);
+
+
+  const mode = useMemo(() => {
+    if (reportAssetType === 'ALL') {
+      const resources = (options.assets || [])
+        .filter((a) => !reportAssetId || a.id === reportAssetId)
+        .map((a) => ({ id: a.id, text: a.name, type: a.type, housekeepingStatus: a.housekeepingStatus }));
+      return { ...baseMode, id: 'ALL', resourceLabel: 'Asset', resources, housekeeping: false, statutoryLinks: [] };
+    }
+    const m = getBookingMode(reportAssetType, types, config);
+    const resources = (reportAssetId ? m.resources.filter((r) => r.id === reportAssetId) : m.resources);
+    return { ...m, resources };
+  }, [reportAssetType, reportAssetId, options.assets, baseMode, types, config]);
+  const customerTypes = (config.bookingModes[reportAssetType] || baseMode).customerTypes || baseMode.customerTypes || [];
+  const agencies = (config.bookingModes[reportAssetType] || baseMode).agencies || baseMode.agencies || [];
 
   const filteredBookings = useMemo(
     () => selectBookingsForReport(bookings, mode, range.startDate, range.endDate, customerTypeFilter, agencyFilter, nameFilter, paymentStatusFilter),
@@ -157,8 +201,8 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
   const reportQueryIsValid = range.startDate && range.endDate && range.startDate <= range.endDate;
   const reportRangeInvalid = Boolean(range.startDate && range.endDate && range.startDate > range.endDate);
-  const pdfUrl = reportQueryIsValid
-    ? bookingPdfUrl(range.startDate, range.endDate, language, mode.id, { agency: agencyFilter, customerTypeId: customerTypeFilter, name: nameFilter, paymentStatus: paymentStatusFilter })
+  const pdfUrl = (reportQueryIsValid && reportAssetType !== 'ALL')
+    ? bookingPdfUrl(range.startDate, range.endDate, language, reportAssetType, { agency: agencyFilter, customerTypeId: customerTypeFilter, name: nameFilter, paymentStatus: paymentStatusFilter })
     : undefined;
 
   if (userLoading) {
@@ -179,7 +223,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
           canAccessReports={false}
           currentUser={currentUser}
           onLogout={handleLogout}
-          allowedResourceTypes={allowedResourceTypes}
+          allowedResourceTypes={types}
         />
         <p className="feedback feedback-error" role="alert">{t('You do not have permission to perform this action.')}</p>
       </main>
@@ -195,17 +239,33 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
         canAccessReports={canAccessReports}
         currentUser={currentUser}
         onLogout={handleLogout}
-        allowedResourceTypes={allowedResourceTypes}
+        allowedResourceTypes={types}
       />
 
       <PageHelp pageId="reports" />
+      {noAssets && (
+        <section className="panel"><div className="panel-heading"><div><h2>{t('No assets yet')}</h2><p>{isAdmin ? t('Create your first asset to start booking.') : t('No assets configured yet. Ask an admin to add one.')}</p></div>{isAdmin && <a className="button button-primary" href="/?page=booking-options">{t('Add asset')}</a>}</div></section>
+      )}
       <div className="print-only" style={{ marginBottom: '12px' }}>
         <strong>{t('Reports')}</strong> — {t(reportSection === 'profit' ? 'Profit reports' : reportSection === 'compliance' ? 'Compliance reports' : 'Bookings report')} — {range.startDate} → {range.endDate}
       </div>
 
-      <div className="toolbar" aria-label={t('Reports sections')} style={{ marginBottom: '1rem' }}>
+      <div className="toolbar" aria-label={t('Reports sections')} style={{ marginBottom: '1rem', display:'flex', gap:'8px', flexWrap:'wrap', alignItems:'end' }}>
+        {reportDefs.length > 0 ? (
+          <label className="field" style={{minWidth:280}}>
+            <span>{t('Report template')}</span>
+            <select value={selectedReportDefId} onChange={(e)=>{ const id=e.target.value; setSelectedReportDefId(id); const def=reportDefs.find(d=>d.id===id); if(def) applyReportDef(def); }}>
+              {reportDefs.map((d)=>(<option key={d.id} value={d.id}>{d.name}</option>))}
+            </select>
+          </label>
+        ) : null}
         {[{id:'bookings', label:t('Bookings report')}, {id:'profit', label:t('Profit reports')}, {id:'compliance', label:t('Compliance reports')}].map((item) => (
-          <button key={item.id} type="button" className={`button ${reportSection===item.id ? 'button-primary' : 'button-muted'}`} onClick={()=>setReportSection(item.id)} aria-pressed={reportSection===item.id}>
+          <button key={item.id} type="button" className={`button ${reportSection===item.id ? 'button-primary' : 'button-muted'}`} onClick={()=>{
+            setReportSection(item.id);
+            const match = reportDefs.find((d) => (item.id === 'bookings' && d.kind === 'BOOKINGS') || (item.id === 'profit' && (d.kind === 'PROFIT' || d.kind === 'EXPENSES_BY_CATEGORY')) || (item.id === 'compliance' && d.kind === 'STATUTORY_PLUGIN'));
+            if (match) setSelectedReportDefId(match.id);
+            else setSelectedReportDefId('');
+          }} aria-pressed={reportSection===item.id}>
             {item.label}
           </button>
         ))}
@@ -222,20 +282,37 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
                 {t('Export PDF')}
               </a>
             )}
+            {!pdfUrl && reportQueryIsValid && reportAssetType === 'ALL' && (
+              <span className="field-note">{t('Select a specific asset type to export PDF.')}</span>
+            )}
           </div>
         </div>
 
         {reportRangeInvalid && <p className="feedback feedback-error" role="alert">{t('From date must be before or equal to To date.')}</p>}
         <div className="report-filters">
-          <label className="field">
+          {showFilter('assetType') && <label className="field">
+            <span>{t('Asset type')}</span>
+            <select value={reportAssetType} onChange={(e) => setReportAssetType(e.target.value)}>
+              <option value="ALL">{t('All types')}</option>
+              {typeOptions.map((type) => <option key={type.id} value={type.id}>{type.emoji ? `${type.emoji} ` : ''}{t(type.label)}</option>)}
+            </select>
+          </label>}
+          {showFilter('asset') && <label className="field">
+            <span>{t('Asset')}</span>
+            <select value={reportAssetId} onChange={(e) => setReportAssetId(e.target.value)}>
+              <option value="">{t('All assets')}</option>
+              {assetOptions.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+          </label>}
+          {showFilter('dateRange') && <label className="field">
             <span>{t('From')}</span>
             <input
               type="date"
               value={range.startDate}
               onChange={(event) => updateRange('startDate', event.target.value)}
             />
-          </label>
-          <label className="field">
+          </label>}
+          {showFilter('dateRange') && <label className="field">
             <span>{t('To')}</span>
             <input
               type="date"
@@ -243,8 +320,8 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
               min={range.startDate || undefined}
               onChange={(event) => updateRange('endDate', event.target.value)}
             />
-          </label>
-          <label className="field">
+          </label>}
+          {showFilter('agency') && <label className="field">
             <span>{t('Agency')}</span>
             <select value={agencyFilter} onChange={(event) => setAgencyFilter(event.target.value)}>
               <option value="">{t('All')}</option>
@@ -257,16 +334,16 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
                 return options.map(({ id, text }) => <option key={id} value={id}>{t(text)}</option>);
               })()}
             </select>
-          </label>
-          <label className="field">
+          </label>}
+          {showFilter('customerType') && <label className="field">
             <span>{t('Customer type')}</span>
             <select value={customerTypeFilter} onChange={(event) => setCustomerTypeFilter(event.target.value)}>
               <option value="">{t('All')}</option>
               <option value="__none__">{t('Unspecified')}</option>
               {customerTypes.map((ct) => <option key={ct.id} value={ct.id}>{ct.emoji ? `${ct.emoji} ${ct.name}` : ct.name}</option>)}
             </select>
-          </label>
-          <label className="field">
+          </label>}
+          {showFilter('paymentStatus') && <label className="field">
             <span>{t('Payment status')}</span>
             <select value={paymentStatusFilter} onChange={(event) => setPaymentStatusFilter(event.target.value)}>
               <option value="">{t('All')}</option>
@@ -274,8 +351,8 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
               <option value="partial">{t('Partially paid')}</option>
               <option value="paid">{t('Paid in full')}</option>
             </select>
-          </label>
-          <label className="field">
+          </label>}
+          {showFilter('name') && <label className="field">
             <span>{t('Name / phone / email')}</span>
             <input
               type="search"
@@ -283,7 +360,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
               onChange={(event) => setNameFilter(event.target.value)}
               placeholder={t('Search name, phone or email…')}
             />
-          </label>
+          </label>}
         </div>
 
         {loading && <p className="feedback" role="status">{t('Loading booking data…')}</p>}
@@ -369,7 +446,7 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
                     <tr key={booking.id} className={booking.status === 'cancelled' ? 'report-row-cancelled' : undefined}>
                       <td>{formatBookingDate(booking.startDate, locale)}</td>
                       <td>{formatBookingDate(booking.endDate, locale)}</td>
-                      <td>{booking.roomName ?? booking.roomId}</td>
+                      <td>{booking.assetName ?? booking.assetId}</td>
                       <td>{booking.name}</td>
                       <td>{t(mode.agencies.find((agency) => agency.id === booking.agency)?.text ?? booking.agency)}</td>
                       <td>{t(booking.status)}</td>
@@ -402,8 +479,8 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
       </>)}
 
-      {reportSection === 'profit' && <FinancialReportsPanel locale={locale} t={t} mode="profit" />}
-      {reportSection === 'compliance' && <FinancialReportsPanel locale={locale} t={t} mode="compliance" />}
+      {reportSection === 'profit' && <FinancialReportsPanel locale={locale} t={t} mode="profit" reportAssetType={reportAssetType} reportAssetId={reportAssetId} typeOptions={typeOptions} assetOptions={assetOptions} onTypeChange={setReportAssetType} onAssetChange={setReportAssetId} reportConfig={selectedReportConfig} />}
+      {reportSection === 'compliance' && <FinancialReportsPanel locale={locale} t={t} mode={{ reportMode: 'compliance', statutoryLinks: (reportAssetType !== 'ALL' ? (config.bookingModes[reportAssetType]?.statutoryLinks || []) : []) }} reportAssetType={reportAssetType} reportAssetId={reportAssetId} typeOptions={typeOptions} assetOptions={assetOptions} onTypeChange={setReportAssetType} onAssetChange={setReportAssetId} reportConfig={selectedReportConfig} />}
 
       {error && <p className="feedback feedback-error" role="alert">{error}</p>}
     </main>
@@ -413,44 +490,51 @@ export function ReportsPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
 
 
-function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
+function FinancialReportsPanel({ locale, t, mode = 'profit', reportAssetType = 'ALL', reportAssetId = '', typeOptions = [], assetOptions = [], onTypeChange, onAssetChange, reportConfig = {} }) {
   const today = new Date();
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const [month, setMonth] = useState(stored('reports.month', `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`));
-  const [from, setFrom] = useState(stored('reports.profit.from', `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-01`));
+  const [from, setFrom] = useState(stored('reports.profit.from', `${today.getFullYear()}-01-01`));
   const [to, setTo] = useState(stored('reports.profit.to', `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(new Date(today.getFullYear(), today.getMonth()+1, 0).getDate()).padStart(2,'0')}`));
 
   useEffect(() => { store('reports.month', month); }, [month]);
   useEffect(() => { store('reports.profit.from', from); store('reports.profit.to', to); }, [from, to]);
   const [profit, setProfit] = useState(null);
-  const [str, setStr] = useState(null);
-  const [climate, setClimate] = useState(null);
+  const [statutory, setStatutory] = useState({});
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [warningsOnly, setWarningsOnly] = useState(false);
-  const isProfit = mode === 'profit';
+  const panelMode = typeof mode === 'string' ? mode : (mode?.reportMode || 'profit');
+  const isProfitPanel = panelMode === 'profit';
+  const links = (typeof mode === 'object' && mode?.statutoryLinks) ? mode.statutoryLinks : [];
+  const assetTypeParam = reportAssetType === 'ALL' ? '' : reportAssetType;
+  const assetIdParam = reportAssetId || '';
 
   async function load() {
-    // Cleared date/month inputs would otherwise be sent to the backend and
-    // rejected with a 400, blanking panels unrelated to the changed filter.
-    if (isProfit ? !from || !to : !month) {
-      setErr(isProfit ? t('Select a period.') : t('Select a month.'));
-      setProfit(null); setStr(null); setClimate(null);
+    if (isProfitPanel ? !from || !to : !month) {
+      setErr(isProfitPanel ? t('Select a period.') : t('Select a month.'));
+      setProfit(null); setStatutory({});
       return;
     }
     setBusy(true); setErr('');
-    // Only fetch the reports for the visible tab, and load each independently
-    // so one failing endpoint cannot hide the other's data.
-    const jobs = isProfit
-      ? [['profit', fetchProfitReport(from, to)]]
-      : [['str', fetchStrDeclarationReport(month)], ['climate', fetchClimateFeeReport(month)]];
+    const groupBy = reportConfig?.groupBy || 'asset';
+    const jobs = isProfitPanel
+      ? [['profit', fetchProfitReport({ from, to, assetId: assetIdParam, assetType: assetTypeParam, groupBy })]]
+      : links.map((link) => [link.id, fetchStatutoryReport(link, month, assetIdParam)]);
     const results = await Promise.allSettled(jobs.map(([, promise]) => promise));
     const messages = [];
+    const nextStat = {};
     results.forEach((result, i) => {
       const key = jobs[i][0];
-      const setter = key === 'profit' ? setProfit : key === 'str' ? setStr : setClimate;
-      if (result.status === 'fulfilled') setter(result.value);
-      else { setter(null); messages.push(result.reason?.message || String(result.reason)); }
+      if (key === 'profit') {
+        if (result.status === 'fulfilled') setProfit(result.value);
+        else { setProfit(null); messages.push(result.reason?.message || String(result.reason)); }
+      } else {
+        if (result.status === 'fulfilled') nextStat[key] = result.value;
+        else messages.push(result.reason?.message || String(result.reason));
+      }
     });
+    if (!isProfitPanel) setStatutory(nextStat);
     if (messages.length) setErr(messages.join(' '));
     setBusy(false);
   }
@@ -461,79 +545,65 @@ function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
     catch (e) { setErr(e.message); }
   }
 
-  useEffect(() => { load(); }, [from, to, month, mode]); // eslint-disable-line
+  useEffect(() => { load(); }, [from, to, month, panelMode, assetTypeParam, assetIdParam, reportConfig?.groupBy, JSON.stringify(links.map(l=>l.id))]); // eslint-disable-line
 
   const money = (v) => formatMoney(Number(v)||0, locale);
   return (
-    <section className="panel" aria-label={isProfit ? t('Profit reports') : t('Compliance reports')}>
-      <div className="panel-heading"><div><h2>{isProfit ? t('Profit reports') : t('Compliance reports')}</h2><p>{isProfit ? t('Profit summary and profit estimate (estimates for accountant handoff).') : t('AADE STR declarations and climate resilience fee (estimates for accountant handoff).')}</p></div>
+    <section className="panel" aria-label={isProfitPanel ? t('Profit reports') : t('Compliance reports')}>
+      <div className="panel-heading"><div><h2>{isProfitPanel ? t('Profit reports') : t('Compliance reports')}</h2><p>{isProfitPanel ? t('Profit summary and profit estimate (estimates for accountant handoff).') : t('AADE STR declarations and climate resilience fee (estimates for accountant handoff).')}</p></div>
         <div className="report-actions"><button type="button" className="button button-muted" onClick={load} disabled={busy}>{t('Refresh')}</button></div>
       </div>
       {busy && <p className="feedback" role="status">{t('Loading...')}</p>}
       {err && <p className="feedback feedback-error" role="alert">{err}</p>}
       <div className="report-filters">
-        {isProfit && (<>
+        <label className="field">
+          <span>{t('Asset type')}</span>
+          <select value={reportAssetType} onChange={(e) => onTypeChange?.(e.target.value)}>
+            <option value="ALL">{t('All types')}</option>
+            {typeOptions.map((type) => <option key={type.id} value={type.id}>{type.emoji ? `${type.emoji} ` : ''}{t(type.label)}</option>)}
+          </select>
+        </label>
+        <label className="field">
+          <span>{t('Asset')}</span>
+          <select value={reportAssetId} onChange={(e) => onAssetChange?.(e.target.value)}>
+            <option value="">{t('All assets')}</option>
+            {assetOptions.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+        </label>
+        {isProfitPanel && (<>
           <label className="field"><span>{t('Profit from')}</span><input type="date" value={from} onChange={(e)=>{ const v=e.target.value; setFrom(v); if (to && v && v>to) setTo(v); }} /></label>
           <label className="field"><span>{t('Profit to')}</span><input type="date" min={from||undefined} value={to} onChange={(e)=>{ const v=e.target.value; setTo(v); if (from && v && v<from) setFrom(v); }} /></label>
         </>)}
-        {!isProfit && (
+        {!isProfitPanel && (
           <label className="field">
             <span>{t('Month (AADE / climate fee)')}</span>
             <div className="month-picker">
-              <select
-                aria-label={t('Month')}
-                value={month ? month.slice(5, 7) : '01'}
-                onChange={(e) => setMonth(`${month.slice(0, 4)}-${e.target.value}`)}
-              >
+              <select aria-label={t('Month')} value={month ? month.slice(5, 7) : '01'} onChange={(e) => setMonth(`${(month||'2026-01').slice(0, 4)}-${e.target.value}`)}>
                 {Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0')).map((m) => (
-                  <option key={m} value={m}>
-                    {new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date(2026, Number(m) - 1, 1))}
-                  </option>
+                  <option key={m} value={m}>{new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date(2026, Number(m) - 1, 1))}</option>
                 ))}
               </select>
-              <input
-                aria-label={t('Year')}
-                type="number"
-                min="2000"
-                max="2100"
-                step="1"
-                value={month ? month.slice(0, 4) : ''}
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  if (raw === '') { setMonth(''); return; }
-                  const y = Number(raw);
-                  if (Number.isInteger(y) && y >= 2000 && y <= 2100) setMonth(`${String(y)}-${(month && month.slice(5, 7)) || '01'}`);
-                }}
-              />
+              <input aria-label={t('Year')} type="number" min="2000" max="2100" step="1" value={month ? month.slice(0, 4) : ''} onChange={(e) => { const raw = e.target.value; if (raw === '') { setMonth(''); return; } const y = Number(raw); if (Number.isInteger(y) && y >= 2000 && y <= 2100) setMonth(`${String(y)}-${(month && month.slice(5, 7)) || '01'}`); }} />
             </div>
           </label>
         )}
       </div>
 
-      {isProfit && profit && (() => {
-        const checks = profit.checks || null;
-        const climateMismatch = checks && Math.abs(Number(checks.climateFeeDifference) || 0) > 0.005;
-        const hasDuplicates = checks && Number(checks.duplicateLinkedExpenses) > 0;
+      {isProfitPanel && profit && (() => {
+        const checks = profit.checks || {};
+        const climateMismatch = Math.abs(Number(checks.climateFeeDifference) || 0) > 0.005;
+        const hasDuplicates = Number(checks.duplicateLinkedExpenses) > 0;
         return (
         <details open style={{marginTop:'1rem'}}>
           <summary className="panel-heading" style={{cursor:'pointer', listStyle:'revert'}}><div><h3 style={{display:'inline'}}>{t('Profit summary')}</h3><p>{t('Understand how gross total becomes net before tax.')}</p></div></summary>
-          <div className="action-row" style={{marginTop:'0.5rem'}}><button type="button" className="button button-muted" onClick={() => exportPdf(`/api/v1/financial-reports/profit/pdf?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, `profit-${from}-${to}.pdf`)}>{t('Export PDF')}</button></div>
-
-          <div className="panel" style={{marginTop:'0.75rem', padding:'12px 14px', background:'var(--app-surface-2, #f7f9fc)'}}>
-            <p style={{margin:'0 0 6px', fontWeight:700}}>{t('Money flow')}</p>
-            <p style={{margin:0, fontSize:'0.95rem'}}>
-              {t('Gross total')} <strong>{money(profit.grossRent)}</strong>
-              {' − '}{t('Climate fee (pass-through)')} <strong>{money(profit.climateFeePassThrough)}</strong>
-              {' − '}{t('Other pass-throughs')} <strong>{money(profit.otherPassThroughs)}</strong>
-              {' − '}{t('Booking costs')} <strong>{money(profit.commission)}</strong>
-              {' − '}{t('Property expenses')} <strong>{money(profit.ownerExpenses)}</strong>
-              {' = '}{t('Net before tax')} <strong>{money(profit.netBeforeOwnerTax)}</strong>
-            </p>
-            <p className="field-hint" style={{margin:'8px 0 0'}}>
-              {t('Period basis: bookings by arrival date; expenses by expense date; climate fee report by stay nights in month. Pass-throughs are collected from guests and remitted separately.')}
-            </p>
-          </div>
-
+          <div className="action-row" style={{marginTop:'0.5rem'}}><button type="button" className="button button-muted" onClick={() => {
+            const q = new URLSearchParams({ from, to });
+            if (assetIdParam) q.set('assetId', assetIdParam);
+            if (assetTypeParam) q.set('assetType', assetTypeParam);
+            if (reportConfig?.groupBy) q.set('groupBy', reportConfig.groupBy);
+            const suffix = assetIdParam ? `-${assetIdParam}` : (assetTypeParam ? `-${assetTypeParam}` : '');
+            exportPdf(`/api/v1/financial-reports/profit/pdf?${q.toString()}`, `profit-${from}-${to}${suffix}.pdf`);
+          }}>{t('Export PDF')}</button></div>
           <div className="report-summary-grid" style={{marginTop:'0.75rem'}}>
             <SummaryCard label={t('Gross total')} value={money(profit.grossRent)} detail={t('Total charged (incl. pass-throughs)')} />
             <SummaryCard label={t('Booking costs')} value={money(profit.commission)} detail={t('Per-booking costs (commission, cleaning, etc.)')} />
@@ -542,187 +612,99 @@ function FinancialReportsPanel({ locale, t, mode = 'profit' }) {
             <SummaryCard label={t('Property expenses')} value={money(profit.ownerExpenses)} detail={t('From Expenses page')} />
             <SummaryCard label={t('Net before tax')} value={money(profit.netBeforeOwnerTax)} detail={t('Gross - pass-throughs - booking costs - property expenses')} />
           </div>
-
           {checks && (
             <div className="fin-checks" aria-label={t('Financial checks')}>
-              <div className="fin-checks-head">
-                <h4>{t('Financial checks')}</h4>
-                <span className="field-hint">{t('Reconciles pass-throughs with climate fee rules and flags duplicated costs.')}</span>
-              </div>
+              <div className="fin-checks-head"><h4>{t('Financial checks')}</h4></div>
               <div className="fin-checks-grid">
-                <div className="fin-check-item">
-                  <span>{t('Climate fee expected (rules)')}</span>
-                  <strong>{money(checks.climateFeeExpected)}</strong>
-                  <small>{t('Nights of bookings arriving in this period')}</small>
-                </div>
-                <div className="fin-check-item">
-                  <span>{t('Climate fee collected (booking lines)')}</span>
-                  <strong>{money(checks.climateFeeCollected)}</strong>
-                  <small>{t('Pass-through lines named Climate fee')}</small>
-                </div>
-                <div className="fin-check-item">
-                  <span>{t('Climate fee difference')}</span>
-                  <strong>{money(checks.climateFeeDifference)}</strong>
-                  <small>{climateMismatch ? t('Check auto-calc on bookings') : t('Matches configured rules')}</small>
-                </div>
-                {checks.climateFeeReportTotal != null && (
-                  <div className="fin-check-item">
-                    <span>{t('Monthly climate fee report')}</span>
-                    <strong>{money(checks.climateFeeReportTotal)}</strong>
-                    <small>{t('Includes stays crossing in from earlier months')}</small>
-                  </div>
-                )}
-                <div className="fin-check-item">
-                  <span>{t('Potential duplicate linked expenses')}</span>
-                  <strong>{checks.duplicateLinkedExpenses} ({money(checks.duplicateLinkedExpensesAmount)})</strong>
-                  <small>{hasDuplicates ? t('Review Expenses linked to bookings') : t('No duplicate booking costs detected')}</small>
-                </div>
+                <div className="fin-check-item"><span>{t('Climate fee expected (rules)')}</span><strong>{money(checks.climateFeeExpected)}</strong></div>
+                <div className="fin-check-item"><span>{t('Climate fee collected (booking lines)')}</span><strong>{money(checks.climateFeeCollected)}</strong></div>
+                <div className="fin-check-item"><span>{t('Climate fee difference')}</span><strong>{money(checks.climateFeeDifference)}</strong></div>
+                <div className="fin-check-item"><span>{t('Potential duplicate linked expenses')}</span><strong>{checks.duplicateLinkedExpenses} ({money(checks.duplicateLinkedExpensesAmount)})</strong></div>
               </div>
-              {(climateMismatch || hasDuplicates) ? (
-                <p className="feedback feedback-warn" role="status" style={{margin:'8px 0 0'}}>
-                  {t('Financial checks found items to review: {climate} climate fee difference, {count} possible duplicate linked expense(s).', {
-                    climate: money(checks.climateFeeDifference), count: checks.duplicateLinkedExpenses,
-                  })}
-                </p>
-              ) : (
-                <p className="fin-check-ok" style={{margin:'8px 0 0'}}>✓ {t('No financial discrepancies detected.')}</p>
-              )}
+              {(climateMismatch || hasDuplicates) && <p className="feedback feedback-warn" role="status" style={{margin:'8px 0 0'}}>{t('Financial checks found items to review: {climate} climate fee difference, {count} possible duplicate linked expense(s).', { climate: money(checks.climateFeeDifference), count: checks.duplicateLinkedExpenses })}</p>}
             </div>
           )}
-
-          <div className="report-table-wrap" role="region" aria-label={t('Profit by property')} tabIndex="0">
-            <table className="report-table report-table-stack"><thead><tr><th>{t('Property')}</th><th className="num">{t('Bookings')}</th><th className="num">{t('Nights')}</th><th className="num">{t('Gross total')}</th><th className="num">{t('Climate fee (pass-through)')}</th><th className="num">{t('Other pass-throughs')}</th><th className="num">{t('Booking costs')}</th><th className="num">{t('Property expenses')}</th><th className="num">{t('Net before tax')}</th></tr></thead>
-            <tbody>
-              {(profit.rows||[]).map((r)=>(<tr key={r.propertyId}><th scope="row" data-label={t('Property')}>{r.propertyName}</th><td data-label={t('Bookings')} className="num">{r.bookings}</td><td data-label={t('Nights')} className="num">{r.nights}</td><td data-label={t('Gross total')} className="num">{money(r.grossRent)}</td><td data-label={t('Climate fee (pass-through)')} className="num">{money(r.climateFeePassThrough)}</td><td data-label={t('Other pass-throughs')} className="num">{money(r.otherPassThroughs)}</td><td data-label={t('Booking costs')} className="num">{money(r.commission)}</td><td data-label={t('Property expenses')} className="num">{money(r.ownerExpenses)}</td><td data-label={t('Net before tax')} className="num">{money(r.netBeforeOwnerTax)}</td></tr>))}
-              {(profit.rows||[]).length > 0 && (
-                <tr style={{fontWeight:700, borderTop:'2px solid #cbd5e1'}}>
-                  <th scope="row" data-label={t('Property')}>{t('Total')}</th>
-                  <td data-label={t('Bookings')} className="num">{(profit.rows||[]).reduce((s,r)=>s+Number(r.bookings||0),0)}</td>
-                  <td data-label={t('Nights')} className="num">{(profit.rows||[]).reduce((s,r)=>s+Number(r.nights||0),0)}</td>
-                  <td data-label={t('Gross total')} className="num">{money(profit.grossRent)}</td>
-                  <td data-label={t('Climate fee (pass-through)')} className="num">{money(profit.climateFeePassThrough)}</td>
-                  <td data-label={t('Other pass-throughs')} className="num">{money(profit.otherPassThroughs)}</td>
-                  <td data-label={t('Booking costs')} className="num">{money(profit.commission)}</td>
-                  <td data-label={t('Property expenses')} className="num">{money(profit.ownerExpenses)}</td>
-                  <td data-label={t('Net before tax')} className="num">{money(profit.netBeforeOwnerTax)}</td>
-                </tr>
-              )}
-              {(!profit.rows||profit.rows.length===0) && <tr><td colSpan="9" className="report-empty-row">{t('No data for this period.')}</td></tr>}
-            </tbody></table>
-          </div>
-          {(profit.expensesByCategory || []).length > 0 && (
-            <div style={{marginTop:'1rem'}}>
-              <h4 style={{marginBottom:'0.5rem'}}>{t('Expenses by category')}</h4>
-              <div className="report-table-wrap" role="region" aria-label={t('Expenses')} tabIndex="0">
-                <table className="report-table">
-                  <thead><tr><th>{t('Category')}</th><th>{t('Amount')}</th></tr></thead>
-                  <tbody>{profit.expensesByCategory.map((r) => (
-                    <tr key={r.categoryId || 'uncategorized'}><td>{r.categoryName || t('Unspecified')}</td><td>{money(r.amount)}</td></tr>
-                  ))}</tbody>
-                </table>
+          {(reportConfig?.chart && reportConfig.chart !== 'none' && (profit.rows||[]).length > 0) && (() => {
+            const rows = (profit.rows||[]).slice(0, 12);
+            const vals = rows.map(r => Number(r.netBeforeOwnerTax || 0));
+            const max = Math.max(1, ...vals.map(v => Math.abs(v)));
+            return (
+              <div style={{marginTop:'1rem', padding:'12px', border:'1px solid #ddd', borderRadius:'8px', background:'#fff'}}>
+                <div style={{fontWeight:600, marginBottom:'8px'}}>{t('Chart')} ({reportConfig.chart}) — {t('Net before tax')}</div>
+                <div style={{display:'flex', alignItems:'end', gap:'8px', minHeight:'140px'}}>
+                  {rows.map((r)=>{ const v = Number(r.netBeforeOwnerTax||0); const h = Math.round((Math.abs(v)/max)*120); return (
+                    <div key={r.assetId} style={{flex:1, minWidth:24, textAlign:'center'}}>
+                      <div style={{fontSize:'0.72em', marginBottom:'4px'}}>{money(r.netBeforeOwnerTax)}</div>
+                      <div style={{height:`${Math.max(4,h)}px`, background: v>=0 ? '#7fb3e6' : '#e6a3a3', borderRadius:'4px 4px 0 0'}} title={r.assetName}></div>
+                      <div style={{fontSize:'0.72em', marginTop:'4px', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis'}}>{r.assetName}</div>
+                    </div>
+                  );})}
+                </div>
               </div>
-            </div>
-          )}
-        </details>
-        );
-      })()}
-
-      {!isProfit && str && (() => {
-        const rows = str.rows || [];
-        const warningRows = rows.filter((r) => (r.warnings || '').trim());
-        const missingAma = rows.filter((r) => (r.warnings || '').includes('MISSING_AMA')).length;
-        const missingId = rows.filter((r) => (r.warnings || '').includes('MISSING_GUEST_ID')).length;
-        const missingRent = rows.filter((r) => (r.warnings || '').includes('MISSING_RENT')).length;
-        const visible = warningsOnly ? warningRows : rows;
-        const warningLabel = (code) => ({ MISSING_AMA: t('Missing AMA'), MISSING_GUEST_ID: t('Missing guest ID'), MISSING_RENT: t('Missing rent') }[code] || code);
-        return (
-        <details open style={{marginTop:'1rem'}}>
-          <summary className="panel-heading" style={{cursor:'pointer', listStyle:'revert'}}><div><h3 style={{display:'inline'}}>{t('AADE STR declarations (departure month)')}</h3><p>{t('Due by {date}. Total rent: {total}', { date: str.dueDate, total: money(str.totalGrossRent) })}</p></div></summary>
-          <div className="action-row" style={{marginTop:'0.5rem'}}>
-            <button type="button" className="button button-muted" onClick={() => exportPdf(`/api/v1/financial-reports/str-declarations/pdf?month=${encodeURIComponent(month)}`, `str-declarations-${month}.pdf`)}>{t('Export PDF')}</button>
-            <label style={{display:'inline-flex', alignItems:'center', gap:'6px'}}>
-              <input type="checkbox" checked={warningsOnly} onChange={(e) => setWarningsOnly(e.target.checked)} />
-              <span>{t('Show only warnings')}</span>
-            </label>
-          </div>
-
-          <div className="report-summary-grid" style={{marginTop:'0.75rem'}}>
-            <SummaryCard label={t('Declarations')} value={rows.length} detail={t('Departures in selected month')} />
-            <SummaryCard label={t('Needs attention')} value={warningRows.length} detail={warningRows.length === 0 ? t('Ready to review') : t('Rows with missing data')} />
-            <SummaryCard label={t('Missing AMA')} value={missingAma} detail={t('Property AMA number')} />
-            <SummaryCard label={t('Missing guest ID')} value={missingId} detail={t('Guest ID / passport')} />
-          </div>
-          {missingRent > 0 && <p className="feedback feedback-error" role="status" style={{marginTop:'0.75rem'}}>{t('Missing rent values: {count}', { count: missingRent })}</p>}
-
-          <div className="report-table-wrap" role="region" aria-label={t('AADE STR declarations table')} tabIndex="0">
-            <table className="report-table report-table-stack"><thead><tr><th>{t('Property')}</th><th>{t('AMA')}</th><th>{t('Guest')}</th><th>{t('ID/Passport')}</th><th>{t('Arrival')}</th><th>{t('Departure')}</th><th className="num">{t('Nights')}</th><th className="num">{t('Gross total')}</th><th>{t('Status')}</th><th>{t('Warnings')}</th></tr></thead>
+            );
+          })()}
+          <div className="report-table-wrap" role="region" aria-label={t('Profit by property')} tabIndex="0" style={{marginTop:'1rem'}}>
+            <table className="report-table report-table-stack"><thead><tr><th>{reportConfig?.groupBy === 'month' ? t('Month') : t('Property')}</th><th>{t('Type')}</th><th className="num">{t('Bookings')}</th><th className="num">{t('Nights')}</th><th className="num">{t('Gross total')}</th><th className="num">{t('Booking costs')}</th><th className="num">{t('Property expenses')}</th><th className="num">{t('Net before tax')}</th></tr></thead>
             <tbody>
-              {visible.map((r)=>(
-                <tr key={r.bookingId}>
-                  <td data-label={t('Property')}>{r.propertyName}</td>
-                  <td data-label={t('AMA')}>{r.amaNumber||'—'}</td>
-                  <td data-label={t('Guest')}>{r.guestName}</td>
-                  <td data-label={t('ID/Passport')}>{r.guestId||'—'}</td>
-                  <td data-label={t('Arrival')}>{r.checkIn}</td>
-                  <td data-label={t('Departure')}>{r.checkOut}</td>
-                  <td data-label={t('Nights')} className="num">{r.nights}</td>
-                  <td data-label={t('Gross total')} className="num">{money(r.grossRent)}</td>
-                  <td data-label={t('Status')}>{r.status ? <span className={`status-badge ${r.status === 'confirmed' || r.status === 'completed' ? 'status-badge-success' : r.status === 'cancelled' ? 'status-badge-muted' : 'status-badge-warn'}`}>{r.status}</span> : '—'}</td>
-                  <td data-label={t('Warnings')}>{(r.warnings || '').split(',').filter(Boolean).map((w) => <span key={w} className="status-badge status-badge-warn">{warningLabel(w)}</span>)}{!(r.warnings||'').trim() && <span className="status-badge status-badge-success">{t('OK')}</span>}</td>
-                </tr>
-              ))}
-              {visible.length > 0 && (
-                <tr style={{fontWeight:700, borderTop:'2px solid #cbd5e1'}}>
-                  <td colSpan="6" data-label={t('Total')}>{t('Total')}</td>
-                  <td data-label={t('Nights')} className="num">{rows.reduce((s,r)=>s+Number(r.nights||0),0)}</td>
-                  <td data-label={t('Gross total')} className="num">{money(str.totalGrossRent)}</td>
-                  <td colSpan="2" data-label={t('Warnings')}>{warningRows.length === 0 ? t('No warnings') : t('{count} warning rows', { count: warningRows.length })}</td>
-                </tr>
-              )}
-              {visible.length === 0 && <tr><td colSpan="10" className="report-empty-row">{warningsOnly ? t('No warnings for this month.') : t('No departures in this month.')}</td></tr>}
+              {(profit.rows||[]).map((r)=>(<tr key={r.assetId}><th scope="row" data-label={t('Property')}>{r.assetName}</th><td data-label={t('Type')}>{r.assetType || '—'}</td><td data-label={t('Bookings')} className="num">{r.bookings}</td><td data-label={t('Nights')} className="num">{r.nights}</td><td data-label={t('Gross total')} className="num">{money(r.grossRent)}</td><td data-label={t('Booking costs')} className="num">{money(r.commission)}</td><td data-label={t('Property expenses')} className="num">{money(r.ownerExpenses)}</td><td data-label={t('Net before tax')} className="num">{money(r.netBeforeOwnerTax)}</td></tr>))}
+              {(!profit.rows||profit.rows.length===0) && <tr><td colSpan="8" className="report-empty-row">{t('No data for this period.')}</td></tr>}
             </tbody></table>
           </div>
         </details>
         );
       })()}
 
-      {!isProfit && climate && (() => {
-        const rows = climate.rows || [];
-        const typeLabel = (v) => ({ APARTMENT_ROOM: t('Apartment / room'), DETACHED_LT_80: t('Detached house <= 80 sqm'), DETACHED_GT_80: t('Detached house > 80 sqm') }[v] || v || '—');
-        return (
-        <details open style={{marginTop:'1rem'}}>
-          <summary className="panel-heading" style={{cursor:'pointer', listStyle:'revert'}}><div><h3 style={{display:'inline'}}>{t('Climate resilience fee (monthly)')}</h3><p>{t('Due by {date}. Nights: {nights}. Total: {total}', { date: climate.dueDate, nights: climate.nightsInMonth, total: money(climate.totalFee) })}</p></div></summary>
-          <div className="action-row" style={{marginTop:'0.5rem'}}><button type="button" className="button button-muted" onClick={() => exportPdf(`/api/v1/financial-reports/climate-fee/pdf?month=${encodeURIComponent(month)}`, `climate-fee-${month}.pdf`)}>{t('Export PDF')}</button></div>
-          <div className="panel" style={{marginTop:'0.75rem', padding:'12px 14px', background:'var(--app-surface-2, #f7f9fc)'}}>
-            <p style={{margin:0}}>{t('Calculated by room climate-fee type and season, per night (season-crossing stays are handled).')}</p>
-          </div>
-          <div className="report-summary-grid" style={{marginTop:'0.75rem'}}>
-            <SummaryCard label={t('Nights in month')} value={climate.nightsInMonth} detail={t('Nights counted for this month')} />
-            <SummaryCard label={t('Total climate fee')} value={money(climate.totalFee)} detail={t('To remit (pass-through)')} />
-            <SummaryCard label={t('Bookings')} value={rows.length} detail={t('Rows in this report')} />
-          </div>
-          <div className="report-table-wrap" role="region" aria-label={t('Climate fee table')} tabIndex="0">
-            <table className="report-table report-table-stack"><thead><tr><th>{t('Property')}</th><th>{t('Type')}</th><th>{t('Arrival')}</th><th>{t('Departure')}</th><th className="num">{t('Nights in month')}</th><th className="num">{t('Nightly rate')}</th><th className="num">{t('Fee amount')}</th></tr></thead>
-            <tbody>
-              {rows.map((r,i)=>(<tr key={r.bookingId+'-'+i}><td data-label={t('Property')}>{r.propertyName}</td><td data-label={t('Type')}>{typeLabel(r.climateFeeType)}</td><td data-label={t('Arrival')}>{r.checkIn}</td><td data-label={t('Departure')}>{r.checkOut}</td><td data-label={t('Nights in month')} className="num">{r.nightsInMonth}</td><td data-label={t('Nightly rate')} className="num">{money(r.nightlyRate)}</td><td data-label={t('Fee amount')} className="num">{money(r.feeAmount)}</td></tr>))}
-              {rows.length > 0 && (
-                <tr style={{fontWeight:700, borderTop:'2px solid #cbd5e1'}}>
-                  <td colSpan="4" data-label={t('Total')}>{t('Total')}</td>
-                  <td data-label={t('Nights in month')} className="num">{climate.nightsInMonth}</td>
-                  <td data-label={t('Nightly rate')} className="num">—</td>
-                  <td data-label={t('Fee amount')} className="num">{money(climate.totalFee)}</td>
-                </tr>
-              )}
-              {rows.length === 0 && <tr><td colSpan="7" className="report-empty-row">{t('No climate-fee nights in this month.')}</td></tr>}
-            </tbody></table>
-          </div>
-        </details>
-        );
-      })()}
+      {!isProfitPanel && links.length === 0 && <p className="feedback" role="status">{t('No statutory reports are configured for this asset type.')}</p>}
 
+      {!isProfitPanel && links.map((link) => {
+        const report = statutory[link.id];
+        if (!report) return null;
+        if (link.id === 'str-declarations') {
+          const rows = report.rows || [];
+          const warningRows = rows.filter((r) => (r.warnings || '').trim());
+          const visible = warningsOnly ? warningRows : rows;
+          const warningLabel = (code) => ({ MISSING_AMA: t('Missing AMA'), MISSING_GUEST_ID: t('Missing guest ID'), MISSING_RENT: t('Missing rent') }[code] || code);
+          return (
+            <details open key={link.id} style={{marginTop:'1rem'}}>
+              <summary className="panel-heading" style={{cursor:'pointer', listStyle:'revert'}}><div><h3 style={{display:'inline'}}>{t('AADE STR declarations (departure month)')}</h3><p>{t('Due by {date}. Total rent: {total}', { date: report.dueDate, total: money(report.totalGrossRent) })}</p></div></summary>
+              <div className="action-row" style={{marginTop:'0.5rem'}}>
+                <button type="button" className="button button-muted" onClick={() => { const q = new URLSearchParams({ month }); if (assetIdParam) q.set('assetId', assetIdParam); exportPdf(`${link.pdfPath}?${q}`, `str-declarations-${month}.pdf`); }}>{t('Export PDF')}</button>
+                <label style={{display:'inline-flex', alignItems:'center', gap:'6px'}}><input type="checkbox" checked={warningsOnly} onChange={(e) => setWarningsOnly(e.target.checked)} /><span>{t('Show only warnings')}</span></label>
+              </div>
+              <div className="report-table-wrap" role="region" aria-label={t('AADE STR declarations table')} tabIndex="0">
+                <table className="report-table report-table-stack"><thead><tr><th>{t('Property')}</th><th>{t('AMA')}</th><th>{t('Guest')}</th><th>{t('ID/Passport')}</th><th>{t('Arrival')}</th><th>{t('Departure')}</th><th className="num">{t('Nights')}</th><th className="num">{t('Gross total')}</th><th>{t('Status')}</th><th>{t('Warnings')}</th></tr></thead>
+                <tbody>
+                  {visible.map((r)=>(<tr key={r.bookingId}><td data-label={t('Property')}>{r.assetName}</td><td data-label={t('AMA')}>{r.amaNumber||'—'}</td><td data-label={t('Guest')}>{r.guestName}</td><td data-label={t('ID/Passport')}>{r.guestId||'—'}</td><td data-label={t('Arrival')}>{r.checkIn}</td><td data-label={t('Departure')}>{r.checkOut}</td><td data-label={t('Nights')} className="num">{r.nights}</td><td data-label={t('Gross total')} className="num">{money(r.grossRent)}</td><td data-label={t('Status')}>{r.status||'—'}</td><td data-label={t('Warnings')}>{(r.warnings || '').split(',').filter(Boolean).map((w) => <span key={w} className="status-badge status-badge-warn">{warningLabel(w)}</span>)}{!(r.warnings||'').trim() && <span className="status-badge status-badge-success">{t('OK')}</span>}</td></tr>))}
+                  {visible.length === 0 && <tr><td colSpan="10" className="report-empty-row">{warningsOnly ? t('No warnings for this month.') : t('No departures in this month.')}</td></tr>}
+                </tbody></table>
+              </div>
+            </details>
+          );
+        }
+        if (link.id === 'climate-fee') {
+          const rows = report.rows || [];
+          const typeLabel = (v) => ({ APARTMENT_ROOM: t('Apartment / room'), DETACHED_LT_80: t('Detached house <= 80 sqm'), DETACHED_GT_80: t('Detached house > 80 sqm') }[v] || v || '—');
+          return (
+            <details open key={link.id} style={{marginTop:'1rem'}}>
+              <summary className="panel-heading" style={{cursor:'pointer', listStyle:'revert'}}><div><h3 style={{display:'inline'}}>{t('Climate resilience fee (monthly)')}</h3><p>{t('Due by {date}. Nights: {nights}. Total: {total}', { date: report.dueDate, nights: report.nightsInMonth, total: money(report.totalFee) })}</p></div></summary>
+              <div className="action-row" style={{marginTop:'0.5rem'}}><button type="button" className="button button-muted" onClick={() => exportPdf(`${link.pdfPath}?month=${encodeURIComponent(month)}`, `climate-fee-${month}.pdf`)}>{t('Export PDF')}</button></div>
+              <div className="report-table-wrap" role="region" aria-label={t('Climate fee table')} tabIndex="0">
+                <table className="report-table report-table-stack"><thead><tr><th>{t('Property')}</th><th>{t('Type')}</th><th>{t('Arrival')}</th><th>{t('Departure')}</th><th className="num">{t('Nights in month')}</th><th className="num">{t('Nightly rate')}</th><th className="num">{t('Fee amount')}</th></tr></thead>
+                <tbody>
+                  {rows.map((r,i)=>(<tr key={r.bookingId+'-'+i}><td data-label={t('Property')}>{r.assetName}</td><td data-label={t('Type')}>{typeLabel(r.climateFeeType)}</td><td data-label={t('Arrival')}>{r.checkIn}</td><td data-label={t('Departure')}>{r.checkOut}</td><td data-label={t('Nights in month')} className="num">{r.nightsInMonth}</td><td data-label={t('Nightly rate')} className="num">{money(r.nightlyRate)}</td><td data-label={t('Fee amount')} className="num">{money(r.feeAmount)}</td></tr>))}
+                  {rows.length === 0 && <tr><td colSpan="7" className="report-empty-row">{t('No climate-fee nights in this month.')}</td></tr>}
+                </tbody></table>
+              </div>
+            </details>
+          );
+        }
+        return null;
+      })}
     </section>
   );
 }
+
+
 function SummaryCard({ label, value, detail }) {
   return (
     <article className="report-summary-card">
@@ -747,10 +729,10 @@ function summaryByAgency(bookings, mode, t) {
     existing.bookings += 1;
     existing.guests += Number(b.numOfGuests) || 0;
     existing.nights += Number(b.numOfNights) || 0;
-    existing.grossTotal += Number(b.grossTotal) || 0;
-    existing.receivedTotal += Number(b.receivedTotal) || 0;
-    existing.costsTotal += Number(b.costsTotal) || 0;
-    existing.passThroughTotal += Number(b.passThroughTotal) || 0;
+    existing.grossTotal += Number(b.grossTotal ?? b.charge) || 0;
+    existing.receivedTotal += Number(b.receivedTotal ?? b.received) || 0;
+    existing.costsTotal += Number(b.costsTotal ?? b.commission) || 0;
+    existing.passThroughTotal += Number(b.passThroughTotal ?? b.climateFee) || 0;
     existing.balance += Number(b.balance) || 0;
     groups.set(id, existing);
   }

@@ -23,7 +23,7 @@ public record BookingRequest(
       @NotBlank @Size(max = 120) String name,
       @NotNull @Positive Integer numOfGuests,
       @NotBlank @Size(max = 80) String agency,
-      @NotBlank @Size(max = 40) String roomId,
+      @NotBlank @Size(max = 40) String assetId,
       @Size(max = 40) String customerTypeId,
       @Size(max = 80) String country,
       @NotBlank String startDate,
@@ -63,7 +63,7 @@ public record BookingRequest(
         dueDate = normalizeOptional(dueDate);
         agency = agency == null ? null : agency.trim();
         name = name == null ? null : name.trim();
-        roomId = roomId == null ? null : roomId.trim();
+        assetId = assetId == null ? null : assetId.trim();
         payments = payments == null ? List.of() : List.copyOf(payments);
         costs = costs == null ? List.of() : List.copyOf(costs);
         passThroughs = passThroughs == null ? List.of() : List.copyOf(passThroughs);
@@ -101,7 +101,7 @@ public record BookingRequest(
         booking.setName(name);
         booking.setNumOfGuests(numOfGuests);
         booking.setAgency(agency);
-        booking.setRoomId(roomId);
+        booking.setAssetId(assetId);
         booking.setCustomerTypeId(normalizeOptional(customerTypeId));
         booking.setCountry(country);
         booking.setStartDate(startDate == null ? null : com.leonsoft.services.BookingsUtils.parseEuroDate(startDate));

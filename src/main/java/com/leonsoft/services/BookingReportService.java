@@ -1,7 +1,7 @@
 package com.leonsoft.services;
 
 import com.leonsoft.models.Booking;
-import com.leonsoft.models.Room;
+import com.leonsoft.models.Asset;
 import com.leonsoft.repositories.BookingRepository;
 import com.lowagie.text.DocumentException;
 import jakarta.servlet.http.HttpServletResponse;
@@ -27,22 +27,22 @@ public class BookingReportService {
     private static final Logger log = LoggerFactory.getLogger(BookingReportService.class);
 
     private final BookingRepository bookingRepository;
-    private final RoomService resourceService;
+    private final AssetService assetService;
     private final CustomerTypeService customerTypeService;
     private final CurrentUserProvider currentUserProvider;
     private final BookingPdfReportRenderer pdfReportRenderer;
-    private final BookingFinancialsService financialsService;
+    private final FinancialLedgerService financialsService;
 
     @org.springframework.beans.factory.annotation.Autowired
     public BookingReportService(
             BookingRepository bookingRepository,
-            RoomService resourceService,
+            AssetService assetService,
             CustomerTypeService customerTypeService,
             CurrentUserProvider currentUserProvider,
             BookingPdfReportRenderer pdfReportRenderer,
-            BookingFinancialsService financialsService) {
+            FinancialLedgerService financialsService) {
         this.bookingRepository = bookingRepository;
-        this.resourceService = resourceService;
+        this.assetService = assetService;
         this.customerTypeService = customerTypeService;
         this.currentUserProvider = currentUserProvider;
         this.pdfReportRenderer = pdfReportRenderer;
@@ -52,11 +52,11 @@ public class BookingReportService {
     // Used by unit tests that stub transient booking totals directly.
     public BookingReportService(
             BookingRepository bookingRepository,
-            RoomService resourceService,
+            AssetService assetService,
             CustomerTypeService customerTypeService,
             CurrentUserProvider currentUserProvider,
             BookingPdfReportRenderer pdfReportRenderer) {
-        this(bookingRepository, resourceService, customerTypeService, currentUserProvider, pdfReportRenderer, null);
+        this(bookingRepository, assetService, customerTypeService, currentUserProvider, pdfReportRenderer, null);
     }
 
     @Transactional(readOnly = true)
@@ -73,7 +73,7 @@ public class BookingReportService {
         long started = System.nanoTime();
         String username = currentUserProvider.getCurrentUser().map(u -> u.getUsername()).orElse("unknown");
 
-        if (!com.leonsoft.models.RoomType.isSupported(resourceType)) {
+        if (!com.leonsoft.models.AssetType.isSupported(resourceType)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid report resource type.");
         }
 
@@ -85,21 +85,21 @@ public class BookingReportService {
 
         List<Booking> allBookings = getAllBookingsForReport();
 
-        List<Room> resources = resourceService.getAll().stream()
-                .filter(resource -> resourceType.equals(resource.getType()))
+        List<Asset> assets = assetService.getAll().stream()
+                .filter(resource -> resourceType.equals(resource.getAssetType()))
                 .toList();
-        Map<String, Room> resourcesById = resources.stream()
-                .collect(Collectors.toMap(Room::getId, resource -> resource));
+        Map<String, Asset> resourcesById = assets.stream()
+                .collect(Collectors.toMap(Asset::getId, resource -> resource));
 
         String agency = agencyFilter == null ? "" : agencyFilter.trim();
         String customerTypeId = customerTypeFilter == null ? "" : customerTypeFilter.trim();
         String name = nameFilter == null ? "" : nameFilter.trim();
         String paymentStatus = paymentStatusFilter == null ? "" : paymentStatusFilter.trim().toLowerCase(Locale.ROOT);
 
-        Map<String, String> namesById = resourceService.namesById();
+        Map<String, String> namesById = assetService.namesById();
         Map<String, String> customerTypeNames = customerTypeService.namesById();
         List<BookingReportView> bookings = allBookings.stream()
-                .filter(booking -> resourcesById.containsKey(booking.getRoomId()))
+                .filter(booking -> resourcesById.containsKey(booking.getAssetId()))
                 .filter(booking -> isArrivalWithinRange(booking, startDate, endDate))
                 .filter(booking -> matchesAgency(booking, agency))
                 .filter(booking -> matchesCustomerType(booking, customerTypeId))
@@ -115,10 +115,10 @@ public class BookingReportService {
                         booking.setCustomerTypeName(customerTypeNames.get(booking.getCustomerTypeId()));
                     }
                 })
-                .map(booking -> BookingReportView.from(booking, namesById.get(booking.getRoomId())))
+                .map(booking -> BookingReportView.from(booking, namesById.get(booking.getAssetId())))
                 .toList();
 
-        pdfReportRenderer.export(bookings, resources, resourceType, startDate, endDate, agency, customerTypeId, name, paymentStatus, locale, response);
+        pdfReportRenderer.export(bookings, assets, resourceType, startDate, endDate, agency, customerTypeId, name, paymentStatus, locale, response);
         log.info("action=booking_report_export status=success user={} type={} from={} to={} rows={} durationMs={}",
                 username, resourceType, startDate, endDate, bookings.size(), (System.nanoTime() - started) / 1_000_000);
     }

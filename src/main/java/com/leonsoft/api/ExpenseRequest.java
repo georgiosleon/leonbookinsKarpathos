@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 public record ExpenseRequest(
-    @NotBlank String propertyId,
+    @NotBlank String assetId,
     String bookingId,
     String categoryId,
     @NotNull LocalDate expenseDate,

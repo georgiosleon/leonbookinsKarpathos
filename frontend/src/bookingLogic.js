@@ -59,36 +59,6 @@ export function defaultDueDateForEndDate(endDate) {
   return addMonthsToIsoDate(endDate, 1);
 }
 
-function isHighClimateSeason(isoDate) {
-  const month = Number(String(isoDate).slice(5, 7));
-  return month >= 4 && month <= 10; // Apr-Oct
-}
-
-export function climateFeeNightlyRate(climateFeeType, isoDate) {
-  if (!isoDate) return 0;
-  const high = isHighClimateSeason(isoDate);
-  if (climateFeeType === 'DETACHED_GT_80') return high ? 15 : 4;
-  return high ? 8 : 2; // APARTMENT_ROOM / DETACHED_LT_80 default
-}
-
-// Display-only fallback estimate used when the rules API is unavailable.
-// Pass-through rules in the database (Booking Options) are authoritative for
-// auto-calc, the Climate fee report, and PDF exports.
-export function estimateClimateFee(startDate, endDate, resource) {
-  const nights = Math.max(0, nightsBetween(startDate, endDate));
-  if (!startDate || !endDate || nights === 0) return 0;
-  const type = resource?.climateFeeType || 'APARTMENT_ROOM';
-  let total = 0;
-  const cursor = new Date(`${startDate}T00:00:00Z`);
-  const end = new Date(`${endDate}T00:00:00Z`);
-  while (cursor < end) {
-    const iso = cursor.toISOString().slice(0, 10);
-    total += climateFeeNightlyRate(type, iso);
-    cursor.setUTCDate(cursor.getUTCDate() + 1);
-  }
-  return total;
-}
-
 export function mergePassThroughSuggestions(rows = [], suggestions = [], { fallbackRuleId = null, createId = () => '' } = {}) {
   const next = [...rows];
   const skippedManual = [];
@@ -100,6 +70,7 @@ export function mergePassThroughSuggestions(rows = [], suggestions = [], { fallb
       amount: Number(suggestion.amount ?? 0).toFixed(2),
       note: suggestion.note || 'auto (rule)',
       sourceRuleId: ruleId || null,
+      category: suggestion.category || null,
     };
     // Prefer rule lineage (same sourceRuleId survives reloads and edits).
     let index = ruleId ? next.findIndex((item) => item.sourceRuleId === ruleId) : -1;
@@ -137,7 +108,7 @@ export function hasAvailabilityConflict(candidate, bookings, ignoredBookingId = 
 
   return bookings.some((booking) => {
     if (booking.id === ignoredBookingId) return false;
-    if (booking.roomId !== candidate.roomId || !BLOCKING_STATUSES.includes(booking.status)) {
+    if (booking.assetId !== candidate.assetId || !BLOCKING_STATUSES.includes(booking.status)) {
       return false;
     }
 
@@ -147,26 +118,26 @@ export function hasAvailabilityConflict(candidate, bookings, ignoredBookingId = 
   });
 }
 
-export function getUnavailableRoomIds({ startDate, endDate, bookings, roomIds, ignoredBookingId = null }) {
+export function getUnavailableRoomIds({ startDate, endDate, bookings, assetIds, ignoredBookingId = null }) {
   if (!startDate || !endDate || startDate >= endDate) return new Set();
   const unavailable = new Set();
-  for (const roomId of roomIds) {
+  for (const assetId of assetIds) {
     const conflict = bookings.some((booking) => {
       if (booking.id === ignoredBookingId) return false;
-      if (booking.roomId !== roomId || !BLOCKING_STATUSES.includes(booking.status)) return false;
+      if (booking.assetId !== assetId || !BLOCKING_STATUSES.includes(booking.status)) return false;
       const bookingStart = europeanToIsoDate(booking.startDate);
       const bookingEnd = europeanToIsoDate(booking.endDate);
       return bookingStart && bookingEnd && startDate < bookingEnd && bookingStart < endDate;
     });
-    if (conflict) unavailable.add(roomId);
+    if (conflict) unavailable.add(assetId);
   }
   return unavailable;
 }
 
-export function bookingsForExpenseDate(bookings, { date, propertyId = '', selectedBookingId = '' } = {}) {
+export function bookingsForExpenseDate(bookings, { date, assetId = '', selectedBookingId = '' } = {}) {
   if (!date) return [];
   const matches = (bookings || []).filter((booking) => {
-    if (propertyId && booking.roomId !== propertyId) return false;
+    if (assetId && booking.assetId !== assetId) return false;
     const start = europeanToIsoDate(booking.startDate);
     const end = europeanToIsoDate(booking.endDate);
     if (!start || !end) return false;
@@ -184,7 +155,7 @@ export function toBookingPayload(form) {
     name: form.name.trim(),
     numOfGuests: Number(form.numOfGuests),
     agency: form.agency,
-    roomId: form.roomId,
+    assetId: form.assetId,
     customerTypeId: (form.customerTypeId ?? '').trim() || null,
     country: form.country.trim(),
     startDate: isoToEuropeanDate(form.startDate),
@@ -203,7 +174,7 @@ export function toBookingPayload(form) {
     extraInfo: form.extraInfo.trim(),
     payments: (form.payments || []).map((p) => ({ paymentDate: p.paymentDate ? isoToEuropeanDate(p.paymentDate) : null, amount: Number(p.amount || 0), method: p.method || null, note: p.note || null })),
     costs: (form.costs || []).map((c) => ({ costDate: c.costDate ? isoToEuropeanDate(c.costDate) : null, category: c.category || null, amount: Number(c.amount || 0), note: c.note || null })),
-    passThroughs: (form.passThroughs || []).map((p) => ({ name: p.name || 'Pass-through', amount: Number(p.amount || 0), note: p.note || null, sourceRuleId: p.sourceRuleId || null })),
+        passThroughs: (form.passThroughs || []).map((p) => ({ name: p.name || 'Pass-through', amount: Number(p.amount || 0), note: p.note || null, sourceRuleId: p.sourceRuleId || null, category: p.category || null })),
   };
 }
 
@@ -212,7 +183,7 @@ export function bookingToForm(booking) {
     name: booking.name ?? '',
     numOfGuests: booking.numOfGuests == null ? '' : String(booking.numOfGuests),
     agency: booking.agency ?? '',
-    roomId: booking.roomId ?? '',
+    assetId: booking.assetId ?? '',
     customerTypeId: booking.customerTypeId ?? '',
     country: booking.country ?? '',
     startDate: europeanToIsoDate(booking.startDate),
@@ -231,7 +202,7 @@ export function bookingToForm(booking) {
     extraInfo: booking.extraInfo ?? '',
     payments: (booking.payments || []).map((p) => ({ id: p.id, paymentDate: europeanToIsoDate(p.paymentDate), amount: p.amount ?? '', method: p.method ?? '', note: p.note ?? '' })),
     costs: (booking.costs || []).map((c) => ({ id: c.id, costDate: europeanToIsoDate(c.costDate), category: c.category ?? '', amount: c.amount ?? '', note: c.note ?? '' })),
-    passThroughs: (booking.passThroughs || []).map((p) => ({ id: p.id, name: p.name ?? '', amount: p.amount ?? '', note: p.note ?? '', sourceRuleId: p.sourceRuleId ?? '' })),
+        passThroughs: (booking.passThroughs || []).map((p) => ({ id: p.id, name: p.name ?? '', amount: p.amount ?? '', note: p.note ?? '', sourceRuleId: p.sourceRuleId ?? '', category: p.category ?? '' })),
   };
 }
 
@@ -252,11 +223,12 @@ export function toTimelineItem(booking, mode, { t = (v) => v, locale = 'en-GB', 
   };
 
   const statusText = t(booking.status ?? '');
-  const roomName = booking.roomName ?? booking.roomId ?? '';
+  const assetName = booking.assetName ?? booking.assetId ?? '';
+  const resourceLabel = mode?.resourceLabel || 'Resource';
   const lines = [
     `<div class="timeline-tooltip"><div class="timeline-tooltip-title">${safeName || '—'}</div>`,
     `<div><strong>${escapeHtml(t('Status'))}:</strong> ${escapeHtml(statusText)}</div>`,
-    `<div><strong>${escapeHtml(t('Room'))}:</strong> ${escapeHtml(roomName)}</div>`,
+    `<div><strong>${escapeHtml(t(resourceLabel))}:</strong> ${escapeHtml(assetName)}</div>`,
     `<div><strong>${escapeHtml(t('From'))}:</strong> ${escapeHtml(booking.startDate ?? '')} &nbsp; <strong>${escapeHtml(t('To'))}:</strong> ${escapeHtml(booking.endDate ?? '')} &nbsp; <strong>${escapeHtml(t('Nights'))}:</strong> ${escapeHtml(String(nights))}</div>`,
     `<div><strong>${escapeHtml(t('Guests'))}:</strong> ${escapeHtml(String(guestCount))} &nbsp; <strong>${escapeHtml(t('Agency'))}:</strong> ${escapeHtml(booking.agency ?? '')}</div>`,
   ];
@@ -266,7 +238,9 @@ export function toTimelineItem(booking, mode, { t = (v) => v, locale = 'en-GB', 
   if (booking.email) contact.push(`<strong>${escapeHtml(t('Email'))}:</strong> ${escapeHtml(booking.email)}`);
   if (contact.length) lines.push(`<div>${contact.join(' &nbsp; ')}</div>`);
 
-  lines.push(`<div><strong>${escapeHtml(t('Total charged (€)'))}:</strong> ${escapeHtml(money(booking.charge))} &nbsp; <strong>${escapeHtml(t('Received (€)'))}:</strong> ${escapeHtml(money(booking.received))} &nbsp; <strong>${escapeHtml(t('Balance (€)'))}:</strong> ${escapeHtml(money(booking.balance))}</div>`);
+  const gross = booking.grossTotal ?? booking.charge;
+  const received = booking.receivedTotal ?? booking.received;
+  lines.push(`<div><strong>${escapeHtml(t('Total charged (€)'))}:</strong> ${escapeHtml(money(gross))} &nbsp; <strong>${escapeHtml(t('Received (€)'))}:</strong> ${escapeHtml(money(received))} &nbsp; <strong>${escapeHtml(t('Balance (€)'))}:</strong> ${escapeHtml(money(booking.balance))}</div>`);
 
   const notes = String(booking.extraInfo ?? '').trim();
   if (notes) {
@@ -279,7 +253,7 @@ export function toTimelineItem(booking, mode, { t = (v) => v, locale = 'en-GB', 
   return {
     id: booking.id,
     type: 'range',
-    group: booking.roomId,
+    group: booking.assetId,
     start: localMidday(europeanToIsoDate(booking.startDate)),
     end: localMidday(europeanToIsoDate(booking.endDate)),
     content: `${mode.timelinePrefix}${nights} ${mode.timelineGuestLabel}${guestCount} ${safeName}`,

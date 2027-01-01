@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AGENCY_EMOJIS, getBookingMode, resourcesForMode } from '../bookingConfig.js';
+import { getBookingMode } from '../bookingConfig.js';
+import { useOptions } from '../optionsContext.jsx';
 import { storeBookingSaveMode } from '../appConfig.js';
 import {
   bookingToForm,
@@ -13,11 +14,7 @@ import {
   deleteBooking as deleteBookingRequest,
   logout as logoutRequest,
   fetchAvailabilitySettings,
-  fetchBookingAgencies,
   fetchBookings,
-  fetchCustomerTypes,
-  fetchGuestCountOptions,
-  fetchResources,
   isAuthRedirectError,
   saveBooking,
   updateBooking,
@@ -46,7 +43,7 @@ function emptyForm() {
     name: '',
     numOfGuests: 1,
     agency: 'direct',
-    roomId: '',
+    assetId: '',
     customerTypeId: 'NORMAL',
     country: '',
     startDate: today,
@@ -69,20 +66,19 @@ function emptyForm() {
   };
 }
 
-export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
+export function BookingPage({ allowedResourceTypes } = {}) {
+  const { config, visibleResourceTypes, hasAssets, optionsLoaded } = useOptions();
+  const types = (allowedResourceTypes && allowedResourceTypes.length ? allowedResourceTypes : (visibleResourceTypes || []));
+  const noAssets = optionsLoaded && !hasAssets;
   const baseMode = useMemo(() => {
     const requestedMode = new URLSearchParams(window.location.search).get('type');
-    return getBookingMode(requestedMode, allowedResourceTypes);
-  }, [allowedResourceTypes]);
+    return getBookingMode(requestedMode, types, config);
+  }, [types, config]);
   const bookableTimelineRef = useRef(null);
   const cancelledTimelineRef = useRef(null);
   const [form, setForm] = useState(emptyForm);
   const [bookings, setBookings] = useState([]);
   const [me, setMe] = useState(null);
-  const [resources, setResources] = useState([]);
-  const [customerTypes, setCustomerTypes] = useState([]);
-  const [agencies, setAgencies] = useState([]);
-  const [guestCountOptions, setGuestCountOptions] = useState([]);
   const [availabilitySettings, setAvailabilitySettings] = useState({});
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -112,15 +108,11 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchBookings(), fetchResources(), fetchAvailabilitySettings(), fetchCustomerTypes(), fetchBookingAgencies(), fetchGuestCountOptions()])
-      .then(([loadedBookings, loadedResources, loadedAvailabilitySettings, loadedCustomerTypes, loadedAgencies, loadedGuestCounts]) => {
+    Promise.all([fetchBookings(), fetchAvailabilitySettings()])
+      .then(([loadedBookings, loadedAvailabilitySettings]) => {
         if (active) {
           setBookings(loadedBookings);
-          setResources(loadedResources);
           setAvailabilitySettings(loadedAvailabilitySettings);
-          setCustomerTypes(loadedCustomerTypes);
-          setAgencies(loadedAgencies);
-          setGuestCountOptions(loadedGuestCounts);
           const requestedBookingId = new URLSearchParams(window.location.search).get('bookingId');
           if (requestedBookingId) {
             const match = loadedBookings.find((booking) => booking.id === requestedBookingId);
@@ -244,7 +236,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
   function displayValueForChange(key, value) {
     const v = String(value ?? '');
-    if (key === 'roomId') return mode.resources.find((r) => r.id === v)?.text || v || '—';
+    if (key === 'assetId') return mode.resources.find((r) => r.id === v)?.text || v || '—';
     if (key === 'agency') { const a = mode.agencies.find((x) => x.id === v); return a ? `${a.emoji ? a.emoji + ' ' : ''}${t(a.text)}` : (v || '—'); }
     if (key === 'customerTypeId') { const ct = customerTypes.find((x) => x.id === v); return ct ? `${ct.emoji ? ct.emoji + ' ' : ''}${ct.name}` : (v || '—'); }
     if (key === 'status') { const st = mode.statuses.find((x) => x.id === v); return st ? `${st.emoji ? st.emoji + ' ' : ''}${t(st.text)}` : (v || '—'); }
@@ -272,7 +264,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
       name: t('Name'),
       numOfGuests: t('Guests'),
       agency: t('Agency'),
-      roomId: t('Room'),
+      assetId: t('Room'),
       customerTypeId: t('Customer type'),
       country: t('Country'),
       startDate: t('From'),
@@ -336,7 +328,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     setNotice('');
 
     const payload = toBookingPayload(form);
-    if (!payload.name || !payload.roomId || !payload.agency || !payload.numOfGuests) {
+    if (!payload.name || !payload.assetId || !payload.agency || !payload.numOfGuests) {
       showError(t('Complete the required name, guest, agency, and resource fields.'));
       return;
     }
@@ -484,22 +476,14 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
     }
   }
 
-  const mode = useMemo(() => ({
-    ...baseMode,
-    resources: resourcesForMode(resources, baseMode),
-    agencies: agencies.length
-      ? agencies.map((a) => ({ id: a.id, text: a.name, emoji: AGENCY_EMOJIS[a.id] || '', active: a.active !== false, displayOrder: a.displayOrder ?? null }))
-      : baseMode.agencies,
-    guestCounts: guestCountOptions.length
-      ? guestCountOptions.map((g) => ({ value: g.value, label: g.label || `${g.value}P`, active: g.active !== false, displayOrder: g.displayOrder ?? null }))
-      : (Array.isArray(baseMode.guestCounts) ? baseMode.guestCounts : [1, 2, 3, 4, 5, 6]).map((v) => (typeof v === 'number' ? { value: v, label: `${v}P`, active: true, displayOrder: v } : { ...v, label: v.label || `${v.value}P` })),
-  }), [baseMode, resources, agencies, guestCountOptions]);
+  const mode = baseMode;
+  const customerTypes = baseMode.customerTypes;
 
   const unavailableRoomIds = useMemo(() => getUnavailableRoomIds({
     startDate: form.startDate,
     endDate: form.endDate,
     bookings,
-    roomIds: mode.resources.map((r) => r.id),
+    assetIds: mode.resources.map((r) => r.id),
     ignoredBookingId: selectedBooking?.id ?? null,
   }), [form.startDate, form.endDate, bookings, mode.resources, selectedBooking?.id]);
 
@@ -561,12 +545,24 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
         canAccessReports={canSeeReports}
         currentUser={me}
         onLogout={handleLogout}
-        allowedResourceTypes={allowedResourceTypes}
+        allowedResourceTypes={types}
       />
 
       <PageHelp pageId="bookings" />
 
-      <section className="panel" aria-label={t('Booking details')}>
+      {noAssets && (
+        <section className="panel" aria-label={t('No assets yet')}>
+          <div className="panel-heading">
+            <div>
+              <h2>{t('No assets yet')}</h2>
+              <p>{isAdmin ? t('Create your first asset to start booking.') : t('No assets configured yet. Ask an admin to add one.')}</p>
+            </div>
+            {isAdmin && <a className="button button-primary" href="/?page=booking-options">{t('Add asset')}</a>}
+          </div>
+        </section>
+      )}
+
+      {!noAssets && <section className="panel" aria-label={t('Booking details')}>
         <div className="panel-heading">
           <div />
           <div className="booking-form-heading-actions">
@@ -646,7 +642,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
             </div>
             <div className="booking-quick-summary-item">
               <span className="booking-quick-summary-label">{t(mode.resourceLabel)}</span>
-              <span className="booking-quick-summary-value">{mode.resources.find((r) => r.id === form.roomId)?.text || '—'}</span>
+              <span className="booking-quick-summary-value">{mode.resources.find((r) => r.id === form.assetId)?.text || '—'}</span>
             </div>
             <div className="booking-quick-summary-item">
               <span className="booking-quick-summary-label">{t('Status')}</span>
@@ -760,14 +756,14 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
             {t('Selected booking is hidden by current filter.')}
           </p>
         )}
-      </section>
+      </section>}
 
-      <BookingTimeline
+      {!noAssets && <BookingTimeline
         ref={bookableTimelineRef}
         mode={mode}
         bookings={timelineBookings}
         timelineType="bookable"
-        title={t('Rooms availability')}
+        title={t(`${mode.resourceLabel} availability`)}
         description={t('Select a booking to load its details. Drag the timeline to move through dates.')}
         onSelect={handleSelect}
         onRequestDelete={requestDeleteBooking}
@@ -775,9 +771,9 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
         canDelete={canManageBookings}
         emptyMessage={timelineEmptyMessage}
         highlightRange={{ start: form.startDate, end: form.endDate }}
-      />
+      />}
 
-      <BookingTimeline
+      {!noAssets && <BookingTimeline
         ref={cancelledTimelineRef}
         mode={mode}
         bookings={timelineBookings}
@@ -790,7 +786,7 @@ export function BookingPage({ allowedResourceTypes = ['rooms'] } = {}) {
         canDelete={canManageBookings}
         emptyMessage={timelineEmptyMessage}
         highlightRange={{ start: form.startDate, end: form.endDate }}
-      />
+      />}
 
       <ConfirmDialog
         title={t('Confirm booking update')}

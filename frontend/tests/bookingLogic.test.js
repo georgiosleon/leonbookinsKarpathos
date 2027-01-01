@@ -7,8 +7,9 @@ import {
   storeBookingSaveMode,
 } from '../src/appConfig.js';
 import {
-  bookingModes,
   bookingsForTimeline,
+  buildBookingConfig,
+  getBookingMode,
   resourcesForMode,
   shouldStackTimeline,
 } from '../src/bookingConfig.js';
@@ -18,7 +19,6 @@ import {
   bookingsForExpenseDate,
   defaultDueDateForEndDate,
   estimateBalance,
-  estimateClimateFee,
   europeanToIsoDate,
   getUnavailableRoomIds,
   hasAvailabilityConflict,
@@ -36,10 +36,23 @@ import { bookingPdfUrl } from '../src/bookingApi.js';
 const managedResources = [
   { id: 'APT2', type: 'rooms', name: 'APT 2', active: true },
 ];
-const roomMode = {
-  ...bookingModes.rooms,
-  resources: resourcesForMode(managedResources, bookingModes.rooms),
+const options = {
+  assetTypes: [{ id: 'rooms', label: 'Room', emoji: '🏠', preventOverlap: true, housekeeping: true, statutoryReports: true, attributeFields: [] }],
+  assets: managedResources,
+  statuses: [{ id: 'active', label: 'Active', emoji: '🔵' }, { id: 'paid', label: 'Paid', emoji: '✅' }, { id: 'closed', label: 'Closed', emoji: '⚫' }, { id: 'cancelled', label: 'Cancelled', emoji: '🔴' }],
+  agencies: [{ id: 'direct', label: 'Direct', emoji: '🌐', active: true }],
+  customerTypes: [],
+  guestCounts: [{ id: '1', value: 1, label: '1P' }, { id: '2', value: 2, label: '2P' }],
+  paymentMethods: [{ id: 'Cash', label: 'Cash' }],
+  costCategories: [{ id: 'CLEANING', label: 'Cleaning' }],
+  passThroughNames: [{ id: 'Climate fee', label: 'Climate fee' }],
+  expenseCategories: [{ id: 'CLEANING', label: 'Cleaning' }],
+  housekeepingStatuses: [{ id: 'CLEAN', label: 'Clean' }, { id: 'DIRTY', label: 'Dirty' }],
+  countries: [],
+  statutoryReports: {},
 };
+const config = buildBookingConfig(options);
+const roomMode = getBookingMode('rooms', ['rooms'], config);
 
 const shuffledResources = [
   { id: 'TSI', type: 'rooms', name: 'TSI', displayOrder: 16 },
@@ -68,7 +81,7 @@ const expectedRoomOrder = [
 ];
 
 test('orders rooms by displayOrder for the dropdown and timelines', () => {
-  const rooms = resourcesForMode(shuffledResources, bookingModes.rooms);
+  const rooms = resourcesForMode(shuffledResources, 'rooms');
   assert.deepEqual(rooms.map(({ id }) => id), [...expectedRoomOrder, 'NEW1']);
 });
 
@@ -77,7 +90,7 @@ test('falls back to name when displayOrder is missing', () => {
     { id: 'b', type: 'rooms', name: 'Beta', displayOrder: null },
     { id: 'a', type: 'rooms', name: 'Alpha', displayOrder: null },
     { id: 'c', type: 'rooms', name: 'Gamma', displayOrder: 1 },
-  ], bookingModes.rooms);
+  ], 'rooms');
   assert.deepEqual(rooms.map(({ text }) => text), ['Gamma', 'Alpha', 'Beta']);
 });
 
@@ -98,44 +111,35 @@ test('defaults balance due date to end date plus one month', () => {
 
 test('filters bookings for expense date and property', () => {
   const bookings = [
-    { id: 'b1', roomId: 'APT1', name: 'Alice', startDate: '10/05/2026', endDate: '13/05/2026' },
-    { id: 'b2', roomId: 'APT2', name: 'Bob', startDate: '10/05/2026', endDate: '13/05/2026' },
-    { id: 'b3', roomId: 'APT1', name: 'Charlie', startDate: '13/05/2026', endDate: '15/05/2026' },
+    { id: 'b1', assetId: 'APT1', name: 'Alice', startDate: '10/05/2026', endDate: '13/05/2026' },
+    { id: 'b2', assetId: 'APT2', name: 'Bob', startDate: '10/05/2026', endDate: '13/05/2026' },
+    { id: 'b3', assetId: 'APT1', name: 'Charlie', startDate: '13/05/2026', endDate: '15/05/2026' },
   ];
 
-  assert.deepEqual(bookingsForExpenseDate(bookings, { date: '2026-05-10', propertyId: 'APT1' }).map((b) => b.id), ['b1']);
-  assert.deepEqual(bookingsForExpenseDate(bookings, { date: '2026-05-12', propertyId: '' }).map((b) => b.id), ['b1', 'b2']);
+  assert.deepEqual(bookingsForExpenseDate(bookings, { date: '2026-05-10', assetId: 'APT1' }).map((b) => b.id), ['b1']);
+  assert.deepEqual(bookingsForExpenseDate(bookings, { date: '2026-05-12', assetId: '' }).map((b) => b.id), ['b1', 'b2']);
   // end date is exclusive
-  assert.deepEqual(bookingsForExpenseDate(bookings, { date: '2026-05-13', propertyId: 'APT1' }).map((b) => b.id), ['b3']);
-  assert.deepEqual(bookingsForExpenseDate(bookings, { date: '2026-05-09', propertyId: 'APT1' }).map((b) => b.id), []);
+  assert.deepEqual(bookingsForExpenseDate(bookings, { date: '2026-05-13', assetId: 'APT1' }).map((b) => b.id), ['b3']);
+  assert.deepEqual(bookingsForExpenseDate(bookings, { date: '2026-05-09', assetId: 'APT1' }).map((b) => b.id), []);
   // keeps selected booking even if outside filters
-  assert.deepEqual(bookingsForExpenseDate(bookings, { date: '2026-05-10', propertyId: 'APT1', selectedBookingId: 'b2' }).map((b) => b.id), ['b2', 'b1']);
+  assert.deepEqual(bookingsForExpenseDate(bookings, { date: '2026-05-10', assetId: 'APT1', selectedBookingId: 'b2' }).map((b) => b.id), ['b2', 'b1']);
 });
 
-test('calculates display-only night, climate-fee, and balance estimates', () => {
+test('calculates nights and balance estimates', () => {
   assert.equal(nightsBetween('2026-03-08', '2026-03-11'), 3);
   assert.equal(nightsBetween('2026-03-11', '2026-03-08'), -3);
-  // March low season, apartment/room: 2.00/night
-  assert.equal(estimateClimateFee('2026-03-08', '2026-03-11', { climateFeeType: 'APARTMENT_ROOM' }), 6);
-  // August high season, apartment/room: 8.00/night
-  assert.equal(estimateClimateFee('2026-08-01', '2026-08-04', { climateFeeType: 'APARTMENT_ROOM' }), 24);
-  // Detached > 80 sqm: low season 4.00/night
-  assert.equal(estimateClimateFee('2026-03-08', '2026-03-10', { climateFeeType: 'DETACHED_GT_80' }), 8);
-  // Season crossing (Mar 30-31 low, Apr 1 high): 2+2+8
-  assert.equal(estimateClimateFee('2026-03-30', '2026-04-02', { climateFeeType: 'APARTMENT_ROOM' }), 12);
-  assert.equal(estimateClimateFee('2026-03-11', '2026-03-08', { climateFeeType: 'APARTMENT_ROOM' }), 0);
   assert.equal(estimateBalance('100.50', '20', '5.25'), 75.25); // climate fee is excluded from the balance
 });
 
 test('availability conflicts only for overlapping bookable bookings in the same resource', () => {
   const existing = [{
-    roomId: 'APT2',
+    assetId: 'APT2',
     startDate: '10/07/2026',
     endDate: '13/07/2026',
     status: 'active',
   }];
   const candidate = {
-    roomId: 'APT2',
+    assetId: 'APT2',
     startDate: '12/07/2026',
     endDate: '14/07/2026',
     status: 'paid',
@@ -143,7 +147,7 @@ test('availability conflicts only for overlapping bookable bookings in the same 
 
   assert.equal(hasAvailabilityConflict(candidate, existing), true);
   assert.equal(hasAvailabilityConflict({ ...candidate, startDate: '13/07/2026' }, existing), false);
-  assert.equal(hasAvailabilityConflict({ ...candidate, roomId: 'APT5' }, existing), false);
+  assert.equal(hasAvailabilityConflict({ ...candidate, assetId: 'APT5' }, existing), false);
   assert.equal(hasAvailabilityConflict({ ...candidate, status: 'cancelled' }, existing), false);
   assert.equal(hasAvailabilityConflict(candidate, [{ ...existing[0], id: 'existing' }], 'existing'), false);
 });
@@ -154,20 +158,23 @@ test('maps API records to form fields and back to a backend-authoritative create
     name: 'Alex',
     numOfGuests: 2,
     agency: 'walkin',
-    roomId: 'APT2',
+    assetId: 'APT2',
     startDate: '08/03/2026',
     endDate: '11/03/2026',
     numOfNights: 3,
-    charge: 100,
-    received: 20,
-    commission: 5,
+    grossTotal: 100,
+    receivedTotal: 20,
     balance: 75,
     platformReservationId: 'PLAT-123',
     status: 'active',
+    payments: [{ id: 'p1', paymentDate: '08/03/2026', amount: 20, method: 'Cash', note: '' }],
+    costs: [],
+    passThroughs: [],
   };
   const form = bookingToForm(booking);
   assert.equal(form.startDate, '2026-03-08');
   assert.equal(form.numOfGuests, '2');
+  assert.equal(form.grossTotal, '100');
 
   const payload = toBookingPayload(form);
   assert.equal(payload.startDate, '08/03/2026');
@@ -182,7 +189,7 @@ test('maps API records to form fields and back to a backend-authoritative create
 test('creates safe timeline labels and maps managed resources to a mode', () => {
   const item = toTimelineItem({
     id: 'booking-1',
-    roomId: 'APT2',
+    assetId: 'APT2',
     name: '<img src=x>',
     startDate: '08/03/2026',
     endDate: '11/03/2026',
@@ -199,8 +206,8 @@ test('creates safe timeline labels and maps managed resources to a mode', () => 
 test('builds a hover tooltip with key booking details and escaped values', () => {
   const item = toTimelineItem({
     id: 'booking-2',
-    roomId: 'APT2',
-    roomName: 'APT 2',
+    assetId: 'APT2',
+    assetName: 'APT 2',
     name: '<b>Maria</b>',
     startDate: '08/03/2026',
     endDate: '11/03/2026',
@@ -210,8 +217,8 @@ test('builds a hover tooltip with key booking details and escaped values', () =>
     agency: 'abnb',
     tel: '+30 123',
     email: 'maria@example.com',
-    charge: 300,
-    received: 100,
+    grossTotal: 300,
+    receivedTotal: 100,
     balance: 200,
     extraInfo: 'Late check-in <script>',
   }, roomMode, { t: (v) => v, locale: 'en-GB', formatMoney: (v) => `€${Number(v || 0).toFixed(2)}` });
@@ -253,7 +260,7 @@ test('keeps same-guest cancelled bookings as separate stacked timeline items', (
     {
       id: 'cancelled-1',
       name: 'Alex',
-      roomId: 'APT2',
+      assetId: 'APT2',
       startDate: '08/03/2026',
       endDate: '11/03/2026',
       status: 'cancelled',
@@ -261,7 +268,7 @@ test('keeps same-guest cancelled bookings as separate stacked timeline items', (
     {
       id: 'cancelled-2',
       name: 'Alex',
-      roomId: 'APT2',
+      assetId: 'APT2',
       startDate: '08/03/2026',
       endDate: '11/03/2026',
       status: 'cancelled',
@@ -280,13 +287,13 @@ test('keeps same-guest cancelled bookings as separate stacked timeline items', (
 test('marks cancelled timeline items for their separate visual treatment', () => {
   const item = toTimelineItem({
     id: 'cancelled-1',
-    roomId: 'APT2',
+    assetId: 'APT2',
     name: 'Alex',
     startDate: '08/03/2026',
     endDate: '11/03/2026',
     status: 'cancelled',
     agency: 'walkin',
-  }, bookingModes.rooms);
+  }, roomMode);
 
   assert.equal(item.className, 'booking-status-cancelled');
 });
@@ -369,10 +376,10 @@ test('ignores stale values left in browser storage by older versions', () => {
 
 test('filters report records by selected mode and inclusive arrival-date range', () => {
   const bookings = [
-    { id: 'inside', roomId: 'APT2', startDate: '10/07/2026', status: 'active' },
-    { id: 'before', roomId: 'APT2', startDate: '30/06/2026', status: 'active' },
-    { id: 'other-mode', roomId: 'CAR1', startDate: '10/07/2026', status: 'active' },
-    { id: 'cancelled', roomId: 'APT2', startDate: '10/07/2026', status: 'cancelled' },
+    { id: 'inside', assetId: 'APT2', startDate: '10/07/2026', status: 'active' },
+    { id: 'before', assetId: 'APT2', startDate: '30/06/2026', status: 'active' },
+    { id: 'other-mode', assetId: 'CAR1', startDate: '10/07/2026', status: 'active' },
+    { id: 'cancelled', assetId: 'APT2', startDate: '10/07/2026', status: 'cancelled' },
   ];
 
   assert.deepEqual(
@@ -394,10 +401,10 @@ test('filters report records by selected mode and inclusive arrival-date range',
 
 test('filters report records by name, phone, or email (case-insensitive contains)', () => {
   const bookings = [
-    { id: 'by-name', roomId: 'APT2', startDate: '10/07/2026', status: 'active', name: 'Maria K', tel: '2100000000', email: 'maria@example.com' },
-    { id: 'by-phone', roomId: 'APT2', startDate: '11/07/2026', status: 'active', name: 'Other', tel: '+30 6977 123456', email: 'x@example.com' },
-    { id: 'by-email', roomId: 'APT2', startDate: '12/07/2026', status: 'active', name: 'Other', tel: '', email: 'guest@TEST.com' },
-    { id: 'no-match', roomId: 'APT2', startDate: '13/07/2026', status: 'active', name: 'Nobody', tel: '111', email: 'n@n.com' },
+    { id: 'by-name', assetId: 'APT2', startDate: '10/07/2026', status: 'active', name: 'Maria K', tel: '2100000000', email: 'maria@example.com' },
+    { id: 'by-phone', assetId: 'APT2', startDate: '11/07/2026', status: 'active', name: 'Other', tel: '+30 6977 123456', email: 'x@example.com' },
+    { id: 'by-email', assetId: 'APT2', startDate: '12/07/2026', status: 'active', name: 'Other', tel: '', email: 'guest@TEST.com' },
+    { id: 'no-match', assetId: 'APT2', startDate: '13/07/2026', status: 'active', name: 'Nobody', tel: '111', email: 'n@n.com' },
   ];
 
   assert.deepEqual(
@@ -422,32 +429,32 @@ test('summarizes active financials by resource and counts cancellations separate
   const summary = summarizeBookings([
     {
       id: 'active',
-      roomId: 'APT2',
+      assetId: 'APT2',
       status: 'active',
       numOfGuests: 2,
       numOfNights: 3,
-      charge: 300,
-      received: 100,
+      grossTotal: 300,
+      receivedTotal: 100,
       balance: 150,
     },
     {
       id: 'paid',
-      roomId: 'APT2',
+      assetId: 'APT2',
       status: 'paid',
       numOfGuests: 1,
       numOfNights: 1,
-      charge: 100,
-      received: 100,
+      grossTotal: 100,
+      receivedTotal: 100,
       balance: 0,
     },
     {
       id: 'cancelled',
-      roomId: 'APT2',
+      assetId: 'APT2',
       status: 'cancelled',
       numOfGuests: 4,
       numOfNights: 5,
-      charge: 500,
-      received: 250,
+      grossTotal: 500,
+      receivedTotal: 250,
       balance: 250,
     },
   ], roomMode);
@@ -457,12 +464,8 @@ test('summarizes active financials by resource and counts cancellations separate
   assert.equal(summary.cancelledBookings, 1);
   assert.equal(summary.guests, 3);
   assert.equal(summary.nights, 4);
-  assert.equal(summary.charge, 400);
-  assert.equal(summary.received, 200);
   assert.equal(summary.grossTotal, 400);
   assert.equal(summary.receivedTotal, 200);
-  assert.equal(summary.commission, 0);
-  assert.equal(summary.climateFee, 0);
   assert.equal(summary.balance, 150);
   assert.deepEqual(summary.resources[0], {
     id: 'APT2',
@@ -530,7 +533,7 @@ test('summarizes API-shaped bookings using grossTotal and receivedTotal', () => 
   const summary = summarizeBookings([
     {
       id: 'api-1',
-      roomId: 'APT2',
+      assetId: 'APT2',
       status: 'active',
       numOfGuests: 2,
       numOfNights: 2,
@@ -563,15 +566,15 @@ test('builds a PDF export URL with the selected resource type, date range, and l
 
 test('returns unavailable room ids for the selected date range (excluding selected booking)', () => {
   const bookings = [
-    { id: 'a', roomId: 'APT2', status: 'active', startDate: '20/06/2026', endDate: '23/06/2026' },
-    { id: 'b', roomId: 'APT6', status: 'paid', startDate: '21/06/2026', endDate: '22/06/2026' },
-    { id: 'c', roomId: 'APT2', status: 'cancelled', startDate: '20/06/2026', endDate: '23/06/2026' },
+    { id: 'a', assetId: 'APT2', status: 'active', startDate: '20/06/2026', endDate: '23/06/2026' },
+    { id: 'b', assetId: 'APT6', status: 'paid', startDate: '21/06/2026', endDate: '22/06/2026' },
+    { id: 'c', assetId: 'APT2', status: 'cancelled', startDate: '20/06/2026', endDate: '23/06/2026' },
   ];
   const unavailable = getUnavailableRoomIds({
     startDate: '2026-06-22',
     endDate: '2026-06-24',
     bookings,
-    roomIds: ['APT2', 'APT6', 'APT9'],
+    assetIds: ['APT2', 'APT6', 'APT9'],
     ignoredBookingId: null,
   });
   assert.deepEqual([...unavailable].sort(), ['APT2']);
@@ -580,7 +583,7 @@ test('returns unavailable room ids for the selected date range (excluding select
     startDate: '2026-06-22',
     endDate: '2026-06-24',
     bookings,
-    roomIds: ['APT2', 'APT6', 'APT9'],
+    assetIds: ['APT2', 'APT6', 'APT9'],
     ignoredBookingId: 'a',
   });
   assert.deepEqual([...unavailableWhenEditing].sort(), []);
@@ -589,9 +592,9 @@ test('returns unavailable room ids for the selected date range (excluding select
 test('keeps a reported zero rental subtotal instead of recomputing it', () => {
   const summary = summarizeBookings([
     {
-      roomId: 'APT2',
+      assetId: 'APT2',
       status: 'active',
-      charge: 100,
+      grossTotal: 100,
       climateFee: 20,
       rentalSubTotal: 0,
     },
@@ -606,14 +609,14 @@ test('toBookingPayload normalizes trimmed fields, blank customerTypeId, and dueD
     name: '  Alex  ',
     numOfGuests: '2',
     agency: 'walkin',
-    roomId: 'APT2',
+    assetId: 'APT2',
     customerTypeId: '   ',
     country: '  GR  ',
     startDate: '2026-03-08',
     endDate: '2026-03-11',
-    charge: '',
-    commission: '',
-    received: '',
+    grossTotal: '',
+    costsTotal: '',
+    receivedTotal: '',
     dueDate: '2026-03-15',
     status: 'active',
     identification: ' ID1 ',
@@ -639,6 +642,6 @@ test('toBookingPayload normalizes trimmed fields, blank customerTypeId, and dueD
   assert.equal(payload.extraInfo, 'note');
   assert.equal(payload.dueDate, '15/03/2026');
 
-  const noDueDate = toBookingPayload({ ...bookingToForm({}), startDate: '2026-03-08', endDate: '2026-03-09', name: 'A', numOfGuests: '1', agency: 'walkin', roomId: 'APT2', status: 'active', dueDate: '' });
+  const noDueDate = toBookingPayload({ ...bookingToForm({}), startDate: '2026-03-08', endDate: '2026-03-09', name: 'A', numOfGuests: '1', agency: 'walkin', assetId: 'APT2', status: 'active', dueDate: '' });
   assert.equal(noDueDate.dueDate, null);
 });

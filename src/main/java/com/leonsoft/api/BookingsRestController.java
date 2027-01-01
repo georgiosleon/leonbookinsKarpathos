@@ -79,6 +79,6 @@ public class BookingsRestController {
 
     private BookingResponse toResponse(com.leonsoft.models.Booking booking) {
         var fin = bookingsService.financials();
-        return BookingResponse.from(booking, fin.payments(booking.getId()), fin.costs(booking.getId()), fin.passThroughs(booking.getId()));
+        return BookingResponse.from(booking, fin.lines(booking.getId()));
     }
 }

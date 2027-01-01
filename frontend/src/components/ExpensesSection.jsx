@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react';
-import { createExpense, deleteExpense, fetchBookings, fetchExpenses, fetchResources, updateExpense } from '../bookingApi.js';
+import { createExpense, deleteExpense, fetchBookings, fetchExpenses, updateExpense } from '../bookingApi.js';
 import { bookingsForExpenseDate } from '../bookingLogic.js';
-import { EXPENSE_CATEGORIES, duplicateBookingCosts, financeCategoryLabel } from '../financeCategories.js';
+import { categoriesFromOptions, duplicateBookingCosts, financeCategoryLabel } from '../financeCategories.js';
+import { useOptions } from '../optionsContext.jsx';
 import { formatMoney, useLanguage } from '../i18n.jsx';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { useCrudFeedback } from '../useCrudFeedback.js';
 
-export { EXPENSE_CATEGORIES, financeCategoryLabel as expenseCategoryLabel } from '../financeCategories.js';
-
-const empty = () => ({ id: null, propertyId: '', bookingId: '', categoryId: '', expenseDate: new Date().toISOString().slice(0,10), amount: '', vendor: '', note: '' });
+const empty = () => ({ id: null, assetId: '', bookingId: '', categoryId: '', expenseDate: new Date().toISOString().slice(0,10), amount: '', vendor: '', note: '' });
 
 export function ExpensesSection() {
   const { t, locale } = useLanguage();
+  const { options } = useOptions();
+  const properties = options.assets || [];
+  const expenseCategories = categoriesFromOptions(options, 'expenseCategories');
   const { error, notice, clearFeedback, showError, setNotice } = useCrudFeedback();
   const [items, setItems] = useState([]);
-  const [properties, setProperties] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [form, setForm] = useState(empty());
   const [busy, setBusy] = useState(false);
@@ -22,14 +23,14 @@ export function ExpensesSection() {
   const editing = form.id != null;
 
   async function load() {
-    const [e,r,b] = await Promise.all([fetchExpenses(), fetchResources(), fetchBookings()]);
-    setItems(e); setProperties(r); setBookings(b);
+    const [e,b] = await Promise.all([fetchExpenses(), fetchBookings()]);
+    setItems(e); setBookings(b);
   }
   useEffect(() => { load().catch((err) => showError(err.message)); }, []); // eslint-disable-line
 
   async function submit(ev) {
     ev.preventDefault(); clearFeedback();
-    if (!form.propertyId) return showError(t('Select a property.'));
+    if (!form.assetId) return showError(t('Select a property.'));
     if (!form.expenseDate) return showError(t('Select a date.'));
     if (!form.categoryId) return showError(t('Select a category.'));
     const amount = Number(form.amount);
@@ -37,12 +38,12 @@ export function ExpensesSection() {
     const duplicateCosts = duplicateBookingCosts(form, bookings, items).filter((d) => d.source === 'bookingCost');
     if (duplicateCosts.length) {
       return showError(t('This booking already has a {category} cost. Record it in the booking form instead of a linked expense to avoid double counting.', {
-        category: financeCategoryLabel(form.categoryId, t),
+        category: catLabel(form.categoryId),
       }));
     }
     setBusy(true);
     try {
-      const payload = { propertyId: form.propertyId, bookingId: form.bookingId || null, categoryId: form.categoryId || null, expenseDate: form.expenseDate, amount, vendor: form.vendor || null, note: form.note || null };
+      const payload = { assetId: form.assetId, bookingId: form.bookingId || null, categoryId: form.categoryId || null, expenseDate: form.expenseDate, amount, vendor: form.vendor || null, note: form.note || null };
       if (editing) { const saved = await updateExpense(form.id, payload); setItems((cur) => cur.map((x) => x.id === saved.id ? saved : x)); setNotice(t('Expense updated.')); }
       else { const saved = await createExpense(payload); setItems((cur) => [saved, ...cur]); setNotice(t('Expense added.')); }
       setForm(empty());
@@ -57,15 +58,15 @@ export function ExpensesSection() {
   }
 
   const propName = (id) => properties.find((p) => p.id === id)?.name || id || '—';
-  const catLabel = (id) => financeCategoryLabel(id, t);
+  const catLabel = (id) => financeCategoryLabel(id, t, expenseCategories);
   const bookingOptions = bookingsForExpenseDate(bookings, {
     date: form.expenseDate,
-    propertyId: form.propertyId,
+    assetId: form.assetId,
     selectedBookingId: form.bookingId,
   });
   const bookingById = new Map(bookings.map((b) => [b.id, b]));
   const bookingLabel = (booking) => {
-    const room = booking.roomName || propName(booking.roomId);
+    const room = booking.assetName || propName(booking.assetId);
     const guest = booking.name || t('Booking');
     const dates = [booking.startDate, booking.endDate].filter(Boolean).join('–');
     return `${guest} — ${room} — ${dates}`;
@@ -75,8 +76,8 @@ export function ExpensesSection() {
     if (!booking) return '—';
     return bookingLabel(booking);
   };
-  const filteredItems = form.propertyId ? items.filter((item) => item.propertyId === form.propertyId) : items;
-  const selectedPropertyName = form.propertyId ? propName(form.propertyId) : '';
+  const filteredItems = form.assetId ? items.filter((item) => item.assetId === form.assetId) : items;
+  const selectedPropertyName = form.assetId ? propName(form.assetId) : '';
   const totalAmount = filteredItems.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
   const byCategory = filteredItems.reduce((map, item) => {
     const key = item.categoryId || '__none__';
@@ -94,9 +95,9 @@ export function ExpensesSection() {
       {notice && <p className="feedback" role="status">{notice}</p>}
 
       <form className="form-grid" onSubmit={submit}>
-        <label className="field"><span>{t('Property')}</span><select value={form.propertyId} onChange={(e)=>setForm((c)=>({...c,propertyId:e.target.value,bookingId:''}))}><option value="">{t('Select')}</option>{properties.map((p)=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+        <label className="field"><span>{t('Property')}</span><select value={form.assetId} onChange={(e)=>setForm((c)=>({...c,assetId:e.target.value,bookingId:''}))}><option value="">{t('Select')}</option>{properties.map((p)=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         <label className="field"><span>{t('Date')}</span><input type="date" value={form.expenseDate} onChange={(e)=>setForm((c)=>({...c,expenseDate:e.target.value}))} /></label>
-        <label className="field"><span>{t('Category')}</span><select value={form.categoryId} onChange={(e)=>setForm((c)=>({...c,categoryId:e.target.value}))}><option value="">{t('Select category')}</option>{EXPENSE_CATEGORIES.map((c)=><option key={c.id} value={c.id}>{c.emoji} {t(c.label)}</option>)}</select></label>
+        <label className="field"><span>{t('Category')}</span><select value={form.categoryId} onChange={(e)=>setForm((c)=>({...c,categoryId:e.target.value}))}><option value="">{t('Select category')}</option>{expenseCategories.map((c)=><option key={c.id} value={c.id}>{c.emoji ? `${c.emoji} ` : ''}{t(c.label)}</option>)}</select></label>
         <label className="field"><span>{t('Amount (€)')}</span><input type="number" min="0" step="0.01" value={form.amount} onChange={(e)=>setForm((c)=>({...c,amount:e.target.value}))} /></label>
         <label className="field"><span>{t('Vendor')}</span><input value={form.vendor} onChange={(e)=>setForm((c)=>({...c,vendor:e.target.value}))} /></label>
         <label className="field">
@@ -156,13 +157,13 @@ export function ExpensesSection() {
       )}
 
       <div style={{marginTop:'1rem'}} />
-      {form.propertyId && (
+      {form.assetId && (
         <div className="action-row" style={{ marginBottom: '0.75rem', alignItems: 'center' }}>
           <p className="feedback" role="status" style={{ margin: 0 }}>
             {t('Showing expenses for {property}.', { property: selectedPropertyName })}
           </p>
           {!editing && (
-            <button type="button" className="button button-muted" onClick={() => setForm((c) => ({ ...c, propertyId: '', bookingId: '' }))}>
+            <button type="button" className="button button-muted" onClick={() => setForm((c) => ({ ...c, assetId: '', bookingId: '' }))}>
               {t('Show all')}
             </button>
           )}
@@ -174,7 +175,7 @@ export function ExpensesSection() {
           const isDuplicate = duplicateBookingCosts(item, bookings, items).length > 0;
           return (<tr key={item.id}>
             <td data-label={t('Date')}>{item.expenseDate}</td>
-            <td data-label={t('Property')}>{propName(item.propertyId)}</td>
+            <td data-label={t('Property')}>{propName(item.assetId)}</td>
             <td data-label={t('Category')}>{catLabel(item.categoryId)}</td>
             <td data-label={t('Amount')} className="num">{formatMoney(Number(item.amount)||0, locale)}</td>
             <td data-label={t('Vendor')}>{item.vendor||'—'}</td>

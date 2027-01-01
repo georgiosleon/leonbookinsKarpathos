@@ -5,6 +5,8 @@ import { LanguageProvider, useLanguage } from './i18n.jsx';
 import { useCurrentUser } from './useCurrentUser.js';
 import { WelcomeInfographic } from './components/WelcomeInfographic.jsx';
 import { applyTheme, getStoredTheme } from './theme.js';
+import { fetchOptions, isAuthRedirectError } from './bookingApi.js';
+import { OptionsProvider, emptyOptions } from './optionsContext.jsx';
 
 applyTheme(getStoredTheme());
 
@@ -60,6 +62,7 @@ function shouldHandleClientNavigation(event) {
 function ResourceTypeGuard({ allowedResourceTypes, location, setLocation }) {
   useEffect(() => {
     if (location.page !== '' && location.page !== 'reports' && location.page !== 'dashboard') return;
+    if (allowedResourceTypes.length === 0) return;
     const requestedType = location.type;
     const effectiveType = allowedResourceTypes.includes(requestedType) ? requestedType : allowedResourceTypes[0];
     if (requestedType === effectiveType) return;
@@ -74,6 +77,9 @@ function ResourceTypeGuard({ allowedResourceTypes, location, setLocation }) {
 function AppRouter() {
   const [location, setLocation] = useState(pageFromLocation);
   const { currentUser, loading: userLoading } = useCurrentUser();
+  const [options, setOptions] = useState(emptyOptions);
+  const [optionsLoading, setOptionsLoading] = useState(true);
+  const [optionsError, setOptionsError] = useState('');
 
   useEffect(() => {
     const onPopState = () => setLocation(pageFromLocation());
@@ -97,7 +103,16 @@ function AppRouter() {
     return () => document.removeEventListener('click', onClick);
   }, []);
 
-  if (userLoading) {
+  useEffect(() => {
+    let active = true;
+    fetchOptions()
+      .then((data) => { if (active) setOptions(data); })
+      .catch((error) => { if (active && !isAuthRedirectError(error)) setOptionsError(error.message); })
+      .finally(() => { if (active) setOptionsLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  if (userLoading || optionsLoading) {
     return (
       <LanguageProvider>
         <LoadingFallback />
@@ -105,21 +120,32 @@ function AppRouter() {
     );
   }
 
-  const allowedResourceTypes = ['rooms'];
+  const visibleResourceTypes = (options.assetTypes || [])
+    .filter((t) => (options.assets || []).some((a) => a.type === t.id))
+    .map((t) => t.id);
+
+  if (optionsError) {
+    return (
+      <LanguageProvider>
+        <main className="app-shell"><p className="feedback feedback-error" role="alert">{optionsError}</p></main>
+      </LanguageProvider>
+    );
+  }
 
   const App = resolveApp(location.page);
 
   return (
     <LanguageProvider>
-      <ResourceTypeGuard allowedResourceTypes={allowedResourceTypes} location={location} setLocation={setLocation} />
-      <Suspense fallback={<LoadingFallback />}>
-        <App key={window.location.search || 'default'} allowedResourceTypes={allowedResourceTypes} />
-      </Suspense>
+      <OptionsProvider options={options}>
+        <ResourceTypeGuard allowedResourceTypes={visibleResourceTypes} location={location} setLocation={setLocation} />
+        <Suspense fallback={<LoadingFallback />}>
+          <App key={window.location.search || 'default'} allowedResourceTypes={visibleResourceTypes} />
+        </Suspense>
+      </OptionsProvider>
       <WelcomeInfographic userKey={currentUser?.username || null} />
     </LanguageProvider>
   );
 }
-
 
 createRoot(rootElement).render(
   <React.StrictMode>

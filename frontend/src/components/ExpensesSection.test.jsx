@@ -1,14 +1,14 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ExpensesSection } from './ExpensesSection.jsx';
-import { createExpense, fetchBookings, fetchExpenses, fetchResources } from '../bookingApi.js';
+import { createExpense, fetchBookings, fetchExpenses } from '../bookingApi.js';
+import { OptionsProvider } from '../optionsContext.jsx';
 
 vi.mock('../bookingApi.js', () => ({
   createExpense: vi.fn(),
   deleteExpense: vi.fn(),
   fetchBookings: vi.fn(),
   fetchExpenses: vi.fn(),
-  fetchResources: vi.fn(),
   updateExpense: vi.fn(),
 }));
 
@@ -17,15 +17,28 @@ vi.mock('../i18n.jsx', () => ({
   formatMoney: (v) => String(v),
 }));
 
+const options = {
+  assetTypes: [{ id: 'rooms', label: 'Room', emoji: '🏠', preventOverlap: true, housekeeping: true, statutoryReports: true, attributeFields: [] }],
+  assets: [{ id: 'room-1', type: 'rooms', name: 'APT 1', active: true }],
+  statuses: [], agencies: [], customerTypes: [], guestCounts: [], countries: [], paymentMethods: [], costCategories: [],
+  passThroughNames: [],
+  expenseCategories: [{ id: 'CLEANING', label: 'Cleaning', emoji: '🧹' }],
+  housekeepingStatuses: [],
+  statutoryReports: {},
+};
+
+function renderWithOptions(ui) {
+  return render(<OptionsProvider options={options}>{ui}</OptionsProvider>);
+}
+
 describe('ExpensesSection', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fetchExpenses.mockResolvedValue([]);
-    fetchResources.mockResolvedValue([{ id: 'room-1', name: 'APT 1' }]);
     fetchBookings.mockResolvedValue([]);
     createExpense.mockResolvedValue({
       id: 'exp-1',
-      propertyId: 'room-1',
+      assetId: 'room-1',
       categoryId: 'CLEANING',
       expenseDate: '2026-01-15',
       amount: 12.5,
@@ -36,7 +49,7 @@ describe('ExpensesSection', () => {
   });
 
   it('rejects invalid amount and does not submit', async () => {
-    render(<ExpensesSection />);
+    renderWithOptions(<ExpensesSection />);
     await screen.findByRole('heading', { name: 'Expenses' });
 
     fireEvent.change(screen.getByLabelText('Property'), { target: { value: 'room-1' } });
@@ -56,7 +69,7 @@ describe('ExpensesSection', () => {
   });
 
   it('submits a valid expense', async () => {
-    render(<ExpensesSection />);
+    renderWithOptions(<ExpensesSection />);
     await screen.findByRole('heading', { name: 'Expenses' });
 
     fireEvent.change(screen.getByLabelText('Property'), { target: { value: 'room-1' } });
@@ -67,7 +80,7 @@ describe('ExpensesSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add expense' }));
 
     await waitFor(() => expect(createExpense).toHaveBeenCalledWith({
-      propertyId: 'room-1',
+      assetId: 'room-1',
       bookingId: null,
       categoryId: 'CLEANING',
       expenseDate: '2026-01-15',
@@ -80,12 +93,12 @@ describe('ExpensesSection', () => {
 
   it('blocks a linked expense that duplicates a booking cost category', async () => {
     fetchBookings.mockResolvedValue([{
-      id: 'b1', roomId: 'room-1', roomName: 'APT 1', name: 'Guest',
+      id: 'b1', assetId: 'room-1', assetName: 'APT 1', name: 'Guest',
       startDate: '15/01/2026', endDate: '17/01/2026',
       costs: [{ category: 'CLEANING', amount: 40 }],
     }]);
 
-    render(<ExpensesSection />);
+    renderWithOptions(<ExpensesSection />);
     await waitFor(() => expect(fetchBookings).toHaveBeenCalled());
 
     fireEvent.change(screen.getByLabelText('Property'), { target: { value: 'room-1' } });

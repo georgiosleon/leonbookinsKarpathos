@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { createResource, deleteResource, fetchResources, isAuthRedirectError, updateResource } from '../bookingApi.js';
+import { createAsset, deleteAsset, fetchAssets, isAuthRedirectError, updateAsset } from '../bookingApi.js';
 import { useLanguage } from '../i18n.jsx';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { useCrudFeedback } from '../useCrudFeedback.js';
@@ -29,7 +29,7 @@ export function RoomsSection({ enabled = true }) {
   useEffect(() => {
     if (!enabled) { setLoading(false); return undefined; }
     let active = true;
-    fetchResources()
+    fetchAssets()
       .then((data) => { if (active) setResources(sortResources(data)); })
       .catch((e) => { if (active && !isAuthRedirectError(e)) showError(t('Could not load rooms: {error}', { error: e.message })); })
       .finally(() => { if (active) setLoading(false); });
@@ -47,12 +47,12 @@ export function RoomsSection({ enabled = true }) {
     setBusy(true);
     try {
       if (isEditing) {
-        const payload = { name: form.name.trim(), active: Boolean(form.active), notes: (form.notes ?? '').trim(), displayOrder: parsedOrder, housekeepingStatus: form.housekeepingStatus, amaNumber: form.amaNumber.trim() || null, taxProfile: form.taxProfile, climateFeeType: form.climateFeeType, vatApplicable: Boolean(form.vatApplicable), stayoverFeeApplicable: Boolean(form.stayoverFeeApplicable) };
-        const updated = await updateResource(form.id, payload);
+        const payload = { name: form.name.trim(), active: Boolean(form.active), notes: (form.notes ?? '').trim(), displayOrder: parsedOrder, attributes: { housekeeping_status: form.housekeepingStatus, ama_number: form.amaNumber.trim() || null, tax_profile: form.taxProfile, climate_fee_type: form.climateFeeType, vat_applicable: String(Boolean(form.vatApplicable)), stayover_fee_applicable: String(Boolean(form.stayoverFeeApplicable)) } };
+        const updated = await updateAsset(form.id, payload);
         setResources((cur) => sortResources(cur.map((item) => (item.id === form.id ? updated : item))));
         setNotice(t('Room updated.'));
       } else {
-        const created = await createResource({ type: 'rooms', name: form.name.trim(), notes: (form.notes ?? '').trim(), housekeepingStatus: form.housekeepingStatus, amaNumber: form.amaNumber.trim() || null, taxProfile: form.taxProfile, climateFeeType: form.climateFeeType, vatApplicable: Boolean(form.vatApplicable), stayoverFeeApplicable: Boolean(form.stayoverFeeApplicable) });
+        const created = await createAsset({ type: 'rooms', name: form.name.trim(), notes: (form.notes ?? '').trim(), attributes: { housekeeping_status: form.housekeepingStatus, ama_number: form.amaNumber.trim() || null, tax_profile: form.taxProfile, climate_fee_type: form.climateFeeType, vat_applicable: String(Boolean(form.vatApplicable)), stayover_fee_applicable: String(Boolean(form.stayoverFeeApplicable)) } });
         setResources((cur) => sortResources([...cur, created]));
         setNotice(t('Room added.'));
       }
@@ -65,7 +65,7 @@ export function RoomsSection({ enabled = true }) {
     const resource = confirmDelete; if (!resource) return;
     setConfirmDelete(null); setBusy(true); clearFeedback();
     try {
-      await deleteResource(resource.id);
+      await deleteAsset(resource.id);
       setResources((cur) => cur.filter((item) => item.id !== resource.id));
       if (form.id === resource.id) setForm(emptyForm());
       setNotice(t('Room deleted.'));

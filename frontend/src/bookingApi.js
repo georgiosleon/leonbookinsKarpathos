@@ -72,98 +72,84 @@ export async function csrfHeaders() {
 }
 
 export async function fetchBookings() {
-  const response = await request('/api/v1/booking/getAll');
-  return response.json();
+  return (await request('/api/v1/booking/getAll')).json();
 }
 
-export async function fetchResources() {
-  const response = await request('/api/v1/rooms');
-  return response.json();
+export async function fetchOptions() {
+  return (await request('/api/v1/options')).json();
 }
 
-export async function fetchCustomerTypes() {
-  return [
-    { id: 'NORMAL', name: 'Normal', emoji: '🙂', active: true, displayOrder: 1 },
-    { id: 'GENIUS', name: 'Genius', emoji: '⭐', active: true, displayOrder: 2 },
-    { id: 'BUSINESS', name: 'Business', emoji: '💼', active: true, displayOrder: 3 },
-    { id: 'VIP', name: 'VIP', emoji: '👑', active: true, displayOrder: 4 },
-  ];
+export async function fetchAssets() {
+  return (await request('/api/v1/assets')).json();
+}
+
+export async function fetchAssetTypes() {
+  return (await request('/api/v1/asset-types')).json();
 }
 
 export async function fetchAvailabilitySettings() {
-  const response = await request('/api/v1/settings/availability');
-  return response.json();
+  return (await request('/api/v1/settings/availability')).json();
 }
 
 export async function fetchCurrentUser() {
-  const response = await request('/api/v1/users/me');
-  return response.json();
+  return (await request('/api/v1/users/me')).json();
 }
 
 export async function fetchApplicationInfo() {
-  const response = await request('/api/v1/app-info');
-  return response.json();
+  return (await request('/api/v1/app-info')).json();
 }
 
-export async function createResource(resource) {
+export async function createAsset(asset) {
   const csrf = await csrfHeaders();
-  const response = await request('/api/v1/rooms', {
+  return (await request('/api/v1/assets', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...csrf },
-    body: JSON.stringify(resource),
-  });
-  return response.json();
+    body: JSON.stringify(asset),
+  })).json();
 }
 
-export async function updateResource(id, resource) {
+export async function updateAsset(id, asset) {
   const csrf = await csrfHeaders();
-  const response = await request(`/api/v1/rooms/${id}`, {
+  return (await request(`/api/v1/assets/${encodeURIComponent(id)}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...csrf },
-    body: JSON.stringify(resource),
-  });
-  return response.json();
+    body: JSON.stringify(asset),
+  })).json();
 }
 
-export async function updateRoomHousekeeping(id, housekeepingStatus) {
+export async function updateAssetHousekeeping(id, housekeepingStatus) {
   const csrf = await csrfHeaders();
-  const response = await request(`/api/v1/rooms/${id}/housekeeping`, {
+  return (await request(`/api/v1/assets/${encodeURIComponent(id)}/housekeeping`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...csrf },
     body: JSON.stringify({ housekeepingStatus }),
-  });
-  return response.json();
+  })).json();
 }
 
-
-
-export async function deleteResource(id) {
+export async function deleteAsset(id) {
   const csrf = await csrfHeaders();
-  await request(`/api/v1/rooms/${id}`, {
+  await request(`/api/v1/assets/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers: { ...csrf },
   });
 }
 
-
 export async function saveBooking(booking) {
   const csrf = await csrfHeaders();
-  const response = await request('/api/v1/booking/save', {
+  return (await request('/api/v1/booking/save', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...csrf },
     body: JSON.stringify(booking),
-  });
-  return response.json();
+  })).json();
 }
 
 export async function updateBooking(booking) {
   const csrf = await csrfHeaders();
-  const response = await request('/api/v1/booking/update', {
+  return (await request('/api/v1/booking/update', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...csrf },
     body: JSON.stringify(booking),
-  });
-  return response.json();
+  })).json();
 }
 
 export async function deleteBooking(id) {
@@ -196,76 +182,150 @@ export function bookingPdfUrl(startDate, endDate, language = 'en', type = 'rooms
   return `/api/v1/booking/export/pdf?${query}`;
 }
 
-export async function fetchGuestCountOptions() {
-  return [
-    { id: '1', value: 1, label: '1P', emoji: '👤', active: true, displayOrder: 1 },
-    { id: '2', value: 2, label: '2P', emoji: '👥', active: true, displayOrder: 2 },
-    { id: '3', value: 3, label: '3P', emoji: '👨‍👩‍👦', active: true, displayOrder: 3 },
-    { id: '4', value: 4, label: '4P', emoji: '👨‍👩‍👧‍👦', active: true, displayOrder: 4 },
-    { id: '5', value: 5, label: '5P', emoji: '🧑‍🤝‍🧑', active: true, displayOrder: 5 },
-    { id: '6', value: 6, label: '6P', emoji: '🏘️', active: true, displayOrder: 6 },
-  ];
-}
-
-export async function fetchBookingAgencies() {
-  return [
-    { id: 'direct', name: 'Direct / Website', emoji: '🌐', active: true, displayOrder: 1 },
-    { id: 'abnb', name: 'AirBnB', emoji: '🏠', active: true, displayOrder: 2 },
-    { id: 'bookingcom', name: 'Booking.com', emoji: '🔵', active: true, displayOrder: 3 },
-    { id: 'walkin', name: 'Walk-in', emoji: '🚶', active: true, displayOrder: 4 },
-    { id: 'vrbo', name: 'Vrbo', emoji: '🏖️', active: true, displayOrder: 5 },
-    { id: 'expedia', name: 'Expedia', emoji: '✈️', active: true, displayOrder: 6 },
-    { id: 'agoda', name: 'Agoda', emoji: '🏨', active: true, displayOrder: 7 },
-    { id: 'tripcom', name: 'Trip.com', emoji: '🧳', active: true, displayOrder: 8 },
-    { id: 'hotelscom', name: 'Hotels.com', emoji: '🛎️', active: true, displayOrder: 9 },
-    { id: 'tui', name: 'TUI', emoji: '🌴', active: true, displayOrder: 10 },
-    { id: 'jet2holidays', name: 'Jet2holidays', emoji: '☀️', active: true, displayOrder: 11 },
-  ];
-}
-
-export async function fetchPassThroughRules() {
-  const response = await request('/api/v1/pass-through-rules');
-  return response.json();
-}
-export async function createPassThroughRule(payload) {
+export async function fetchCategories() { return (await request('/api/v1/categories')).json(); }
+export async function createCategory(payload) {
   const csrf = await csrfHeaders();
-  const response = await request('/api/v1/pass-through-rules', { method: 'POST', headers: { 'Content-Type': 'application/json', ...csrf }, body: JSON.stringify(payload) });
-  return response.json();
+  return (await request('/api/v1/categories', { method: 'POST', headers: { 'Content-Type': 'application/json', ...csrf }, body: JSON.stringify(payload) })).json();
 }
-export async function updatePassThroughRule(id, payload) {
+export async function updateCategory(id, payload) {
   const csrf = await csrfHeaders();
-  const response = await request(`/api/v1/pass-through-rules/${encodeURIComponent(id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...csrf }, body: JSON.stringify(payload) });
-  return response.json();
+  return (await request(`/api/v1/categories/${encodeURIComponent(id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...csrf }, body: JSON.stringify(payload) })).json();
 }
-export async function deletePassThroughRule(id) {
+export async function deleteCategory(id) {
   const csrf = await csrfHeaders();
-  await request(`/api/v1/pass-through-rules/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { ...csrf } });
+  await request(`/api/v1/categories/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { ...csrf } });
 }
 
-export async function suggestPassThroughs(roomId, startDate, endDate) {
-  const params = new URLSearchParams({ roomId, startDate, endDate });
-  const response = await request(`/api/v1/pass-through-rules/suggest?${params.toString()}`);
-  return response.json();
+export async function fetchAttributeDefinitions() { return (await request('/api/v1/asset-attribute-definitions')).json(); }
+export async function createAttributeDefinition(payload) {
+  const csrf = await csrfHeaders();
+  return (await request('/api/v1/asset-attribute-definitions', { method:'POST', headers:{'Content-Type':'application/json', ...csrf}, body: JSON.stringify(payload) })).json();
+}
+export async function updateAttributeDefinition(id, payload) {
+  const csrf = await csrfHeaders();
+  return (await request(`/api/v1/asset-attribute-definitions/${encodeURIComponent(id)}`, { method:'PUT', headers:{'Content-Type':'application/json', ...csrf}, body: JSON.stringify(payload) })).json();
+}
+export async function deleteAttributeDefinition(id) {
+  const csrf = await csrfHeaders();
+  await request(`/api/v1/asset-attribute-definitions/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { ...csrf } });
+}
+
+function crud(base) {
+  return {
+    list: async () => (await request(base)).json(),
+    create: async (payload) => { const csrf = await csrfHeaders(); return (await request(base, { method:'POST', headers:{'Content-Type':'application/json', ...csrf}, body: JSON.stringify(payload) })).json(); },
+    update: async (id, payload) => { const csrf = await csrfHeaders(); return (await request(`${base}/${encodeURIComponent(id)}`, { method:'PUT', headers:{'Content-Type':'application/json', ...csrf}, body: JSON.stringify(payload) })).json(); },
+    remove: async (id) => { const csrf = await csrfHeaders(); await request(`${base}/${encodeURIComponent(id)}`, { method:'DELETE', headers:{...csrf} }); },
+  };
+}
+const _agencies = crud('/api/v1/booking-agencies');
+const _customerTypes = crud('/api/v1/customer-types');
+const _guestCounts = crud('/api/v1/guest-count-options');
+const _countries = crud('/api/v1/countries');
+export const fetchBookingAgencies = () => _agencies.list();
+export const createBookingAgency = (p) => _agencies.create(p);
+export const updateBookingAgency = (id,p) => _agencies.update(id,p);
+export const deleteBookingAgency = (id) => _agencies.remove(id);
+export const fetchCustomerTypes = () => _customerTypes.list();
+export const createCustomerType = (p) => _customerTypes.create(p);
+export const updateCustomerType = (id,p) => _customerTypes.update(id,p);
+export const deleteCustomerType = (id) => _customerTypes.remove(id);
+export const fetchGuestCountOptions = () => _guestCounts.list();
+export const createGuestCountOption = (p) => _guestCounts.create(p);
+export const updateGuestCountOption = (id,p) => _guestCounts.update(id,p);
+export const deleteGuestCountOption = (id) => _guestCounts.remove(id);
+export const fetchCountries = () => _countries.list();
+export const createCountry = (p) => _countries.create(p);
+export const updateCountry = (id,p) => _countries.update(id,p);
+export const deleteCountry = (id) => _countries.remove(id);
+
+const _reportDefs = crud('/api/v1/report-definitions');
+export const fetchReportDefinitions = () => _reportDefs.list();
+export const createReportDefinition = (p) => _reportDefs.create(p);
+export const updateReportDefinition = (id,p) => _reportDefs.update(id,p);
+export const deleteReportDefinition = (id) => _reportDefs.remove(id);
+export async function fetchEnabledReportDefinitions() { return (await request('/api/v1/report-definitions/enabled')).json(); }
+
+export async function runReportDefinition(id, params = {}) {
+  const qs = new URLSearchParams();
+  for (const [k,v] of Object.entries(params)) { if (v != null && v !== '') qs.set(k, v); }
+  return (await request(`/api/v1/reports/run/${encodeURIComponent(id)}?${qs.toString()}`)).json();
+}
+export function reportDefinitionPdfUrl(id, params = {}) {
+  const qs = new URLSearchParams();
+  for (const [k,v] of Object.entries(params)) { if (v != null && v !== '') qs.set(k, v); }
+  return `/api/v1/reports/run/${encodeURIComponent(id)}/pdf?${qs.toString()}`;
 }
 
 
 
+export async function fetchFeeRules() {
+  return (await request('/api/v1/fee-rules')).json();
+}
 
+export async function createFeeRule(payload) {
+  const csrf = await csrfHeaders();
+  return (await request('/api/v1/fee-rules', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...csrf }, body: JSON.stringify(payload),
+  })).json();
+}
 
+export async function updateFeeRule(id, payload) {
+  const csrf = await csrfHeaders();
+  return (await request(`/api/v1/fee-rules/${encodeURIComponent(id)}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json', ...csrf }, body: JSON.stringify(payload),
+  })).json();
+}
 
+export async function deleteFeeRule(id) {
+  const csrf = await csrfHeaders();
+  await request(`/api/v1/fee-rules/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { ...csrf } });
+}
 
-
-
-
+export async function suggestFees(assetId, startDate, endDate, grossTotal, guests, netTotal) {
+  const params = new URLSearchParams({ assetId, startDate, endDate });
+  if (grossTotal !== undefined && grossTotal !== null && grossTotal !== '') params.set('grossTotal', String(grossTotal));
+  if (guests !== undefined && guests !== null && guests !== '') params.set('guests', String(guests));
+  if (netTotal !== undefined && netTotal !== null && netTotal !== '') params.set('netTotal', String(netTotal));
+  return (await request(`/api/v1/fee-rules/suggest?${params.toString()}`)).json();
+}
 
 export async function fetchExpenses() { return (await request('/api/v1/expenses')).json(); }
-export async function createExpense(payload) { const csrf = await csrfHeaders(); return (await request('/api/v1/expenses', { method:'POST', headers:{'Content-Type':'application/json', ...csrf}, body: JSON.stringify(payload)})).json(); }
-export async function updateExpense(id, payload) { const csrf = await csrfHeaders(); return (await request(`/api/v1/expenses/${encodeURIComponent(id)}`, { method:'PUT', headers:{'Content-Type':'application/json', ...csrf}, body: JSON.stringify(payload)})).json(); }
-export async function deleteExpense(id) { const csrf = await csrfHeaders(); await request(`/api/v1/expenses/${encodeURIComponent(id)}`, { method:'DELETE', headers:{...csrf} }); }
+export async function createExpense(payload) {
+  const csrf = await csrfHeaders();
+  return (await request('/api/v1/expenses', { method: 'POST', headers: { 'Content-Type': 'application/json', ...csrf }, body: JSON.stringify(payload) })).json();
+}
+export async function updateExpense(id, payload) {
+  const csrf = await csrfHeaders();
+  return (await request(`/api/v1/expenses/${encodeURIComponent(id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...csrf }, body: JSON.stringify(payload) })).json();
+}
+export async function deleteExpense(id) {
+  const csrf = await csrfHeaders();
+  await request(`/api/v1/expenses/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { ...csrf } });
+}
 
-export async function fetchProfitReport(from, to, propertyId='') { const q=new URLSearchParams({from,to}); if(propertyId) q.set('propertyId',propertyId); return (await request(`/api/v1/financial-reports/profit?${q}`)).json(); }
-export async function fetchStrDeclarationReport(month, propertyId='') { const q=new URLSearchParams({month}); if(propertyId) q.set('propertyId',propertyId); return (await request(`/api/v1/financial-reports/str-declarations?${q}`)).json(); }
-export async function fetchClimateFeeReport(month, propertyId='') { const q=new URLSearchParams({month}); if(propertyId) q.set('propertyId',propertyId); return (await request(`/api/v1/financial-reports/climate-fee?${q}`)).json(); }
+export async function fetchProfitReport(fromOrParams, to, assetId = '', assetType = '', groupBy = '') {
+  const paramsObj = (fromOrParams && typeof fromOrParams === 'object' && !Array.isArray(fromOrParams))
+    ? fromOrParams
+    : { from: fromOrParams, to, assetId, assetType, groupBy };
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(paramsObj)) {
+    if (v !== undefined && v !== null && v !== '') q.set(k, String(v));
+  }
+  return (await request(`/api/v1/financial-reports/profit?${q.toString()}`)).json();
+}
+
+export async function fetchStatutoryReport(link, month, assetId = '') {
+  const q = new URLSearchParams({ month });
+  if (assetId) q.set('assetId', assetId);
+  return (await request(`${link.jsonPath}?${q}`)).json();
+}
+
+export async function statutoryPdfUrl(link, month, assetId = '') {
+  const q = new URLSearchParams({ month });
+  if (assetId) q.set('assetId', assetId);
+  return `${link.pdfPath}?${q}`;
+}
 
 // Authenticated PDF download. Uses request() so 401/403 are handled consistently
 // instead of showing a raw browser error in a new tab, and avoids popup blockers.
@@ -284,4 +344,3 @@ export async function downloadReportPdf(url, filename) {
     URL.revokeObjectURL(objectUrl);
   }
 }
-

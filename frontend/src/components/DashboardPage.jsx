@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getBookingMode, resourcesForMode } from '../bookingConfig.js';
-import { europeanToIsoDate } from '../bookingLogic.js';
-import { fetchBookings, fetchResources, isAuthRedirectError, logout, updateBooking, updateRoomHousekeeping } from '../bookingApi.js';
+import { getBookingMode } from '../bookingConfig.js';
+import { useOptions } from '../optionsContext.jsx';
+import { bookingToForm, europeanToIsoDate, toBookingPayload } from '../bookingLogic.js';
+import { fetchBookings, isAuthRedirectError, logout, updateAssetHousekeeping, updateBooking } from '../bookingApi.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { formatMoney, useLanguage } from '../i18n.jsx';
 import { AppHeader } from './AppHeader.jsx';
@@ -34,12 +35,13 @@ function missingContact(booking) {
   return !String(booking?.tel ?? '').trim() && !String(booking?.email ?? '').trim();
 }
 
-const HOUSEKEEPING_OPTIONS = ['CLEAN', 'DIRTY'];
-
-export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
-  const mode = useMemo(() => getBookingMode(new URLSearchParams(window.location.search).get('type'), allowedResourceTypes), [allowedResourceTypes]);
+export function DashboardPage({ allowedResourceTypes } = {}) {
+  const { config, options, visibleResourceTypes, hasAssets, optionsLoaded } = useOptions();
+  const types = (allowedResourceTypes && allowedResourceTypes.length ? allowedResourceTypes : (visibleResourceTypes || []));
+  const noAssets = optionsLoaded && !hasAssets;
+  const mode = useMemo(() => getBookingMode(new URLSearchParams(window.location.search).get('type'), types, config), [types, config]);
   const [bookings, setBookings] = useState([]);
-  const [resources, setResources] = useState([]);
+  const [resources, setResources] = useState(options.assets || []);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
@@ -59,26 +61,31 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchBookings(), fetchResources()])
-      .then(([b, r]) => { if (active) { setBookings(b); setResources(r); setLastUpdated(new Date()); } })
+    fetchBookings()
+      .then((b) => { if (active) { setBookings(b); setLastUpdated(new Date()); } })
       .catch((e) => { if (active && !isAuthRedirectError(e)) setError(t('Could not load bookings: {error}', { error: e.message })); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [t]);
 
-  const modeWithResources = useMemo(() => ({ ...mode, resources: resourcesForMode(resources, mode) }), [mode, resources]);
-  const roomNameById = useMemo(() => new Map(modeWithResources.resources.map((r) => [r.id, r.text])), [modeWithResources]);
+  useEffect(() => { setResources(options.assets || []); }, [options.assets]);
 
-  const activeBookings = useMemo(() => bookings.filter((b) => isBookable(b) && modeWithResources.resources.some((r) => r.id === b.roomId)), [bookings, modeWithResources]);
+  const modeWithResources = useMemo(() => ({ ...mode, resources: mode.resources.map((r) => {
+    const asset = resources.find((a) => a.id === r.id);
+    return asset ? { ...r, housekeepingStatus: asset.housekeepingStatus || 'CLEAN' } : r;
+  }) }), [mode, resources]);
+  const assetNameById = useMemo(() => new Map(modeWithResources.resources.map((r) => [r.id, r.text])), [modeWithResources]);
+
+  const activeBookings = useMemo(() => bookings.filter((b) => isBookable(b) && modeWithResources.resources.some((r) => r.id === b.assetId)), [bookings, modeWithResources]);
 
   const arrivals = useMemo(() => activeBookings.filter((b) => europeanToIsoDate(b.startDate) === today)
-    .sort((a, b) => String(roomNameById.get(a.roomId) || '').localeCompare(String(roomNameById.get(b.roomId) || ''))), [activeBookings, today, roomNameById]);
+    .sort((a, b) => String(assetNameById.get(a.assetId) || '').localeCompare(String(assetNameById.get(b.assetId) || ''))), [activeBookings, today, assetNameById]);
   const departures = useMemo(() => activeBookings.filter((b) => europeanToIsoDate(b.endDate) === today)
-    .sort((a, b) => String(roomNameById.get(a.roomId) || '').localeCompare(String(roomNameById.get(b.roomId) || ''))), [activeBookings, today, roomNameById]);
+    .sort((a, b) => String(assetNameById.get(a.assetId) || '').localeCompare(String(assetNameById.get(b.assetId) || ''))), [activeBookings, today, assetNameById]);
   const stayovers = useMemo(() => activeBookings.filter((b) => {
     const s = europeanToIsoDate(b.startDate); const e = europeanToIsoDate(b.endDate);
     return s && e && s < today && today < e;
-  }).sort((a, b) => String(roomNameById.get(a.roomId) || '').localeCompare(String(roomNameById.get(b.roomId) || ''))), [activeBookings, today, roomNameById]);
+  }).sort((a, b) => String(assetNameById.get(a.assetId) || '').localeCompare(String(assetNameById.get(b.assetId) || ''))), [activeBookings, today, assetNameById]);
 
   const needsAttention = useMemo(() => activeBookings.flatMap((b) => {
     const reasons = [];
@@ -96,7 +103,7 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
       byRoom.set(room.id, { room, departures: [], arrivals: [], stayovers: [] });
     }
     for (const b of activeBookings) {
-      const row = byRoom.get(b.roomId);
+      const row = byRoom.get(b.assetId);
       if (!row) continue;
       const start = europeanToIsoDate(b.startDate);
       const end = europeanToIsoDate(b.endDate);
@@ -129,7 +136,7 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
     setNotice('');
     setBusyRoomId(room.id);
     try {
-      const updated = await updateRoomHousekeeping(room.id, housekeepingStatus);
+      const updated = await updateAssetHousekeeping(room.id, housekeepingStatus);
       setResources((current) => current.map((item) => item.id === updated.id ? updated : item));
       setNotice(t('Housekeeping status updated for {room}.', { room: updated.name || room.text || room.name }));
     } catch (e) {
@@ -144,7 +151,7 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
     if (targets.length === 0) { setNotice(t('No departed rooms need marking dirty.')); return; }
     setError(''); setNotice(''); setBusyRoomId('__bulk__');
     try {
-      const updatedRooms = await Promise.all(targets.map((row) => updateRoomHousekeeping(row.room.id, 'DIRTY')));
+      const updatedRooms = await Promise.all(targets.map((row) => updateAssetHousekeeping(row.room.id, 'DIRTY')));
       setResources((current) => {
         const byId = new Map(updatedRooms.map((r) => [r.id, r]));
         return current.map((item) => byId.get(item.id) || item);
@@ -177,7 +184,7 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
             <tr>
               <th>{t('Actions')}</th>
               {!guestLast && guestHeader}
-              <th>{t('Room')}</th>
+              <th>{t(mode.resourceLabel)}</th>
               <th>{t('Dates')}</th>
               <th className="num">{t('Balance')}</th>
               {showReason && <th>{t('Due date')}</th>}
@@ -197,7 +204,7 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
                       href={`/?type=${mode.id}&bookingId=${encodeURIComponent(booking.id)}`}
                       title={isCoarsePointer ? undefined : [
                         `${t('Guest')}: ${booking.name || '—'}`,
-                        `${t('Room')}: ${roomNameById.get(booking.roomId) || booking.roomName || booking.roomId || '—'}`,
+                        `${t(mode.resourceLabel)}: ${assetNameById.get(booking.assetId) || booking.assetName || booking.assetId || '—'}`,
                         `${t('Dates')}: ${booking.startDate || '—'} → ${booking.endDate || '—'}`,
                         `${t('Status')}: ${booking.status || '—'}`,
                         `${t('Balance')}: ${formatMoney(Number(booking.balance ?? 0), locale)}`,
@@ -212,7 +219,7 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
                   </div>
                 </td>
                 {!guestLast && <td data-label={t('Guest')}>{booking.name || '—'}</td>}
-                <td data-label={t('Room')}>{roomNameById.get(booking.roomId) || booking.roomName || booking.roomId || '—'}</td>
+                <td data-label={t(mode.resourceLabel)}>{assetNameById.get(booking.assetId) || booking.assetName || booking.assetId || '—'}</td>
                 <td data-label={t('Dates')}>{booking.startDate} → {booking.endDate}</td>
                 <td data-label={t('Balance')} className="num">{balance > 0 ? <span className="status-badge status-badge-warn">{formatMoney(balance, locale)}</span> : <span className="status-badge status-badge-success">{formatMoney(balance, locale)}</span>}</td>
                 {showReason && <td data-label={t('Due date')}>{booking.dueDate || '—'}</td>}
@@ -232,35 +239,14 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
     if (!booking) return;
     setMarkPaidBusy(true); setError(''); setNotice('');
     try {
-      const charge = Number(booking.charge ?? 0);
-      const commission = Number(booking.commission ?? 0);
-      const received = Math.max(charge - commission, 0);
-      const payload = {
-        id: booking.id,
-        name: booking.name,
-        numOfGuests: booking.numOfGuests,
-        agency: booking.agency,
-        roomId: booking.roomId,
-        customerTypeId: booking.customerTypeId ?? null,
-        country: booking.country ?? null,
-        startDate: booking.startDate,
-        endDate: booking.endDate,
-        numOfNights: booking.numOfNights,
-        charge: booking.charge,
-        commission: booking.commission,
-        received: received.toFixed(2),
-        dueDate: booking.dueDate ?? null,
-        status: 'paid',
-        identification: booking.identification ?? null,
-        afm: booking.afm ?? null,
-        email: booking.email ?? null,
-        tel: booking.tel ?? null,
-        voucher: booking.voucher ?? null,
-        taxRefNumber: booking.taxRefNumber ?? null,
-        invoiceNumber: booking.invoiceNumber ?? null,
-        extraInfo: booking.extraInfo ?? null,
-        platformReservationId: booking.platformReservationId ?? null,
-      };
+      const form = bookingToForm(booking);
+      const balance = Math.max(0, Number(booking.balance ?? 0));
+      form.status = 'paid';
+      form.payments = [
+        ...form.payments,
+        { paymentDate: today, amount: balance.toFixed(2), method: 'Cash', note: '' },
+      ];
+      const payload = { ...toBookingPayload(form), id: booking.id };
       const updated = await updateBooking(payload);
       setBookings((current) => current.map((b) => b.id === updated.id ? updated : b));
       setNotice(t('Booking marked as fully paid: {name}.', { name: updated.name || booking.name || booking.id }));
@@ -282,8 +268,11 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
 
   return (
     <main className="app-shell">
-      <AppHeader currentPage="dashboard" modeId={mode.id} isAdmin={isAdmin} canAccessReports={canAccessReports} currentUser={currentUser} onLogout={handleLogout} allowedResourceTypes={allowedResourceTypes} />
+      <AppHeader currentPage="dashboard" modeId={mode.id} isAdmin={isAdmin} canAccessReports={canAccessReports} currentUser={currentUser} onLogout={handleLogout} allowedResourceTypes={types} />
       <PageHelp pageId="dashboard" />
+      {noAssets && (
+        <section className="panel"><div className="panel-heading"><div><h2>{t('No assets yet')}</h2><p>{isAdmin ? t('Create your first asset to start booking.') : t('No assets configured yet. Ask an admin to add one.')}</p></div>{isAdmin && <a className="button button-primary" href="/?page=booking-options">{t('Add asset')}</a>}</div></section>
+      )}
       {error && <p className="feedback feedback-error" role="alert">{error}</p>}
       {notice && <p className="feedback feedback-success" role="status">{notice}</p>}
 
@@ -315,6 +304,7 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
         </div>
       </section>
 
+      {mode.housekeeping && (
       <section className="panel" aria-label={t('Housekeeping / turnover today')}>
         <div className="panel-heading">
           <div>
@@ -337,7 +327,7 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
               <thead>
                 <tr>
                   {canManageHousekeeping && <th>{t('Actions')}</th>}
-                  <th>{t('Room')}</th>
+                  <th>{t(mode.resourceLabel)}</th>
                   <th>{t('Housekeeping')}</th>
                   <th>{t('Departures today')}</th>
                   <th>{t('Arrivals today')}</th>
@@ -358,7 +348,8 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
                       {canManageHousekeeping && (
                         <td>
                           <div className="action-row">
-                            {HOUSEKEEPING_OPTIONS.map((status) => {
+                            {(options.housekeepingStatuses || []).map((option) => {
+                              const status = option.id;
                               const isCurrent = row.housekeepingStatus === status;
                               return (
                                 <button
@@ -390,6 +381,7 @@ export function DashboardPage({ allowedResourceTypes = ['rooms'] } = {}) {
           </div>
         )}
       </section>
+      )}
 
       <section id="dashboard-arrivals" className="panel" aria-label={t('Arrivals today')}>
         <div className="panel-heading"><div><h2>{t('Arrivals today')}</h2></div></div>

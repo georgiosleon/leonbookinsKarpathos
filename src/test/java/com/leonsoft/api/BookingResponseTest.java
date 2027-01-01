@@ -15,7 +15,7 @@ class BookingResponseTest {
         booking.setStartDate(java.time.LocalDate.parse("2026-06-20"));
         booking.setEndDate(java.time.LocalDate.parse("2026-06-23"));
 
-        BookingResponse response = BookingResponse.from(booking, List.of(), List.of(), List.of());
+        BookingResponse response = BookingResponse.from(booking, List.of());
 
         assertEquals("20/06/2026", response.startDate());
         assertEquals("23/06/2026", response.endDate());
@@ -27,13 +27,13 @@ class BookingResponseTest {
         booking.setStartDate(null);
         booking.setEndDate(null);
 
-        BookingResponse response = BookingResponse.from(booking, List.of(), List.of(), List.of());
+        BookingResponse response = BookingResponse.from(booking, List.of());
 
         assertNull(response.startDate());
         assertNull(response.endDate());
         assertEquals("booking-1", response.id());
         assertEquals("Ada", response.name());
-        assertEquals("APT 2", response.roomName());
+        assertEquals("APT 2", response.assetName());
         assertEquals("active", response.status());
     }
 
@@ -44,7 +44,7 @@ class BookingResponseTest {
         booking.setPassThroughTotal(new java.math.BigDecimal("16.00"));
         booking.setCostsTotal(new java.math.BigDecimal("20.00"));
 
-        BookingResponse response = BookingResponse.from(booking, List.of(), List.of(), List.of());
+        BookingResponse response = BookingResponse.from(booking, List.of());
 
         assertEquals(new java.math.BigDecimal("64.00"), response.netAfterBookingCosts());
     }
@@ -54,8 +54,8 @@ class BookingResponseTest {
         booking.setId("booking-1");
         booking.setName("Ada");
         booking.setAgency("Agency");
-        booking.setRoomId("room-1");
-        booking.setRoomName("APT 2");
+        booking.setAssetId("room-1");
+        booking.setAssetName("APT 2");
         booking.setNumOfGuests(2);
         booking.setNumOfNights(3);
         booking.setGrossTotal(new java.math.BigDecimal("100.0"));

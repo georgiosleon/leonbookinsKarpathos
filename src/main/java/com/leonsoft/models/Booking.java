@@ -63,11 +63,14 @@ public class Booking {
     @Column(name = "agency")
     private String agency;
 
-    @Column(name = "room_id", nullable = false)
-    private String roomId;
+    @Column(name = "asset_id", nullable = false)
+    private String assetId;
+
+    @Column(name = "asset_type")
+    private String assetType;
 
     @Transient
-    private String roomName;
+    private String assetName;
 
     @Column(name = "customer_type_id")
     private String customerTypeId;

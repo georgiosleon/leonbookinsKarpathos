@@ -1,26 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
-import { estimateClimateFee, mergePassThroughSuggestions, nightsBetween } from '../bookingLogic.js';
-import { suggestPassThroughs } from '../bookingApi.js';
+import { useRef, useState } from 'react';
+import { mergePassThroughSuggestions, nightsBetween } from '../bookingLogic.js';
+import { suggestFees } from '../bookingApi.js';
 import { formatMoney, useLanguage } from '../i18n.jsx';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { FinancialLinesTable } from './FinancialLinesTable.jsx';
-import { COST_CATEGORIES } from '../financeCategories.js';
+import { useOptions } from '../optionsContext.jsx';
 
-const PAYMENT_METHODS = [
-  { value: 'Cash', labelKey: 'Cash', emoji: '💵' },
-  { value: 'Bank transfer', labelKey: 'Bank transfer', emoji: '🏦' },
-  { value: 'Card', labelKey: 'Card', emoji: '💳' },
-  { value: 'Revolut/Online', labelKey: 'Revolut/Online', emoji: '🌐' },
-  { value: 'Other', labelKey: 'Other', emoji: '📦' },
-];
-
-const PASS_THROUGH_NAMES = [
-  { value: 'Climate fee', labelKey: 'Climate fee', emoji: '🌿' },
-  { value: 'City tax', labelKey: 'City tax', emoji: '🏙️' },
-  { value: 'Tourism tax', labelKey: 'Tourism tax', emoji: '🧳' },
-  { value: 'Cleaning fee (pass-through)', labelKey: 'Cleaning fee (pass-through)', emoji: '🧹' },
-  { value: 'Other', labelKey: 'Other', emoji: '📦' },
-];
+const OPTION_EMOJIS = {
+  Cash: '💵',
+  'Bank transfer': '🏦',
+  Card: '💳',
+  'Revolut/Online': '🌐',
+  Other: '📦',
+  'Climate fee': '🌿',
+  'City tax': '🏙️',
+  'Tourism tax': '🧳',
+  'Cleaning fee (pass-through)': '🧹',
+};
 
 function todayAsIsoDate() {
   const now = new Date();
@@ -48,12 +44,14 @@ function optionsWithCustomValues(baseOptions, rows, key) {
 
 export function FinancialsSection({ form, onChange, mode, canManage, savedBooking = null }) {
   const { locale, t } = useLanguage();
+  const { options } = useOptions();
   const [pendingRemove, setPendingRemove] = useState(null);
   const [pendingMarkPaid, setPendingMarkPaid] = useState(false);
   const [autoCalcNotice, setAutoCalcNotice] = useState('');
   const [autoCalcBusy, setAutoCalcBusy] = useState(false);
   const [pendingGrossAdd, setPendingGrossAdd] = useState(null);
-  const [ruleClimateFee, setRuleClimateFee] = useState(null);
+  const [suggestions, setSuggestions] = useState([]);
+  const [suggestionsFor, setSuggestionsFor] = useState(null);
   const nextRowId = useRef(0);
 
   const newRowId = () => `new-${++nextRowId.current}`;
@@ -63,8 +61,6 @@ export function FinancialsSection({ form, onChange, mode, canManage, savedBookin
   const passThroughTotal = sumAmounts(form.passThroughs);
   const balance = Math.round((gross - received) * 100) / 100;
   const net = Math.round((gross - passThroughTotal - costTotal) * 100) / 100;
-  const actualClimateFee = sumAmounts((form.passThroughs || []).filter((p) => (p.name || '').trim().toLowerCase() === 'climate fee'));
-  const climateMismatch = ruleClimateFee != null && Math.abs(actualClimateFee - ruleClimateFee) > 0.005;
   const savedNet = savedBooking?.netAfterBookingCosts != null && Number.isFinite(Number(savedBooking.netAfterBookingCosts))
     ? Number(savedBooking.netAfterBookingCosts) : null;
   const savedNetMismatch = savedNet != null && Math.abs(net - savedNet) > 0.005;
@@ -86,12 +82,6 @@ export function FinancialsSection({ form, onChange, mode, canManage, savedBookin
   if (pendingGrossAdd && Number(form.grossTotal || 0) === pendingGrossAdd.grossAtCalc) {
     warnings.push(t('Pass-throughs added ({amount}). Gross total includes pass-throughs — add the fee if it is not already included.', { amount: formatMoney(pendingGrossAdd.amount, locale) }));
   }
-  if (climateMismatch) {
-    warnings.push(t('Climate fee line ({actual}) differs from configured rules ({expected}); run Auto-calc climate fee.', {
-      actual: formatMoney(actualClimateFee, locale),
-      expected: formatMoney(ruleClimateFee, locale),
-    }));
-  }
 
   function updateList(kind, updater) {
     onChange({ ...form, [kind]: updater([...(form[kind] || [])]) });
@@ -104,6 +94,11 @@ export function FinancialsSection({ form, onChange, mode, canManage, savedBookin
   function changeRow(kind, index, key, value) {
     updateList(kind, (rows) => {
       rows[index] = { ...rows[index], [key]: value };
+      // Convenience: when pass-through category chosen and name empty, auto-fill name from category label.
+      if (kind === 'passThroughs' && key === 'category' && value && !rows[index].name) {
+        const cat = (options.categoryDefinitions || []).find((c) => c.id === value);
+        if (cat) rows[index] = { ...rows[index], name: cat.label };
+      }
       return rows;
     });
   }
@@ -136,62 +131,91 @@ export function FinancialsSection({ form, onChange, mode, canManage, savedBookin
   }
 
   const stayNights = nightsBetween(form.startDate, form.endDate);
-  const canAutoCalc = Boolean(form.roomId) && stayNights > 0;
+  const canAutoCalc = Boolean(form.assetId) && stayNights > 0;
 
-  useEffect(() => {
-    let active = true;
-    if (!canAutoCalc) {
-      setRuleClimateFee(null);
-      return undefined;
-    }
-    Promise.resolve(suggestPassThroughs(form.roomId, form.startDate, form.endDate))
-      .then((suggestions) => {
-        if (!active) return;
-        const climate = (suggestions || []).find((s) => (s.name || '').trim().toLowerCase() === 'climate fee');
-        setRuleClimateFee(climate ? Number(climate.amount) || 0 : null);
-      })
-      .catch(() => { if (active) setRuleClimateFee(null); });
-    return () => { active = false; };
-  }, [form.roomId, form.startDate, form.endDate, canAutoCalc]);
+  function rowsForSuggestionKind(kind) {
+    if (kind === 'COST') return form.costs || [];
+    if (kind === 'EXPENSE') return form.expenses || [];
+    return form.passThroughs || [];
+  }
 
-  async function autoCalcPassThroughs() {
+  function suggestionStatus(suggestion) {
+    const kind = suggestion.lineKind || 'PASSTHROUGH';
+    const rows = rowsForSuggestionKind(kind);
+    const byId = suggestion.sourceRuleId ? rows.find((r) => r.sourceRuleId === suggestion.sourceRuleId) : null;
+    const byName = rows.find((r) => ((r.name || r.category || '')).toLowerCase() === ((suggestion.name || '')).toLowerCase());
+    const match = byId || byName;
+    if (!match) return 'new';
+    const amount = Number(match.amount ?? match.total ?? 0);
+    const sameAmount = Math.abs(amount - (Number(suggestion.amount) || 0)) <= 0.005;
+    return sameAmount ? 'applied' : 'changed';
+  }
+
+  async function fetchSuggestions() {
     if (!canAutoCalc || autoCalcBusy) return;
     setAutoCalcBusy(true);
     setAutoCalcNotice('');
-    setPendingGrossAdd(null);
-    let suggestions = null;
     try {
-      suggestions = await suggestPassThroughs(form.roomId, form.startDate, form.endDate);
+      const netTotal = (Number(form.grossTotal || 0) - (form.costs || []).reduce((sum, c) => sum + (Number(c.total || 0) || 0), 0)).toFixed(2);
+      const result = await suggestFees(form.assetId, form.startDate, form.endDate, form.grossTotal, form.numberOfGuests, netTotal);
+      const list = Array.isArray(result) ? result : [];
+      setSuggestions(list);
+      setSuggestionsFor({ assetId: form.assetId, startDate: form.startDate, endDate: form.endDate, grossTotal: String(form.grossTotal||''), guests: String(form.numberOfGuests||''), costs: JSON.stringify(form.costs||[]) });
+      if (list.length === 0) setAutoCalcNotice(t('No fee rules matched this booking. You can add lines manually.'));
     } catch {
-      suggestions = null;
+      setAutoCalcNotice(t('Auto-calc rules unavailable; enter lines manually.'));
+    } finally {
+      setAutoCalcBusy(false);
     }
-    const fallback = !Array.isArray(suggestions) || suggestions.length === 0;
-    const noticeParts = [];
-    if (fallback) {
-      const selectedResource = mode.resources.find((r) => r.id === form.roomId);
-      const amount = estimateClimateFee(form.startDate, form.endDate, selectedResource);
-      suggestions = [{
-        name: 'Climate fee',
-        amount: Number(amount).toFixed(2),
-        note: `${stayNights} nights (auto)`,
-        sourceRuleId: 'FALLBACK_CLIMATE_FEE',
-      }];
-      noticeParts.push(t('Auto-calc rules unavailable; using the seasonal climate fee estimate.'));
+  }
+
+  function applySuggestionToKind(kind, rows, suggestion) {
+    const next = [...rows];
+    const idxById = suggestion.sourceRuleId ? next.findIndex((r) => r.sourceRuleId === suggestion.sourceRuleId) : -1;
+    const idxByName = next.findIndex((r) => ((r.name || r.category || '')).toLowerCase() === ((suggestion.name || '')).toLowerCase());
+    const idx = idxById >= 0 ? idxById : idxByName;
+    if (kind === 'COST') {
+      const row = { clientId: idx >= 0 ? next[idx].clientId : newRowId(), category: suggestion.category || suggestion.name || '', amount: String(Number(suggestion.amount || 0).toFixed(2)), note: suggestion.note || '', sourceRuleId: suggestion.sourceRuleId || null, ...(idx >= 0 ? { id: next[idx].id } : {}) };
+      if (idx >= 0) next[idx] = { ...next[idx], ...row }; else next.push(row);
+      return next;
     }
-    const beforeRows = [...(form.passThroughs || [])];
-    const { rows: nextRows, skippedManual } = mergePassThroughSuggestions(
-      beforeRows,
-      suggestions,
-      { fallbackRuleId: fallback ? 'FALLBACK_CLIMATE_FEE' : null, createId: newRowId },
-    );
-    onChange({ ...form, passThroughs: nextRows });
-    for (const name of skippedManual) {
-      noticeParts.push(t('Kept manually edited "{name}" line; auto-calc did not overwrite it.', { name }));
+    if (kind === 'EXPENSE') {
+      const row = { clientId: idx >= 0 ? next[idx].clientId : newRowId(), category: suggestion.category || suggestion.name || '', amount: String(Number(suggestion.amount || 0).toFixed(2)), note: suggestion.note || '', sourceRuleId: suggestion.sourceRuleId || null, date: form.startDate || todayAsIsoDate(), vendor: '', ...(idx >= 0 ? { id: next[idx].id } : {}) };
+      if (idx >= 0) next[idx] = { ...next[idx], ...row }; else next.push(row);
+      return next;
     }
-    if (noticeParts.length) setAutoCalcNotice(noticeParts.join(' '));
-    const addedAmount = Math.round((sumAmounts(nextRows) - sumAmounts(beforeRows)) * 100) / 100;
+    // PASSTHROUGH
+    const { rows: merged } = mergePassThroughSuggestions(rows, [suggestion], { createId: newRowId });
+    return merged;
+  }
+
+  function applySuggestion(suggestion) {
+    const kind = suggestion.lineKind || 'PASSTHROUGH';
+    const beforeRows = rowsForSuggestionKind(kind);
+    const nextRows = applySuggestionToKind(kind, beforeRows, suggestion);
+    const patch = kind === 'COST' ? { costs: nextRows } : kind === 'EXPENSE' ? { expenses: nextRows } : { passThroughs: nextRows };
+    onChange({ ...form, ...patch });
+    if (kind === 'PASSTHROUGH') {
+      const addedAmount = Math.round((sumAmounts(nextRows) - sumAmounts(beforeRows)) * 100) / 100;
+      if (addedAmount > 0.005) setPendingGrossAdd({ amount: addedAmount, grossAtCalc: gross });
+    }
+  }
+
+  function applyAllSuggestions() {
+    if (!suggestions.length) return;
+    let nextForm = { ...form };
+    const beforePass = [...(form.passThroughs || [])];
+    let nextPass = beforePass;
+    suggestions.forEach((s) => {
+      const kind = s.lineKind || 'PASSTHROUGH';
+      if (kind === 'COST') nextForm.costs = applySuggestionToKind('COST', nextForm.costs || [], s);
+      else if (kind === 'EXPENSE') nextForm.expenses = applySuggestionToKind('EXPENSE', nextForm.expenses || [], s);
+      else nextPass = applySuggestionToKind('PASSTHROUGH', nextPass, s);
+    });
+    nextForm.passThroughs = nextPass;
+    onChange(nextForm);
+    const addedAmount = Math.round((sumAmounts(nextPass) - sumAmounts(beforePass)) * 100) / 100;
     if (addedAmount > 0.005) setPendingGrossAdd({ amount: addedAmount, grossAtCalc: gross });
-    setAutoCalcBusy(false);
   }
 
   function addFeeToGross() {
@@ -202,20 +226,33 @@ export function FinancialsSection({ form, onChange, mode, canManage, savedBookin
     setAutoCalcNotice('');
   }
 
+  const toSelectOption = (item) => {
+    const value = item.id ?? item.value;
+    const label = item.label ?? item.value;
+    const emoji = item.emoji ?? OPTION_EMOJIS[value] ?? '';
+    return { value, label: emoji ? `${emoji} ${t(label)}` : t(label) };
+  };
   const paymentMethods = optionsWithCustomValues(
-    PAYMENT_METHODS.map(({ value, labelKey, emoji }) => ({ value, label: `${emoji} ${t(labelKey)}` })),
+    (options.paymentMethods || []).map(toSelectOption),
     form.payments,
     'method',
   );
   const costCategories = optionsWithCustomValues(
-    COST_CATEGORIES.map(({ value, labelKey, emoji }) => ({ value, label: `${emoji} ${t(labelKey)}` })),
+    (options.costCategories || []).map(toSelectOption),
     form.costs,
     'category',
   );
   const passThroughNames = optionsWithCustomValues(
-    PASS_THROUGH_NAMES.map(({ value, labelKey, emoji }) => ({ value, label: `${emoji} ${t(labelKey)}` })),
+    (options.passThroughNames || []).map(toSelectOption),
     form.passThroughs,
     'name',
+  );
+  const passThroughCategories = optionsWithCustomValues(
+    (options.categoryDefinitions || [])
+      .filter((c) => c.kind === 'PASSTHROUGH' && c.active && (!c.appliesToAssetType || c.appliesToAssetType === mode?.id))
+      .map((c) => ({ value: c.id, label: c.icon ? `${c.icon} ${t(c.label)}` : t(c.label) })),
+    form.passThroughs,
+    'category',
   );
 
   return (
@@ -296,13 +333,6 @@ export function FinancialsSection({ form, onChange, mode, canManage, savedBookin
                 <small>{savedNetMismatch ? t('Unsaved financial changes') : t('Matches saved booking')}</small>
               </div>
             )}
-            {ruleClimateFee != null && (
-              <div className="fin-check-item">
-                <span>{t('Climate fee per rules')}</span>
-                <strong>{formatMoney(ruleClimateFee, locale)}</strong>
-                <small>{t('Line: {amount}', { amount: formatMoney(actualClimateFee, locale) })}</small>
-              </div>
-            )}
           </div>
           <div className="finance-warnings" role="status">
             {warnings.length === 0
@@ -359,41 +389,77 @@ export function FinancialsSection({ form, onChange, mode, canManage, savedBookin
               title={t('Pass-throughs (collect & remit)')}
               subtitle={t('Collected & remitted')}
               columns={[
-                { key: 'name', label: t('Name'), type: 'select', placeholder: t('Select'), options: passThroughNames },
+                { key: 'category', label: t('Category'), type: 'select', placeholder: t('Select'), options: passThroughCategories },
+                { key: 'name', label: t('Name'), type: 'text', placeholder: t('Name') },
                 { key: 'note', label: t('Note'), type: 'text' },
                 { key: 'amount', label: t('Amount (€)'), type: 'number', className: 'fin-amount' },
               ]}
               rows={form.passThroughs || []}
               total={passThroughTotal}
               addLabel={t('Add line')}
-              emptyMessage={t('No pass-throughs yet. Climate fee can be auto-calculated.')}
+              emptyMessage={t('No pass-throughs yet.')}
               removeAriaLabel={t('Remove pass-through')}
               removeConfirmMessage={t('Remove this pass-through?')}
               removeKind="passThroughs"
               actions={(
-                <div className="fin-auto-calc">
-                  <button
-                    type="button"
-                    className="button button-muted"
-                    disabled={!canAutoCalc || autoCalcBusy}
-                    title={canAutoCalc ? undefined : t('Select a room and stay dates first')}
-                    onClick={autoCalcPassThroughs}
-                  >
-                    {t('Auto-calc climate fee')}
-                  </button>
-                  {pendingGrossAdd && Number(form.grossTotal || 0) === pendingGrossAdd.grossAtCalc && (
-                    <button type="button" className="button button-primary" onClick={addFeeToGross}>
-                      {t('Add {amount} to Gross total', { amount: formatMoney(pendingGrossAdd.amount, locale) })}
+                <div className="fin-auto-calc" style={{display:'grid', gap:'8px'}}>
+                  <div style={{display:'flex', gap:'8px', flexWrap:'wrap', alignItems:'center'}}>
+                    <button
+                      type="button"
+                      className="button button-muted"
+                      disabled={!canAutoCalc || autoCalcBusy}
+                      title={canAutoCalc ? undefined : t('Select a resource and stay dates first')}
+                      onClick={fetchSuggestions}
+                    >
+                      {autoCalcBusy ? t('Loading...') : t('Get fee suggestions')}
                     </button>
-                  )}
-                  <small className="field-hint">
-                    {canAutoCalc
-                      ? t('Gross total is the guest charge including pass-throughs.')
-                      : t('Select a room and stay dates first')}
-                  </small>
+                    {suggestions.length > 0 && (
+                      <button type="button" className="button button-muted" onClick={applyAllSuggestions}>
+                        {t('Apply all suggestions')}
+                      </button>
+                    )}
+                    {pendingGrossAdd && Number(form.grossTotal || 0) === pendingGrossAdd.grossAtCalc && (
+                      <button type="button" className="button button-primary" onClick={addFeeToGross}>
+                        {t('Add {amount} to Gross total', { amount: formatMoney(pendingGrossAdd.amount, locale) })}
+                      </button>
+                    )}
+                    <small className="field-hint">
+                      {canAutoCalc
+                        ? t('Suggestions are calculated from fee rules. Review before applying.')
+                        : t('Select a resource and stay dates first')}
+                    </small>
+                  </div>
+                  {suggestions.length > 0 && (() => {
+                    const stale = suggestionsFor && (suggestionsFor.assetId !== form.assetId || suggestionsFor.startDate !== form.startDate || suggestionsFor.endDate !== form.endDate || suggestionsFor.grossTotal !== String(form.grossTotal||'') || suggestionsFor.guests !== String(form.numberOfGuests||'') || suggestionsFor.costs !== JSON.stringify(form.costs||[]));
+                    return (
+                    <div className="field-hint" style={{display:'grid', gap:'6px'}}>
+                      {stale && <div style={{color:'#b26a00'}}>⚠ {t('Inputs changed since suggestions were calculated. Recalculate to refresh math.')}</div>}
+                      {suggestions.map((s, idx) => {
+                        const status = suggestionStatus(s);
+                        return (
+                          <div key={`${s.sourceRuleId || s.name}-${idx}`} style={{display:'grid', gap:'4px', padding:'6px 0', borderBottom:'1px solid #eee'}}>
+                            <div style={{display:'flex', gap:'8px', alignItems:'center', flexWrap:'wrap'}}>
+                              <span><strong>{s.name}</strong> — {formatMoney(Number(s.amount || 0), locale)}</span>
+                              <span style={{opacity:0.75}}>[{s.lineKind || 'PASSTHROUGH'}{s.category ? ` / ${s.category}` : ''}]</span>
+                              <span>{status === 'applied' ? `✓ ${t('Applied')}` : status === 'changed' ? `⚠ ${t('Changed')}` : t('Not added')}</span>
+                              {status !== 'applied' && (
+                                <button type="button" className="button button-muted" onClick={() => applySuggestion(s)}>
+                                  {status === 'changed' ? t('Update') : t('Add')}
+                                </button>
+                              )}
+                            </div>
+                            <div style={{opacity:0.85, fontFamily:'monospace', fontSize:'0.92em'}}>
+                              {t('Why')}: {s.note || t('rule match')} → {formatMoney(Number(s.amount || 0), locale)}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    );
+                  })()}
                 </div>
               )}
-              onAdd={() => addRow('passThroughs', { name: '', amount: '', note: '' })}
+              onAdd={() => addRow('passThroughs', { category: '', name: '', amount: '', note: '' })}
               onChangeRow={(index, key, value) => changeRow('passThroughs', index, key, value)}
               onRequestRemove={requestRemove}
             />

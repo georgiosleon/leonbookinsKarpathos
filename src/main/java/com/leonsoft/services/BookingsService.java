@@ -2,7 +2,7 @@ package com.leonsoft.services;
 
 import com.leonsoft.api.BookingRequest;
 import com.leonsoft.models.Booking;
-import com.leonsoft.models.Room;
+import com.leonsoft.models.Asset;
 import com.leonsoft.models.User;
 import com.leonsoft.repositories.BookingRepository;
 import java.time.LocalDate;
@@ -25,29 +25,31 @@ public class BookingsService {
     private static final java.util.concurrent.ConcurrentHashMap<String, Object> ROOM_LOCKS = new java.util.concurrent.ConcurrentHashMap<>();
 
     private final BookingRepository bookingRepository;
-    private final RoomService resourceService;
+    private final AssetService assetService;
     private final CustomerTypeService customerTypeService;
     private final BookingAgencyService bookingAgencyService;
     private final GuestCountOptionService guestCountOptionService;
     private final BookingAvailabilityPolicy availabilityPolicy;
     private final BookingOverlapChecker overlapChecker;
     private final CurrentUserProvider currentUserProvider;
-    private final BookingFinancialsService financialsService;
+    private final FinancialLedgerService financialsService;
     private final TransactionTemplate transactionTemplate;
+    private final AuditService auditService;
 
     public BookingsService(
             BookingRepository bookingRepository,
-            RoomService resourceService,
+            AssetService assetService,
             CustomerTypeService customerTypeService,
             BookingAgencyService bookingAgencyService,
             GuestCountOptionService guestCountOptionService,
             BookingAvailabilityPolicy availabilityPolicy,
             BookingOverlapChecker overlapChecker,
             CurrentUserProvider currentUserProvider,
-            BookingFinancialsService financialsService,
-            TransactionTemplate transactionTemplate) {
+            FinancialLedgerService financialsService,
+            TransactionTemplate transactionTemplate,
+            AuditService auditService) {
         this.bookingRepository = bookingRepository;
-        this.resourceService = resourceService;
+        this.assetService = assetService;
         this.customerTypeService = customerTypeService;
         this.bookingAgencyService = bookingAgencyService;
         this.guestCountOptionService = guestCountOptionService;
@@ -56,6 +58,7 @@ public class BookingsService {
         this.currentUserProvider = currentUserProvider;
         this.financialsService = financialsService;
         this.transactionTemplate = transactionTemplate;
+        this.auditService = auditService;
     }
 
     private boolean canModifyBooking() {
@@ -67,12 +70,13 @@ public class BookingsService {
         User currentUser = currentUserProvider.getCurrentUser().orElse(null);
         String username = currentUser != null ? currentUser.getUsername() : "unknown";
         long started = System.nanoTime();
-        log.info("action=booking_create status=start user={} roomId={} start={} end={}", username, booking.getRoomId(), booking.getStartDate(), booking.getEndDate());
+        log.info("action=booking_create status=start user={} assetId={} start={} end={}", username, booking.getAssetId(), booking.getStartDate(), booking.getEndDate());
         booking.setId(UUID.randomUUID().toString());
         if (currentUser != null) booking.setUser(currentUser);
         Booking saved = saveWithNormalizedValues(booking, null, request);
-        log.info("action=booking_create status=success user={} bookingId={} roomId={} bookingStatus={} nights={} grossTotal={} durationMs={}",
-                username, saved.getId(), saved.getRoomId(), saved.getStatus(), saved.getNumOfNights(), saved.getGrossTotal(), (System.nanoTime() - started) / 1_000_000);
+        log.info("action=booking_create status=success user={} bookingId={} assetId={} bookingStatus={} nights={} grossTotal={} durationMs={}",
+                username, saved.getId(), saved.getAssetId(), saved.getStatus(), saved.getNumOfNights(), saved.getGrossTotal(), (System.nanoTime() - started) / 1_000_000);
+        auditService.record("CREATE", "Booking", saved.getId(), "asset=" + saved.getAssetId() + " name=" + saved.getName() + " " + saved.getStartDate() + ".." + saved.getEndDate());
         return saved;
     }
 
@@ -87,19 +91,20 @@ public class BookingsService {
         if (!canModifyBooking()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to update this booking.");
         }
-        log.info("action=booking_update status=start user={} bookingId={} roomId={} start={} end={}", username, booking.getId(), booking.getRoomId(), booking.getStartDate(), booking.getEndDate());
+        log.info("action=booking_update status=start user={} bookingId={} assetId={} start={} end={}", username, booking.getId(), booking.getAssetId(), booking.getStartDate(), booking.getEndDate());
         booking.setRequestDateTime(existing.getRequestDateTime());
         booking.setUser(existing.getUser());
         Booking saved = saveWithNormalizedValues(booking, existing, request);
-        log.info("action=booking_update status=success user={} bookingId={} roomId={} bookingStatus={} nights={} grossTotal={} durationMs={}",
-                username, saved.getId(), saved.getRoomId(), saved.getStatus(), saved.getNumOfNights(), saved.getGrossTotal(), (System.nanoTime() - started) / 1_000_000);
+        log.info("action=booking_update status=success user={} bookingId={} assetId={} bookingStatus={} nights={} grossTotal={} durationMs={}",
+                username, saved.getId(), saved.getAssetId(), saved.getStatus(), saved.getNumOfNights(), saved.getGrossTotal(), (System.nanoTime() - started) / 1_000_000);
+        auditService.record("UPDATE", "Booking", saved.getId(), "asset=" + saved.getAssetId() + " name=" + saved.getName() + " " + saved.getStartDate() + ".." + saved.getEndDate() + " status=" + saved.getStatus());
         return saved;
     }
 
     private Booking saveWithNormalizedValues(Booking booking, Booking existing, BookingRequest request) {
-        Room resource = resourceService.requireExisting(booking.getRoomId());
+        Asset resource = assetService.requireExisting(booking.getAssetId());
         if (!resource.isActive()) {
-            boolean sameExistingResource = existing != null && booking.getRoomId().equals(existing.getRoomId());
+            boolean sameExistingResource = existing != null && booking.getAssetId().equals(existing.getAssetId());
             if (!sameExistingResource) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected room is not available.");
         }
         if (booking.getAgency() != null && !booking.getAgency().isBlank()) {
@@ -130,9 +135,9 @@ public class BookingsService {
             return transactionTemplate.execute(status -> {
                 if (edDate.isAfter(stDate)
                         && overlapChecker.blocksAvailability(booking.getStatus())
-                        && availabilityPolicy.preventsOverlap(resource.getType())
+                        && availabilityPolicy.preventsOverlap(resource.getAssetType())
                         && overlapChecker.hasOverlap(booking, stDate, edDate)) {
-                    log.warn("action=booking_save status=conflict roomId={} bookingId={} start={} end={} bookingStatus={}", resource.getId(), booking.getId(), stDate, edDate, booking.getStatus());
+                    log.warn("action=booking_save status=conflict assetId={} bookingId={} start={} end={} bookingStatus={}", resource.getId(), booking.getId(), stDate, edDate, booking.getStatus());
                     throw new ResponseStatusException(HttpStatus.CONFLICT, "Resource is not available for those dates.");
                 }
 
@@ -142,9 +147,10 @@ public class BookingsService {
                 booking.setGrossTotal(BookingsUtils.normalizeMoney(booking.getGrossTotal()));
 
                 Booking saved = bookingRepository.save(booking);
-                financialsService.replaceLines(saved.getId(), request);
+                financialsService.replaceLines(saved.getId(), saved.getAssetId(), saved.getAssetType(), request);
                 financialsService.loadTotals(saved);
-                saved.setRoomName(resource.getName());
+                saved.setAssetName(resource.getName());
+                saved.setAssetType(resource.getAssetType());
                 saved.setCustomerTypeName(resolvedCustomerType != null ? resolvedCustomerType.label() : null);
                 return saved;
             });
@@ -161,9 +167,10 @@ public class BookingsService {
         if (!canModifyBooking()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to delete this booking.");
         }
-        financialsService.deleteByBookingId(bookingId);
+        financialsService.deleteBookingLines(bookingId);
         bookingRepository.deleteById(bookingId);
         log.info("action=booking_delete status=success user={} bookingId={} durationMs={}", username, bookingId, (System.nanoTime() - started) / 1_000_000);
+        auditService.record("DELETE", "Booking", bookingId, "deleted");
         return true;
     }
 
@@ -172,16 +179,16 @@ public class BookingsService {
         User currentUser = currentUserProvider.getCurrentUser().orElse(null);
         if (currentUser == null) return List.of();
         List<Booking> bookings = bookingRepository.findAllByOrderByStartDateAsc();
-        Map<String, String> roomNames = resourceService.namesById();
+        Map<String, String> assetNames = assetService.namesById();
         Map<String, String> customerTypeNames = customerTypeService.namesById();
         for (Booking booking : bookings) {
-            String name = roomNames.get(booking.getRoomId());
-            if (name != null && !name.isBlank()) booking.setRoomName(name);
+            String name = assetNames.get(booking.getAssetId());
+            if (name != null && !name.isBlank()) booking.setAssetName(name);
             if (booking.getCustomerTypeId() != null) booking.setCustomerTypeName(customerTypeNames.get(booking.getCustomerTypeId()));
         }
         financialsService.loadTotals(bookings);
         return bookings;
     }
 
-    public BookingFinancialsService financials() { return financialsService; }
+    public FinancialLedgerService financials() { return financialsService; }
 }
