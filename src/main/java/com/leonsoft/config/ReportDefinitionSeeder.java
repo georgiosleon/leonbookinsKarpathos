@@ -19,7 +19,6 @@ public class ReportDefinitionSeeder {
     @PostConstruct
     @Transactional
     public void seed() {
-        if (repo.count() > 0) return;
         List<ReportDefinition> defs = List.of(
             new ReportDefinition("profit-by-asset", "Profit by asset", "Gross, costs, pass-throughs, expenses, net by asset.", "PROFIT", null, true, 1,
                 "{\"groupBy\":\"asset\",\"showChart\":true,\"chart\":\"bar\",\"filters\":{\"dateRange\":true,\"assetType\":true,\"asset\":true}}"),
@@ -29,10 +28,17 @@ public class ReportDefinitionSeeder {
                 "{\"groupBy\":\"category\",\"showChart\":true,\"chart\":\"bar\",\"filters\":{\"dateRange\":true,\"assetType\":true,\"asset\":true}}"),
             new ReportDefinition("bookings-summary", "Bookings list & summary", "Bookings in period with totals and filters.", "BOOKINGS", null, true, 4,
                 "{\"groupBy\":\"none\",\"showChart\":false,\"chart\":\"none\",\"filters\":{\"dateRange\":true,\"assetType\":true,\"asset\":true,\"agency\":true,\"customerType\":true,\"name\":true,\"paymentStatus\":true}}"),
-            new ReportDefinition("rooms-statutory", "Rooms statutory (Greek)", "AADE / climate fee / stayover statutory reports for rooms.", "STATUTORY_PLUGIN", "rooms", true, 5,
+            new ReportDefinition("cash-forecast", "Cash forecast", "Expected incoming money from unpaid balances (due date / arrival).", "CASH_FORECAST", null, true, 5,
+                "{\"groupBy\":\"dueDate\",\"showChart\":false,\"chart\":\"none\",\"filters\":{\"dateRange\":true,\"assetType\":true,\"asset\":false,\"horizon\":true}}"),
+            new ReportDefinition("rooms-statutory", "Rooms statutory (Greek)", "AADE / climate fee / stayover statutory reports for rooms.", "STATUTORY_PLUGIN", "rooms", true, 6,
                 "{\"pluginId\":\"rooms-statutory\",\"filters\":{\"month\":true,\"year\":true,\"asset\":true}}")
         );
-        repo.saveAll(defs);
-        log.info("Seeded default report definitions: {}", defs.size());
+        int added = 0;
+        for (ReportDefinition def : defs) {
+            if (repo.existsById(def.getId())) continue;
+            repo.save(def);
+            added++;
+        }
+        if (added > 0) log.info("Seeded missing report definitions: {}", added);
     }
 }

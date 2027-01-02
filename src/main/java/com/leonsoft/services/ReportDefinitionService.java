@@ -55,7 +55,7 @@ public class ReportDefinitionService {
     }
 
     private static void validate(ReportDefinition r) {
-        if (!List.of("PROFIT", "BOOKINGS", "EXPENSES_BY_CATEGORY", "STATUTORY_PLUGIN").contains(r.getKind())) {
+        if (!List.of("PROFIT", "BOOKINGS", "EXPENSES_BY_CATEGORY", "STATUTORY_PLUGIN", "CASH_FORECAST").contains(r.getKind())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported report kind: " + r.getKind());
         }
         if (r.getConfigJson() != null) {

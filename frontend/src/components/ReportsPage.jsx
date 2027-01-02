@@ -11,7 +11,7 @@ import {
   downloadReportPdf,
   fetchEnabledReportDefinitions,
 } from '../bookingApi.js';
-import { selectBookingsForReport, summarizeBookings } from '../reportLogic.js';
+import { selectBookingsForReport, summarizeBookings, buildCashForecast, CASH_FORECAST_HORIZONS } from '../reportLogic.js';
 
 import { formatMoney, useLanguage } from '../i18n.jsx';
 
@@ -34,6 +34,36 @@ function currentMonthRange() {
 
 function stored(key, fallback) {
   try { const v = window.localStorage.getItem(key); return v == null || v === '' ? fallback : v; } catch { return fallback; }
+}
+
+function Money({ value, direction = 'neutral', title }) {
+  const { locale } = useLanguage();
+  const cfg = direction === 'in'
+    ? { arrow: '↑', color: '#15803d', label: 'Inflow' }
+    : direction === 'out'
+    ? { arrow: '↓', color: '#dc2626', label: 'Outflow' }
+    : { arrow: '•', color: '#64748b', label: 'Neutral' };
+  return (
+    <span style={{ whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }} title={title || cfg.label}>
+      <span aria-label={cfg.label} style={{ color: cfg.color, fontWeight: 800, fontSize: '0.9em', lineHeight: 1 }}>{cfg.arrow}</span>
+      <span>{formatMoney(value, locale)}</span>
+    </span>
+  );
+}
+
+function DirectionLegend({ t }) {
+  const item = (arrow, color, label) => (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', marginRight: '0.75rem' }}>
+      <span style={{ color, fontWeight: 800 }}>{arrow}</span><span>{label}</span>
+    </span>
+  );
+  return (
+    <p className="muted small" style={{ marginTop: '0.5rem' }}>
+      {item('↑', '#15803d', t('Inflow'))}
+      {item('↓', '#dc2626', t('Outflow'))}
+      {item('•', '#64748b', t('Neutral / pass-through'))}
+    </p>
+  );
 }
 function store(key, value) {
   try { if (value == null || value === '') window.localStorage.removeItem(key); else window.localStorage.setItem(key, value); } catch {}
@@ -144,6 +174,7 @@ export function ReportsPage({ allowedResourceTypes } = {}) {
     else if (kind === 'EXPENSES_BY_CATEGORY') setReportSection('profit'); // shown inside profit view
     else if (kind === 'BOOKINGS') setReportSection('bookings');
     else if (kind === 'STATUTORY_PLUGIN') setReportSection('compliance');
+    else if (kind === 'CASH_FORECAST') setReportSection('cash');
     setReportAssetType(def.assetType || 'ALL');
     setReportAssetId('');
   }
@@ -247,7 +278,7 @@ export function ReportsPage({ allowedResourceTypes } = {}) {
         <section className="panel"><div className="panel-heading"><div><h2>{t('No assets yet')}</h2><p>{isAdmin ? t('Create your first asset to start booking.') : t('No assets configured yet. Ask an admin to add one.')}</p></div>{isAdmin && <a className="button button-primary" href="/?page=booking-options">{t('Add asset')}</a>}</div></section>
       )}
       <div className="print-only" style={{ marginBottom: '12px' }}>
-        <strong>{t('Reports')}</strong> — {t(reportSection === 'profit' ? 'Profit reports' : reportSection === 'compliance' ? 'Compliance reports' : 'Bookings report')} — {range.startDate} → {range.endDate}
+        <strong>{t('Reports')}</strong> — {t(reportSection === 'profit' ? 'Profit reports' : reportSection === 'compliance' ? 'Compliance reports' : reportSection === 'cash' ? 'Cash forecast' : 'Bookings report')} — {range.startDate} → {range.endDate}
       </div>
 
       <div className="toolbar" aria-label={t('Reports sections')} style={{ marginBottom: '1rem', display:'flex', gap:'8px', flexWrap:'wrap', alignItems:'end' }}>
@@ -259,10 +290,10 @@ export function ReportsPage({ allowedResourceTypes } = {}) {
             </select>
           </label>
         ) : null}
-        {[{id:'bookings', label:t('Bookings report')}, {id:'profit', label:t('Profit reports')}, {id:'compliance', label:t('Compliance reports')}].map((item) => (
+        {[{id:'bookings', label:t('Bookings report')}, {id:'cash', label:t('Cash forecast')}, {id:'profit', label:t('Profit reports')}, {id:'compliance', label:t('Compliance reports')}].map((item) => (
           <button key={item.id} type="button" className={`button ${reportSection===item.id ? 'button-primary' : 'button-muted'}`} onClick={()=>{
             setReportSection(item.id);
-            const match = reportDefs.find((d) => (item.id === 'bookings' && d.kind === 'BOOKINGS') || (item.id === 'profit' && (d.kind === 'PROFIT' || d.kind === 'EXPENSES_BY_CATEGORY')) || (item.id === 'compliance' && d.kind === 'STATUTORY_PLUGIN'));
+            const match = reportDefs.find((d) => (item.id === 'bookings' && d.kind === 'BOOKINGS') || (item.id === 'cash' && d.kind === 'CASH_FORECAST') || (item.id === 'profit' && (d.kind === 'PROFIT' || d.kind === 'EXPENSES_BY_CATEGORY')) || (item.id === 'compliance' && d.kind === 'STATUTORY_PLUGIN'));
             if (match) setSelectedReportDefId(match.id);
             else setSelectedReportDefId('');
           }} aria-pressed={reportSection===item.id}>
@@ -381,10 +412,11 @@ export function ReportsPage({ allowedResourceTypes } = {}) {
           <section className="report-summary-grid" aria-label={t('Period totals')}>
             <SummaryCard label={t('Bookings')} value={summary.totalBookings} detail={t('{count} active/paid', { count: summary.activeBookings })} />
             <SummaryCard label={t('Nights')} value={summary.nights} detail={t('Active and paid bookings')} />
-            <SummaryCard label={t('Gross total')} value={formatMoney(summary.grossTotal, locale)} detail={t('Active/paid bookings')} />
-            <SummaryCard label={t('Received')} value={formatMoney(summary.receivedTotal, locale)} detail={t('Payments received')} />
-            <SummaryCard label={t('Outstanding balance')} value={formatMoney(summary.balance, locale)} detail={t('Gross total - received')} />
+            <SummaryCard label={t('Gross total')} value={<Money value={summary.grossTotal} direction="in" />} detail={t('Active/paid bookings')} />
+            <SummaryCard label={t('Received')} value={<Money value={summary.receivedTotal} direction="in" />} detail={t('Payments received')} />
+            <SummaryCard label={t('Outstanding balance')} value={<Money value={summary.balance} direction={Number(summary.balance) > 0 ? 'in' : 'neutral'} />} detail={t('Gross total - received')} />
           </section>
+          <DirectionLegend t={t} />
 
           <SummaryTable
             title={t('By {resource}', { resource: t(mode.resourceLabel).toLocaleLowerCase(locale) })}
@@ -478,6 +510,8 @@ export function ReportsPage({ allowedResourceTypes } = {}) {
 
 
       </>)}
+
+      {reportSection === 'cash' && <CashForecastPanel bookings={bookings} t={t} locale={locale} assetType={reportAssetType === 'ALL' ? '' : reportAssetType} />}
 
       {reportSection === 'profit' && <FinancialReportsPanel locale={locale} t={t} mode="profit" reportAssetType={reportAssetType} reportAssetId={reportAssetId} typeOptions={typeOptions} assetOptions={assetOptions} onTypeChange={setReportAssetType} onAssetChange={setReportAssetId} reportConfig={selectedReportConfig} />}
       {reportSection === 'compliance' && <FinancialReportsPanel locale={locale} t={t} mode={{ reportMode: 'compliance', statutoryLinks: (reportAssetType !== 'ALL' ? (config.bookingModes[reportAssetType]?.statutoryLinks || []) : []) }} reportAssetType={reportAssetType} reportAssetId={reportAssetId} typeOptions={typeOptions} assetOptions={assetOptions} onTypeChange={setReportAssetType} onAssetChange={setReportAssetId} reportConfig={selectedReportConfig} />}
@@ -605,13 +639,14 @@ function FinancialReportsPanel({ locale, t, mode = 'profit', reportAssetType = '
             exportPdf(`/api/v1/financial-reports/profit/pdf?${q.toString()}`, `profit-${from}-${to}${suffix}.pdf`);
           }}>{t('Export PDF')}</button></div>
           <div className="report-summary-grid" style={{marginTop:'0.75rem'}}>
-            <SummaryCard label={t('Gross total')} value={money(profit.grossRent)} detail={t('Total charged (incl. pass-throughs)')} />
-            <SummaryCard label={t('Booking costs')} value={money(profit.commission)} detail={t('Per-booking costs (commission, cleaning, etc.)')} />
-            <SummaryCard label={t('Climate fee (pass-through)')} value={money(profit.climateFeePassThrough)} detail={t('Statutory climate fee collected')} />
-            <SummaryCard label={t('Other pass-throughs')} value={money(profit.otherPassThroughs)} detail={t('Other collected & remitted lines')} />
-            <SummaryCard label={t('Property expenses')} value={money(profit.ownerExpenses)} detail={t('From Expenses page')} />
-            <SummaryCard label={t('Net before tax')} value={money(profit.netBeforeOwnerTax)} detail={t('Gross - pass-throughs - booking costs - property expenses')} />
+            <SummaryCard label={t('Gross total')} value={<Money value={profit.grossRent} direction="in" />} detail={t('Total charged (incl. pass-throughs)')} />
+            <SummaryCard label={t('Booking costs')} value={<Money value={profit.commission} direction="out" />} detail={t('Per-booking costs (commission, cleaning, etc.)')} />
+            <SummaryCard label={t('Climate fee (pass-through)')} value={<Money value={profit.climateFeePassThrough} direction="neutral" />} detail={t('Statutory climate fee collected')} />
+            <SummaryCard label={t('Other pass-throughs')} value={<Money value={profit.otherPassThroughs} direction="neutral" />} detail={t('Other collected & remitted lines')} />
+            <SummaryCard label={t('Property expenses')} value={<Money value={profit.ownerExpenses} direction="out" />} detail={t('From Expenses page')} />
+            <SummaryCard label={t('Net before tax')} value={<Money value={profit.netBeforeOwnerTax} direction={Number(profit.netBeforeOwnerTax) >= 0 ? 'in' : 'out'} />} detail={t('Gross - pass-throughs - booking costs - property expenses')} />
           </div>
+          <DirectionLegend t={t} />
           {checks && (
             <div className="fin-checks" aria-label={t('Financial checks')}>
               <div className="fin-checks-head"><h4>{t('Financial checks')}</h4></div>
@@ -646,7 +681,7 @@ function FinancialReportsPanel({ locale, t, mode = 'profit', reportAssetType = '
           <div className="report-table-wrap" role="region" aria-label={t('Profit by property')} tabIndex="0" style={{marginTop:'1rem'}}>
             <table className="report-table report-table-stack"><thead><tr><th>{reportConfig?.groupBy === 'month' ? t('Month') : t('Property')}</th><th>{t('Type')}</th><th className="num">{t('Bookings')}</th><th className="num">{t('Nights')}</th><th className="num">{t('Gross total')}</th><th className="num">{t('Booking costs')}</th><th className="num">{t('Property expenses')}</th><th className="num">{t('Net before tax')}</th></tr></thead>
             <tbody>
-              {(profit.rows||[]).map((r)=>(<tr key={r.assetId}><th scope="row" data-label={t('Property')}>{r.assetName}</th><td data-label={t('Type')}>{r.assetType || '—'}</td><td data-label={t('Bookings')} className="num">{r.bookings}</td><td data-label={t('Nights')} className="num">{r.nights}</td><td data-label={t('Gross total')} className="num">{money(r.grossRent)}</td><td data-label={t('Booking costs')} className="num">{money(r.commission)}</td><td data-label={t('Property expenses')} className="num">{money(r.ownerExpenses)}</td><td data-label={t('Net before tax')} className="num">{money(r.netBeforeOwnerTax)}</td></tr>))}
+              {(profit.rows||[]).map((r)=>(<tr key={r.assetId}><th scope="row" data-label={t('Property')}>{r.assetName}</th><td data-label={t('Type')}>{r.assetType || '—'}</td><td data-label={t('Bookings')} className="num">{r.bookings}</td><td data-label={t('Nights')} className="num">{r.nights}</td><td data-label={t('Gross total')} className="num"><Money value={r.grossRent} direction="in" /></td><td data-label={t('Booking costs')} className="num"><Money value={r.commission} direction="out" /></td><td data-label={t('Property expenses')} className="num"><Money value={r.ownerExpenses} direction="out" /></td><td data-label={t('Net before tax')} className="num"><Money value={r.netBeforeOwnerTax} direction={Number(r.netBeforeOwnerTax) >= 0 ? 'in' : 'out'} /></td></tr>))}
               {(!profit.rows||profit.rows.length===0) && <tr><td colSpan="8" className="report-empty-row">{t('No data for this period.')}</td></tr>}
             </tbody></table>
           </div>
@@ -705,6 +740,187 @@ function FinancialReportsPanel({ locale, t, mode = 'profit', reportAssetType = '
 }
 
 
+function CashForecastPanel({ bookings, t, locale, assetType = '' }) {
+  const [horizon, setHorizon] = useState(stored('reports.cash.horizon', '1m'));
+  const [customFrom, setCustomFrom] = useState(stored('reports.cash.from', ''));
+  const [customTo, setCustomTo] = useState(stored('reports.cash.to', ''));
+  useEffect(() => { store('reports.cash.horizon', horizon); }, [horizon]);
+  useEffect(() => { store('reports.cash.from', customFrom); store('reports.cash.to', customTo); }, [customFrom, customTo]);
+
+  const forecast = useMemo(() => buildCashForecast(bookings, {
+    today: new Date(),
+    horizon,
+    from: customFrom,
+    to: customTo,
+    assetType,
+  }), [bookings, horizon, customFrom, customTo, assetType]);
+
+  const horizonLabels = {
+    '1w': t('1 week'),
+    '2w': t('2 weeks'),
+    '3w': t('3 weeks'),
+    '1m': t('1 month'),
+    '2m': t('2 months'),
+    '3m': t('3 months'),
+    '6m': t('6 months'),
+    'all': t('All upcoming'),
+    'custom': t('Custom'),
+  };
+
+  const windowLabel = forecast.window.to
+    ? `${forecast.window.from} → ${forecast.window.to}`
+    : `${forecast.window.from} → ${t('All upcoming')}`;
+
+  return (
+    <section className="panel" aria-label={t('Cash forecast')}>
+      <div className="panel-heading">
+        <div>
+          <h2>{t('Cash forecast')}</h2>
+          <p className="muted small">{t('Expected money coming in from unpaid booking balances. Uses due date, or arrival date when no due date is set.')}</p>
+        </div>
+        <div className="report-actions">
+          <button type="button" className="button button-primary" onClick={() => {
+            const q = new URLSearchParams({ from: forecast.window.from || forecast.todayIso });
+            if (forecast.window.to) q.set('to', forecast.window.to);
+            if (assetType) q.set('assetType', assetType);
+            downloadReportPdf(`/api/v1/financial-reports/cash-forecast/pdf?${q.toString()}`, `cash-forecast-${forecast.window.from || forecast.todayIso}-${forecast.window.to || 'upcoming'}.pdf`);
+          }}>{t('Export PDF')}</button>
+        </div>
+      </div>
+
+      <div className="toolbar" style={{ marginBottom: '1rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'end' }}>
+        <label className="field" style={{ minWidth: 180 }}>
+          <span>{t('Horizon')}</span>
+          <select value={horizon} onChange={(e) => setHorizon(e.target.value)}>
+            {CASH_FORECAST_HORIZONS.map((id) => <option key={id} value={id}>{horizonLabels[id] || id}</option>)}
+          </select>
+        </label>
+        {horizon === 'custom' && (
+          <>
+            <label className="field"><span>{t('From')}</span><input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} /></label>
+            <label className="field"><span>{t('To')}</span><input type="date" value={customTo} min={customFrom || undefined} onChange={(e) => setCustomTo(e.target.value)} /></label>
+          </>
+        )}
+        <div className="muted small" style={{ paddingBottom: '0.5rem' }}>{windowLabel}</div>
+      </div>
+
+      <div className="report-summary-grid" style={{ marginBottom: '1rem' }}>
+        <SummaryCard label={t('Expected inflow')} value={<Money value={forecast.totals.balance} direction="in" />} detail={t('{count} booking(s) in selected window', { count: forecast.totals.count })} />
+        <SummaryCard label={t('Overdue balance')} value={<Money value={forecast.overdueTotals.balance} direction={forecast.overdueTotals.balance > 0 ? 'out' : 'neutral'} />} detail={t('{count} overdue booking(s)', { count: forecast.overdueTotals.count })} />
+        <SummaryCard label={t('Gross (window)')} value={<Money value={forecast.totals.gross} direction="neutral" />} detail={t('Contract value for bookings in window')} />
+        <SummaryCard label={t('Already received (window)')} value={<Money value={forecast.totals.received} direction="in" />} detail={t('Payments already recorded')} />
+      </div>
+      <DirectionLegend t={t} />
+
+      <div className="table-wrap" style={{ marginTop: '1rem' }}>
+        <h3 style={{ marginBottom: '0.5rem' }}>{t('Future inflow at a glance')}</h3>
+        <table className="report-table report-table-stack">
+          <thead>
+            <tr>
+              <th>{t('Horizon')}</th>
+              <th className="num">{t('Bookings')}</th>
+              <th className="num">{t('Expected inflow')}</th>
+              <th className="num">{t('Already received')}</th>
+              <th className="num">{t('Gross total')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {forecast.horizonTotals.map((row) => (
+              <tr key={row.id} style={row.id === horizon ? { background: '#f0fdf4' } : undefined}>
+                <td data-label={t('Horizon')}>{horizonLabels[row.id] || row.id}</td>
+                <td data-label={t('Bookings')} className="num">{row.count}</td>
+                <td data-label={t('Expected inflow')} className="num"><Money value={row.balance} direction="in" /></td>
+                <td data-label={t('Already received')} className="num"><Money value={row.received} direction="in" /></td>
+                <td data-label={t('Gross total')} className="num"><Money value={row.gross} direction="neutral" /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="table-wrap" style={{ marginTop: '1rem' }}>
+        <h3 style={{ marginBottom: '0.5rem' }}>{t('Expected incoming payments')}</h3>
+        {forecast.rows.length === 0 ? (
+          <p className="muted">{t('No unpaid balances in this window.')}</p>
+        ) : (
+          <table className="report-table report-table-stack">
+            <thead>
+              <tr>
+                <th>{t('Expected date')}</th>
+                <th>{t('Asset')}</th>
+                <th>{t('Guest')}</th>
+                <th>{t('Status')}</th>
+                <th className="num">{t('Gross total')}</th>
+                <th className="num">{t('Received')}</th>
+                <th className="num">{t('Balance due')}</th>
+                <th>{t('Date basis')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {forecast.rows.map((row) => (
+                <tr key={row.id}>
+                  <td data-label={t('Expected date')}>{row.expectedDate}</td>
+                  <td data-label={t('Asset')}>{row.assetName || row.assetId || '—'}</td>
+                  <td data-label={t('Guest')}>{row.name || '—'}</td>
+                  <td data-label={t('Status')}>{row.status || '—'}</td>
+                  <td data-label={t('Gross total')} className="num"><Money value={row.gross} direction="neutral" /></td>
+                  <td data-label={t('Received')} className="num"><Money value={row.received} direction="in" /></td>
+                  <td data-label={t('Balance due')} className="num"><Money value={row.balance} direction="in" /></td>
+                  <td data-label={t('Date basis')}>{row.dateSource === 'dueDate' ? t('Due date') : row.dateSource === 'arrival' ? t('Arrival (estimated)') : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr style={{ fontWeight: 700, borderTop: '2px solid #cbd5e1' }}>
+                <td>{t('Total')}</td>
+                <td></td>
+                <td></td>
+                <td>{t('{count} booking(s)', { count: forecast.totals.count })}</td>
+                <td className="num"><Money value={forecast.totals.gross} direction="neutral" /></td>
+                <td className="num"><Money value={forecast.totals.received} direction="in" /></td>
+                <td className="num"><Money value={forecast.totals.balance} direction="in" /></td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        )}
+      </div>
+
+      {forecast.overdueRows.length > 0 && (
+        <div className="table-wrap" style={{ marginTop: '1rem' }}>
+          <h3 style={{ marginBottom: '0.5rem' }}>{t('Overdue (before today)')}</h3>
+          <table className="report-table report-table-stack">
+            <thead>
+              <tr>
+                <th>{t('Expected date')}</th>
+                <th>{t('Asset')}</th>
+                <th>{t('Guest')}</th>
+                <th className="num">{t('Balance due')}</th>
+                <th>{t('Date basis')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {forecast.overdueRows.map((row) => (
+                <tr key={row.id}>
+                  <td data-label={t('Expected date')}>{row.expectedDate}</td>
+                  <td data-label={t('Asset')}>{row.assetName || '—'}</td>
+                  <td data-label={t('Guest')}>{row.name || '—'}</td>
+                  <td data-label={t('Balance due')} className="num"><Money value={row.balance} direction="in" /></td>
+                  <td data-label={t('Date basis')}>{row.dateSource === 'dueDate' ? t('Due date') : row.dateSource === 'arrival' ? t('Arrival (estimated)') : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <p className="muted small" style={{ marginTop: '1rem' }}>
+        {t('Calculation: balance = gross total − received. Includes Active/Paid bookings with balance > 0. Date uses due date when set, otherwise arrival date (estimated). Cancelled bookings excluded.')}
+      </p>
+    </section>
+  );
+}
+
 function SummaryCard({ label, value, detail }) {
   return (
     <article className="report-summary-card">
@@ -751,7 +967,6 @@ function SummaryTable({ title, note, firstColumn, rows, locale, t }) {
     receivedTotal: acc.receivedTotal + (Number(row.receivedTotal) || 0),
     balance: acc.balance + (Number(row.balance) || 0),
   }), { bookings: 0, nights: 0, grossTotal: 0, receivedTotal: 0, balance: 0 });
-  const money = (v) => formatMoney(v, locale);
   return (
     <section className="panel" aria-labelledby={`${title}-heading`}>
       <details open>
@@ -779,9 +994,9 @@ function SummaryTable({ title, note, firstColumn, rows, locale, t }) {
                   <th scope="row">{row.name}</th>
                   <td>{row.bookings}</td>
                   <td>{row.nights}</td>
-                  <td>{money(row.grossTotal)}</td>
-                  <td>{money(row.receivedTotal)}</td>
-                  <td>{money(row.balance)}</td>
+                  <td><Money value={row.grossTotal} direction="in" /></td>
+                  <td><Money value={row.receivedTotal} direction="in" /></td>
+                  <td><Money value={row.balance} direction={Number(row.balance) > 0 ? 'in' : 'neutral'} /></td>
                 </tr>
               ))}
               {rows.length === 0 && (
@@ -794,9 +1009,9 @@ function SummaryTable({ title, note, firstColumn, rows, locale, t }) {
                   <th scope="row">{t('Total')}</th>
                   <td>{totals.bookings}</td>
                   <td>{totals.nights}</td>
-                  <td>{money(totals.grossTotal)}</td>
-                  <td>{money(totals.receivedTotal)}</td>
-                  <td>{money(totals.balance)}</td>
+                  <td><Money value={totals.grossTotal} direction="in" /></td>
+                  <td><Money value={totals.receivedTotal} direction="in" /></td>
+                  <td><Money value={totals.balance} direction={Number(totals.balance) > 0 ? 'in' : 'neutral'} /></td>
                 </tr>
               </tfoot>
             )}

@@ -226,6 +226,37 @@
                 </executions>
             </plugin>
 
+            <plugin>
+                <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>copy-tech-docs</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.outputDirectory}/public/docs</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${project.basedir}</directory>
+                                    <includes>
+                                        <include>tech-doc.md</include>
+                                <include>business.md</include>
+                                <include>kids-guide.md</include>
+                                <include>README.md</include>
+                                <include>INSTALL.md</include>
+                                <include>DEMO_DATA.md</include>
+                                <include>MATH_PROOF.md</include>
+                                <include>TECH_STACK_PROTOCOLS.md</include>
+                                    </includes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
         </plugins>
     </build>
 

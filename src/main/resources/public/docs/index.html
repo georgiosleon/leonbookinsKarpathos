@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AssetFlow Docs</title>
+  <style>
+    :root { --bg:#f4f7fb; --ink:#172033; --muted:#5f6f85; --card:#fff; --line:#dbe4ef; --blue:#1769aa; --green:#1f7a45; --rose:#d96c8a; }
+    *{box-sizing:border-box} body{margin:0;font:16px/1.55 system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,#eef4fb,#f7f9fc);}
+    .wrap{max-width:1100px;margin:0 auto;padding:24px}
+    .hero{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 10px 30px rgba(23,32,51,.06);margin-bottom:16px}
+    h1{margin:0 0 6px;font-size:2rem} .muted{color:var(--muted)}
+    .groups{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+    .group-btn,.doc-btn,.nav-btn{border:1px solid #b7c4d6;background:#fff;color:var(--ink);padding:10px 14px;border-radius:10px;cursor:pointer;font:inherit}
+    .group-btn.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+    .group-btn.kids.active{background:var(--rose);border-color:var(--rose)}
+    .layout{display:grid;grid-template-columns:280px 1fr;gap:16px}
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 8px 24px rgba(23,32,51,.05)}
+    .doc-list{display:grid;gap:8px}
+    .doc-btn{text-align:left} .doc-btn.active{border-color:var(--blue);background:#eef6ff}
+    .viewer-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+    .nav{display:flex;gap:8px;align-items:center}
+    .nav-btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+    .page-indicator{color:var(--muted);font-size:.95rem}
+    .content{min-height:60vh;padding:8px 4px;overflow:auto}
+    .content h1,.content h2,.content h3{line-height:1.25}
+    .content pre{background:#172033;color:#eef4fb;padding:14px;border-radius:10px;overflow:auto}
+    .content code{background:#eef4fb;padding:2px 5px;border-radius:6px}
+    .content pre code{background:transparent;padding:0}
+    .content table{border-collapse:collapse;width:100%;margin:12px 0}
+    .content th,.content td{border:1px solid var(--line);padding:8px;vertical-align:top}
+    .content th{background:#f6f9fc;text-align:left}
+    .content blockquote{margin:12px 0;padding:10px 14px;border-left:4px solid var(--blue);background:#f6f9fc}
+    .badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:.85rem;background:#eef6ff;color:var(--blue);margin-right:6px}
+    .badge.kid{background:#fff0f5;color:#b44b6a}
+    a{color:var(--blue)}
+    @media (max-width: 900px){.layout{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap">
+        <div>
+          <h1>📚 AssetFlow Docs</h1>
+          <p class="muted">Read about the app before you sign in. Choose a group, then flip through the docs like a small book.</p>
+        </div>
+        <label style="font-weight:600;color:#53627a">🌐 Language
+          <select id="langSelect" style="display:block;min-width:180px;margin-top:6px;padding:10px 12px;border:1px solid #b7c4d6;border-radius:10px;font:inherit;background:#fff"></select>
+        </label>
+      </div>
+      <div class="groups" id="groups"></div>
+      <div><span class="badge kid">Kids / All ages</span><span class="badge">Business</span><span class="badge">Technical</span><span class="badge">Setup</span></div>
+      <p class="muted" id="langNote" style="margin-top:10px"></p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+        <a id="kidsPdfLink" class="nav-btn" href="/docs/download/kids-guide.pdf?lang=en" style="text-decoration:none;">⬇️ Kids PDF</a>
+        <a id="proPdfLink" class="nav-btn primary" href="/docs/download/pro-guide.pdf?lang=en" style="text-decoration:none;">⬇️ Pro PDF</a>
+      </div>
+    </div>
+    <div class="layout">
+      <aside class="panel">
+        <h2 style="margin-top:0">Docs</h2>
+        <div class="doc-list" id="docList"></div>
+        <p class="muted" style="margin-top:14px"><a href="/login">← Back to login</a></p>
+      </aside>
+      <main class="panel">
+        <div class="viewer-head">
+          <div>
+            <h2 id="docTitle" style="margin:0">Select a doc</h2>
+            <div class="page-indicator" id="docMeta"></div>
+          </div>
+          <div class="nav">
+            <button class="nav-btn" id="prevBtn">← Prev</button>
+            <span class="page-indicator" id="pageIndicator"></span>
+            <button class="nav-btn primary" id="nextBtn">Next →</button>
+          </div>
+        </div>
+        <article class="content" id="content">Loading…</article>
+      </main>
+    </div>
+  </div>
+<script>
+const languages = [
+  {code:'en', name:'English'},{code:'el', name:'Ελληνικά'},{code:'fr', name:'Français'},{code:'de', name:'Deutsch'},
+  {code:'it', name:'Italiano'},{code:'pl', name:'Polski'},{code:'es', name:'Español'},{code:'ro', name:'Română'},
+  {code:'nl', name:'Nederlands'},{code:'pt', name:'Português'},{code:'cs', name:'Čeština'},{code:'hu', name:'Magyar'},{code:'sv', name:'Svenska'}
+];
+const groups = [
+  { id:'kids', label:'🧒 Kids / All ages', className:'kids', docs:[
+    {file:'kids-guide.md', title:'Kids Guide (playful)'}
+  ]},
+  { id:'business', label:'💼 Business / Owners', docs:[
+    {file:'business.md', title:'Business & Use Cases'},
+    {file:'MATH_PROOF.md', title:'Money Math Proof & Examples'}
+  ]},
+  { id:'tech', label:'🛠️ Technical', docs:[
+    {file:'tech-doc.md', title:'Technical Doc (C4/UML/Math)'},
+    {file:'TECH_STACK_PROTOCOLS.md', title:'Tech Stack & Protocols'}
+  ]},
+  { id:'setup', label:'⚙️ Setup / Demo', docs:[
+    {file:'README.md', title:'README'},
+    {file:'INSTALL.md', title:'Install Guide'},
+    {file:'DEMO_DATA.md', title:'Demo Data'}
+  ]}
+];
+let currentGroup = groups[0];
+let currentIndex = 0;
+let loadToken = 0;
+let currentLang = localStorage.getItem('assetflow.docs.lang') || 'en';
+if (!languages.some(l=>l.code===currentLang)) currentLang='en';
+const groupsEl = document.getElementById('groups');
+const docListEl = document.getElementById('docList');
+const contentEl = document.getElementById('content');
+const titleEl = document.getElementById('docTitle');
+const metaEl = document.getElementById('docMeta');
+const pageIndicatorEl = document.getElementById('pageIndicator');
+
+function escapeHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function plantUmlUrl(code){
+  const utf8 = unescape(encodeURIComponent(code));
+  let hex = '';
+  for (let i=0;i<utf8.length;i++){ hex += utf8.charCodeAt(i).toString(16).padStart(2,'0'); }
+  return 'https://www.plantuml.com/plantuml/svg/~h' + hex;
+}
+function renderMarkdown(md){
+  const lines = md.replace(/\r\n/g,'\n').split('\n');
+  let html='', inCode=false, codeLang='', codeBuf=[], listType=null, inTable=false, tableRows=[];
+  const flushList=()=>{ if(listType){ html+=`</${listType}>`; listType=null; } };
+  const flushTable=()=>{ if(!inTable) return; if(tableRows.length){ html+='<table>'; tableRows.forEach((row,i)=>{ const cells=row.split('|').slice(1,-1).map(c=>c.trim()); if(i===1) return; const tag=i===0?'th':'td'; html+='<tr>'+cells.map(c=>`<${tag}>${inline(c)}</${tag}>`).join('')+'</tr>'; }); html+='</table>'; } inTable=false; tableRows=[]; };
+  const inline=(t)=>{ let s=escapeHtml(t);
+    s=s.replace(/`([^`]+)`/g,'<code>$1</code>');
+    s=s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+    s=s.replace(/\*([^*]+)\*/g,'<em>$1</em>');
+    s=s.replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+    return s; };
+  for (let i=0;i<lines.length;i++){
+    const line=lines[i];
+    if(line.startsWith('```')){
+      if(inCode){
+        const code = codeBuf.join('\n');
+        if ((codeLang||'').toLowerCase() === 'plantuml') {
+          const url = plantUmlUrl(code);
+          html += '<div style="margin:12px 0"><img alt="PlantUML diagram" src="'+url+'" style="max-width:100%;height:auto;border:1px solid #dbe4ef;border-radius:10px;background:#fff" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><pre style="display:none"><code>'+escapeHtml(code)+'</code></pre></div>';
+        } else {
+          html += '<pre><code>'+escapeHtml(code)+'</code></pre>';
+        }
+        inCode=false; codeLang=''; codeBuf=[];
+      } else {
+        flushList(); flushTable(); inCode=true; codeLang=line.slice(3).trim(); codeBuf=[];
+      }
+      continue;
+    }
+    if(inCode){ codeBuf.push(line); continue; }
+    if(/^\s*\|.*\|\s*$/.test(line)){ flushList(); inTable=true; tableRows.push(line); continue; } else { flushTable(); }
+    if(/^\s*$/.test(line)){ flushList(); continue; }
+    const h=line.match(/^(#{1,6})\s+(.*)$/);
+    if(h){ flushList(); const lvl=h[1].length; html+=`<h${lvl}>${inline(h[2])}</h${lvl}>`; continue; }
+    const bq=line.match(/^>\s?(.*)$/);
+    if(bq){ flushList(); html+=`<blockquote>${inline(bq[1])}</blockquote>`; continue; }
+    const ul=line.match(/^\s*[-*]\s+(.*)$/);
+    if(ul){ if(listType!=='ul'){ flushList(); html+='<ul>'; listType='ul'; } html+=`<li>${inline(ul[1])}</li>`; continue; }
+    const ol=line.match(/^\s*\d+\.\s+(.*)$/);
+    if(ol){ if(listType!=='ol'){ flushList(); html+='<ol>'; listType='ol'; } html+=`<li>${inline(ol[1])}</li>`; continue; }
+    flushList(); html+=`<p>${inline(line)}</p>`;
+  }
+  if(inCode) html+='</code></pre>'; flushList(); flushTable(); return html;
+}
+
+async function fetchDoc(file){
+  if (currentLang !== 'en') {
+    const localized = '/docs/' + currentLang + '/' + file;
+    const r = await fetch(localized, {cache:'no-store'});
+    if (r.ok) return { text: await r.text(), lang: currentLang, fallback:false };
+  }
+  const r2 = await fetch('/docs/' + file, {cache:'no-store'});
+  if (!r2.ok) throw new Error('Could not load ' + file);
+  return { text: await r2.text(), lang: 'en', fallback: currentLang !== 'en' };
+}
+async function loadDoc(){
+  const token = ++loadToken;
+  const doc=currentGroup.docs[currentIndex];
+  titleEl.textContent = doc.title;
+  metaEl.textContent = `${currentGroup.label} • ${doc.file}`;
+  pageIndicatorEl.textContent = `${currentIndex+1} / ${currentGroup.docs.length}`;
+  contentEl.innerHTML = '<p class="muted">Loading…</p>';
+  document.getElementById('langNote').textContent = '';
+  Array.from(docListEl.querySelectorAll('.doc-btn')).forEach((b,idx)=>b.classList.toggle('active', idx===currentIndex));
+  try {
+    const result = await fetchDoc(doc.file);
+    if (token !== loadToken) return;
+    const md = result.text;
+    if (result.fallback) document.getElementById('langNote').textContent = 'Translation not available for this doc/language yet — showing English.';
+    try {
+      contentEl.innerHTML = renderMarkdown(md);
+    } catch (renderErr) {
+      contentEl.innerHTML = '<p class="muted">Preview renderer issue. Showing plain text.</p><pre><code></code></pre>';
+      contentEl.querySelector('code').textContent = md;
+    }
+    contentEl.scrollTop = 0;
+  } catch (e) {
+    if (token !== loadToken) return;
+    contentEl.innerHTML = '<p class="muted">Could not load this document. Make sure the app build copied docs into <code>/docs</code>.</p><p class="muted">'+escapeHtml(String(e&&e.message||e))+'</p>';
+  }
+}
+function renderGroups(){
+  groupsEl.innerHTML='';
+  groups.forEach(g=>{
+    const b=document.createElement('button');
+    b.type='button';
+    b.className='group-btn '+(g.className||'')+(g.id===currentGroup.id?' active':'');
+    b.textContent=g.label;
+    b.onclick=()=>{ currentGroup=g; currentIndex=0; renderGroups(); renderDocs(); updatePdfLinks(); loadDoc(); };
+    groupsEl.appendChild(b);
+  });
+}
+function renderDocs(){
+  docListEl.innerHTML='';
+  currentGroup.docs.forEach((d,idx)=>{
+    const b=document.createElement('button');
+    b.type='button';
+    b.className='doc-btn'+(idx===currentIndex?' active':'');
+    b.textContent=d.title;
+    b.onclick=()=>{ try { currentIndex=idx; renderDocs(); loadDoc(); } catch(e){ console.error(e); } };
+    docListEl.appendChild(b);
+  });
+}
+document.getElementById('prevBtn').onclick=()=>{ try { currentIndex=(currentIndex-1+currentGroup.docs.length)%currentGroup.docs.length; renderDocs(); loadDoc(); } catch(e){ console.error(e); } };
+document.getElementById('nextBtn').onclick=()=>{ try { currentIndex=(currentIndex+1)%currentGroup.docs.length; renderDocs(); loadDoc(); } catch(e){ console.error(e); } };
+const langSelect = document.getElementById('langSelect');
+languages.forEach(l=>{ const o=document.createElement('option'); o.value=l.code; o.textContent=l.name; if(l.code===currentLang) o.selected=true; langSelect.appendChild(o); });
+function updatePdfLinks(){ const l=encodeURIComponent(currentLang||'en'); document.getElementById('kidsPdfLink').href='/docs/download/kids-guide.pdf?lang='+l; document.getElementById('proPdfLink').href='/docs/download/pro-guide.pdf?lang='+l; }
+langSelect.onchange = ()=>{ currentLang = langSelect.value; localStorage.setItem('assetflow.docs.lang', currentLang); updatePdfLinks(); loadDoc(); };
+
+const params = new URLSearchParams(location.search);
+const wanted = params.get('group');
+if (wanted) { const g = groups.find(x=>x.id===wanted); if (g) currentGroup=g; }
+renderGroups(); renderDocs(); updatePdfLinks(); loadDoc();
+</script>
+</body>
+</html>

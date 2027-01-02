@@ -97,9 +97,17 @@ public class DemoDataInitializer {
         apt2.setVatApplicable(false);
         apt2.getAttributes().put("stayover_fee_applicable", "false");
 
+        Asset apt3 = asset("room-apt3", "rooms", "APT 3", true, "Detached house (demo compliance)", 3);
+        apt3.setHousekeepingStatus("CLEAN");
+        apt3.setAmaNumber("00055544433");
+        apt3.setTaxProfile("INDIVIDUAL_1_2");
+        apt3.setClimateFeeType("DETACHED_GT_80");
+        apt3.setVatApplicable(true);
+        apt3.getAttributes().put("stayover_fee_applicable", "false");
+
         Asset boat = asset("boat-blue", "boats", "Blue Boat", true, "Small day boat", 1);
         Asset bike = asset("bike-city", "bikes", "City Bike 1", true, "City bike", 1);
-        assetRepository.saveAll(List.of(apt1, apt2, boat, bike));
+        assetRepository.saveAll(List.of(apt1, apt2, apt3, boat, bike));
 
         // Relative dates so dashboard shows arrivals/departures/stayovers today.
         LocalDate paidStart = today.minusDays(2);
@@ -115,10 +123,18 @@ public class DemoDataInitializer {
         LocalDate bikeStart = today.minusDays(3);
         LocalDate bikeEnd = today;                     // departs today
 
+        // Extra demo cases: overdue balance (cash-forecast), future booking (horizon), and compliance/climate-fee variety.
+        LocalDate overdueStart = today.minusDays(7);
+        LocalDate overdueEnd = today.minusDays(3);    // dueDate becomes end+1 = today-2 (overdue)
+        LocalDate futureStart = today.plusDays(10);
+        LocalDate futureEnd = today.plusDays(13);      // dueDate end+1 = today+14 (future horizon)
+
         booking("b-room-paid", apt1, "Maria Papadopoulou", "bookingcom", paidStart, paidEnd, 45000, "Paid room booking (stayover)", BookingStatus.PAID, 2, "GR", "ID12345", "INV-001", "maria@example.com", "+306900001111", "BCOM-100");
         booking("b-room-active", apt1, "John Smith", "direct", activeStart, activeEnd, 80000, "Active room booking (balance due)", BookingStatus.ACTIVE, 3, "GB", "PASS-UK-22", "INV-002", "john@example.com", "+447700900123", null);
         booking("b-room-closed", apt2, "Owner Block", "direct", closedStart, closedEnd, 30000, "Closed/blocking booking", BookingStatus.CLOSED, 1, "GR", null, null, null, null, null);
         booking("b-room-cancelled", apt2, "Cancelled Guest", "abnb", cancelledStart, cancelledEnd, 60000, "Cancelled booking (should not block)", BookingStatus.CANCELLED, 2, "DE", null, null, "cancel@example.com", null, "ABNB-999");
+        booking("b-room-overdue", apt2, "Elena Georgiou", "direct", overdueStart, overdueEnd, 36000, "Overdue balance demo (compliance/climate fee)", BookingStatus.ACTIVE, 2, "CY", "CY-7788", "INV-003", "elena@example.com", "+35799111222", null);
+        booking("b-room-future", apt3, "Thomas Muller", "bookingcom", futureStart, futureEnd, 72000, "Future booking demo (cash forecast horizon)", BookingStatus.ACTIVE, 4, "DE", "DE-4455", "INV-004", "thomas@example.com", "+491701234567", "BCOM-200");
         booking("b-boat-active", boat, "Nikos Boat", "walkin", boatStart, boatEnd, 24000, "Boat rental (arrives today)", BookingStatus.ACTIVE, 4, "GR", null, null, "nikos@example.com", "+306900002222", null);
         booking("b-bike-paid", bike, "Anna Bike", "direct", bikeStart, bikeEnd, 6000, "Bike rental (departs today)", BookingStatus.PAID, 1, "IT", null, null, "anna@example.com", null, null);
 
@@ -126,6 +142,7 @@ public class DemoDataInitializer {
         line("c1", "room-apt1", "rooms", "b-room-paid", FinancialLine.COST, paidStart, 4500, "COMMISSION", null, null, "Booking.com commission", null);
         line("pt1", "room-apt1", "rooms", "b-room-paid", FinancialLine.PASSTHROUGH, paidStart, 2400, "CLIMATE_FEE", "Climate fee", null, "Climate fee", "rule-climate-apt");
         line("p2", "room-apt1", "rooms", "b-room-active", FinancialLine.PAYMENT, activeStart, 30000, null, null, "Cash", "Deposit", null);
+        line("p2b", "room-apt1", "rooms", "b-room-active", FinancialLine.PAYMENT, activeStart.plusDays(1), 10000, null, null, "Card", "Second payment (installment)", null);
         line("c2", "room-apt1", "rooms", "b-room-active", FinancialLine.COST, activeStart, 2000, "CLEANING", null, null, "Cleaning", null);
         line("pt2", "room-apt1", "rooms", "b-room-active", FinancialLine.PASSTHROUGH, activeStart, 3200, "CLIMATE_FEE", "Climate fee", null, "Climate fee", "rule-climate-apt");
         line("p3", "boat-blue", "boats", "b-boat-active", FinancialLine.PAYMENT, boatStart, 10000, null, null, "Cash", "Deposit", null);
@@ -133,8 +150,19 @@ public class DemoDataInitializer {
         line("pt3", "boat-blue", "boats", "b-boat-active", FinancialLine.PASSTHROUGH, boatStart, 1200, "HARBOR_FEE", "Harbor fee", null, "Local harbor fee", null);
         line("p4", "bike-city", "bikes", "b-bike-paid", FinancialLine.PAYMENT, bikeStart, 6000, null, null, "Card", "Paid in full", null);
         line("c4", "bike-city", "bikes", "b-bike-paid", FinancialLine.COST, bikeStart, 300, "MAINTENANCE", null, null, "Service", null);
+        // Overdue room booking (past due date, balance due) + climate fee pass-through for compliance reports.
+        line("p5", "room-apt2", "rooms", "b-room-overdue", FinancialLine.PAYMENT, overdueStart, 10000, null, null, "Cash", "Partial payment", null);
+        line("pt5", "room-apt2", "rooms", "b-room-overdue", FinancialLine.PASSTHROUGH, overdueStart, 3200, "CLIMATE_FEE", "Climate fee", null, "Climate fee (compliance demo)", "rule-climate-apt");
+        line("c5", "room-apt2", "rooms", "b-room-overdue", FinancialLine.COST, overdueStart, 2000, "CLEANING", null, null, "Cleaning", null);
+
+        // Future room booking (upcoming expected cash-in) + detached-house climate fee rule coverage.
+        line("p6", "room-apt3", "rooms", "b-room-future", FinancialLine.PAYMENT, today.minusDays(1), 20000, null, null, "Bank transfer", "Advance deposit", null);
+        line("pt6", "room-apt3", "rooms", "b-room-future", FinancialLine.PASSTHROUGH, today.minusDays(1), 4500, "CLIMATE_FEE", "Climate fee", null, "Climate fee (detached >80 sqm)", "rule-climate-det-large");
+        line("c6", "room-apt3", "rooms", "b-room-future", FinancialLine.COST, today.minusDays(1), 3000, "COMMISSION", null, null, "Platform commission", null);
+
         line("e1", "room-apt1", "rooms", null, FinancialLine.EXPENSE, today.minusDays(1), 3500, "UTILITIES", null, "ACME Power", "Electricity bill", null);
         line("e2", "room-apt1", "rooms", "b-room-active", FinancialLine.EXPENSE, today, 1200, "SUPPLIES", null, "Market", "Welcome supplies", null);
+        line("e3", "room-apt3", "rooms", null, FinancialLine.EXPENSE, today.minusDays(2), 5000, "MAINTENANCE", null, "Local plumber", "Minor repair (demo)", null);
 
         rule("rule-climate-apt", "Climate fee", "CLIMATE_FEE", "rooms", null, "climate_fee_type", "APARTMENT_ROOM", "04-01", "10-31", "PER_NIGHT", 800, 1);
         rule("rule-climate-det-small", "Climate fee", "CLIMATE_FEE", "rooms", null, "climate_fee_type", "DETACHED_LT_80", "04-01", "10-31", "PER_NIGHT", 800, 2);

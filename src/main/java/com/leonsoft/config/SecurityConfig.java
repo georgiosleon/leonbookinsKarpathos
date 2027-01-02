@@ -49,7 +49,7 @@ public class SecurityConfig {
                     // Public static assets and login/error pages.
                     .requestMatchers("/favicon.ico", "/error",
                                      "/css/**", "/js/**", "/react-assets/**", "/images/**").permitAll()
-                    .requestMatchers("/login", "/logout").permitAll()
+                    .requestMatchers("/login", "/logout", "/docs/**", "/arcade/**", "/images/**", "/favicon.ico").permitAll()
                     // SPA shells require authentication; form login redirects unauthenticated users.
                     .requestMatchers("/", "/index.html").authenticated()
                     .requestMatchers("/api/v1/csrf").authenticated()

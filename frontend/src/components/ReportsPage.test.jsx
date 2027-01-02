@@ -16,6 +16,7 @@ vi.mock('../useCurrentUser.js', () => ({
 
 vi.mock('../bookingApi.js', () => ({
   fetchBookings: vi.fn().mockResolvedValue([]),
+  fetchEnabledReportDefinitions: vi.fn().mockResolvedValue([]),
   fetchProfitReport: vi.fn().mockResolvedValue({ rows: [], grossRent: 0, commission: 0, climateFeePassThrough: 0, otherPassThroughs: 0, passThroughTotal: 0, ownerExpenses: 0, netBeforeOwnerTax: 0, checks: { climateFeeExpected: 0, climateFeeCollected: 0, climateFeeDifference: 0, duplicateLinkedExpenses: 0, duplicateLinkedExpensesAmount: 0 } }),
   fetchStatutoryReport: vi.fn().mockResolvedValue({ rows: [], dueDate: '2026-02-20', totalGrossRent: 0, nightsInMonth: 0, totalFee: 0 }),
   downloadReportPdf: vi.fn().mockResolvedValue(undefined),
@@ -115,7 +116,7 @@ describe('ReportsPage', () => {
 
     fireEvent.change(screen.getByLabelText('Profit from'), { target: { value: '2026-01-01' } });
     fireEvent.change(screen.getByLabelText('Profit to'), { target: { value: '2026-01-31' } });
-    await waitFor(() => expect(fetchProfitReport).toHaveBeenLastCalledWith('2026-01-01', '2026-01-31', '', 'rooms'));
+    await waitFor(() => expect(fetchProfitReport).toHaveBeenLastCalledWith({ from: '2026-01-01', to: '2026-01-31', assetId: '', assetType: 'rooms', groupBy: 'asset' }));
 
     const exportButtons = screen.getAllByRole('button', { name: 'Export PDF' });
     fireEvent.click(exportButtons[0]);

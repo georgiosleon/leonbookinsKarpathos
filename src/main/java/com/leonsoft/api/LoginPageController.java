@@ -98,6 +98,20 @@ public class LoginPageController {
                       </label>
                       <button type="submit" data-message="submit">Sign in</button>
                     </form>
+                    <div style="margin-top:20px;padding-top:16px;border-top:1px solid #dbe4ef;">
+                      <p style="margin:0 0 10px;font-weight:700;color:#172033;">📚 Read about AssetFlow</p>
+                      <p style="margin:0 0 10px;font-size:.95rem;color:#53627a;">New here? Read the guides before signing in.</p>
+                      <div style="display:grid;gap:8px;">
+                        <a href="/docs/index.html?group=kids" style="display:block;padding:10px 12px;border:1px solid #f0ccd8;border-radius:10px;background:#fff7fa;color:#b44b6a;text-decoration:none;font-weight:600;">🧒 Kids / All ages guide</a>
+                        <a href="/docs/index.html?group=business" style="display:block;padding:10px 12px;border:1px solid #dbe4ef;border-radius:10px;background:#f7fbff;color:#1769aa;text-decoration:none;font-weight:600;">💼 Business / Owners guide</a>
+                        <a href="/docs/index.html?group=tech" style="display:block;padding:10px 12px;border:1px solid #dbe4ef;border-radius:10px;background:#f7fbff;color:#1769aa;text-decoration:none;font-weight:600;">🛠️ Technical / Setup docs</a>
+                      </div>
+                      <div style="margin-top:12px;display:grid;gap:8px;">
+                        <a href="/docs/download/kids-guide.pdf?lang=en" style="display:block;padding:10px 12px;border:1px solid #f0ccd8;border-radius:10px;background:#fff;color:#b44b6a;text-decoration:none;font-weight:600;">⬇️ Download Kids Guide (PDF)</a>
+                        <a href="/docs/download/pro-guide.pdf?lang=en" style="display:block;padding:10px 12px;border:1px solid #b7d7c2;border-radius:10px;background:#f5fbf7;color:#1f7a45;text-decoration:none;font-weight:600;">⬇️ Download Pro Guide (PDF)</a>
+                      </div>
+                      <p style="margin:8px 0 0;font-size:.85rem;color:#6b7a8d;">PDF language: add <code>?lang=el</code> (or fr,de,it,es,pl,ro,nl,pt,cs,hu,sv) to the link.</p>
+                    </div>
                   </main>
                   <script>
                     const params = new URLSearchParams(location.search);

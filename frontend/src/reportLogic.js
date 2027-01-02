@@ -138,3 +138,109 @@ function normalizeIsoDate(value) {
   const europeanDate = isoToEuropeanDate(value);
   return europeanToIsoDate(europeanDate) === value ? value : '';
 }
+
+export const CASH_FORECAST_HORIZONS = ['1w', '2w', '3w', '1m', '2m', '3m', '6m', 'all', 'custom'];
+
+export function buildCashForecast(bookings, { today = new Date(), horizon = '1m', from = '', to = '', assetType = '' } = {}) {
+  const todayIso = toIsoLocal(today);
+  const window = resolveForecastWindow(todayIso, horizon, from, to);
+
+  const rows = (bookings || [])
+    .filter((booking) => isBookableStatus(booking.status))
+    .filter((booking) => !assetType || booking.assetType === assetType)
+    .map((booking) => {
+      const gross = firstNumber(booking, 'grossTotal', 'charge');
+      const received = firstNumber(booking, 'receivedTotal', 'received');
+      const balance = Number.isFinite(Number(booking?.balance)) ? Number(booking.balance) : (gross - received);
+      const dueIso = europeanToIsoDate(booking.dueDate);
+      const startIso = europeanToIsoDate(booking.startDate);
+      const expectedDate = dueIso || startIso || '';
+      const dateSource = dueIso ? 'dueDate' : (startIso ? 'arrival' : 'missing');
+      return {
+        id: booking.id,
+        name: booking.name || '',
+        assetName: booking.assetName || '',
+        assetType: booking.assetType || '',
+        status: booking.status || '',
+        startDate: startIso,
+        dueDate: dueIso,
+        expectedDate,
+        dateSource,
+        gross,
+        received,
+        balance,
+      };
+    })
+    .filter((row) => row.balance > 0.00001)
+    .filter((row) => row.expectedDate)
+    .sort((a, b) => a.expectedDate.localeCompare(b.expectedDate) || String(a.name).localeCompare(String(b.name)));
+
+  const overdueRows = rows.filter((row) => row.expectedDate < todayIso);
+  const inWindowRows = rows.filter((row) => isInForecastWindow(row.expectedDate, window));
+  const upcomingRows = rows.filter((row) => row.expectedDate >= todayIso);
+
+  return {
+    todayIso,
+    window,
+    rows: inWindowRows,
+    overdueRows,
+    upcomingRows,
+    totals: summarizeForecastRows(inWindowRows),
+    overdueTotals: summarizeForecastRows(overdueRows),
+    upcomingTotals: summarizeForecastRows(upcomingRows),
+    horizonTotals: CASH_FORECAST_HORIZONS
+      .filter((id) => !['custom'].includes(id))
+      .map((id) => {
+        const w = resolveForecastWindow(todayIso, id, '', '');
+        const hr = rows.filter((row) => isInForecastWindow(row.expectedDate, w));
+        return { id, ...w, ...summarizeForecastRows(hr) };
+      }),
+  };
+}
+
+function summarizeForecastRows(rows) {
+  return {
+    count: rows.length,
+    gross: rows.reduce((sum, row) => sum + row.gross, 0),
+    received: rows.reduce((sum, row) => sum + row.received, 0),
+    balance: rows.reduce((sum, row) => sum + row.balance, 0),
+  };
+}
+
+function isInForecastWindow(expectedDate, window) {
+  if (!expectedDate) return false;
+  if (window.from && expectedDate < window.from) return false;
+  if (window.to && expectedDate > window.to) return false;
+  return true;
+}
+
+function resolveForecastWindow(todayIso, horizon, from, to) {
+  if (horizon === 'custom') {
+    const f = normalizeIsoDate(from) || todayIso;
+    const t = normalizeIsoDate(to) || normalizeIsoDate(from) || f;
+    return { from: f <= t ? f : t, to: f <= t ? t : f, label: 'custom' };
+  }
+  if (horizon === 'all') return { from: todayIso, to: '', label: 'all' };
+  const start = new Date(`${todayIso}T00:00:00`);
+  const end = new Date(start);
+  switch (horizon) {
+    case '1w': end.setDate(end.getDate() + 7); break;
+    case '2w': end.setDate(end.getDate() + 14); break;
+    case '3w': end.setDate(end.getDate() + 21); break;
+    case '1m': end.setMonth(end.getMonth() + 1); break;
+    case '2m': end.setMonth(end.getMonth() + 2); break;
+    case '3m': end.setMonth(end.getMonth() + 3); break;
+    case '6m': end.setMonth(end.getMonth() + 6); break;
+    default: end.setMonth(end.getMonth() + 1); break;
+  }
+  return { from: todayIso, to: toIsoLocal(end), label: horizon };
+}
+
+function toIsoLocal(date) {
+  const d = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}

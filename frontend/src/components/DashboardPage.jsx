@@ -3,6 +3,7 @@ import { getBookingMode } from '../bookingConfig.js';
 import { useOptions } from '../optionsContext.jsx';
 import { bookingToForm, europeanToIsoDate, toBookingPayload } from '../bookingLogic.js';
 import { fetchBookings, isAuthRedirectError, logout, updateAssetHousekeeping, updateBooking } from '../bookingApi.js';
+import { buildCashForecast } from '../reportLogic.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { formatMoney, useLanguage } from '../i18n.jsx';
 import { AppHeader } from './AppHeader.jsx';
@@ -77,6 +78,8 @@ export function DashboardPage({ allowedResourceTypes } = {}) {
   const assetNameById = useMemo(() => new Map(modeWithResources.resources.map((r) => [r.id, r.text])), [modeWithResources]);
 
   const activeBookings = useMemo(() => bookings.filter((b) => isBookable(b) && modeWithResources.resources.some((r) => r.id === b.assetId)), [bookings, modeWithResources]);
+
+  const cashForecast = useMemo(() => buildCashForecast(bookings, { today: new Date(), horizon: '1m', assetType: mode.id }), [bookings, mode.id]);
 
   const arrivals = useMemo(() => activeBookings.filter((b) => europeanToIsoDate(b.startDate) === today)
     .sort((a, b) => String(assetNameById.get(a.assetId) || '').localeCompare(String(assetNameById.get(b.assetId) || ''))), [activeBookings, today, assetNameById]);
@@ -301,6 +304,16 @@ export function DashboardPage({ allowedResourceTypes } = {}) {
             <p className="report-summary-label">{t('Needs attention')}</p>
             <p className="report-summary-value">{needsAttention.length}</p>
           </button>
+          <a className="report-summary-card report-summary-card-button" href={`/?page=reports&type=${encodeURIComponent(mode.id)}`} onClick={(e)=>{e.preventDefault(); window.history.pushState({},'',`/?page=reports&type=${encodeURIComponent(mode.id)}`); window.dispatchEvent(new PopStateEvent('popstate')); try{localStorage.setItem('reports.section','cash');}catch{}}} style={{textDecoration:'none', color:'inherit'}}>
+            <p className="report-summary-label">{t('Expected in (30 days)')}</p>
+            <p className="report-summary-value"><span style={{color:'#15803d', fontWeight:800, marginRight:'0.25rem'}}>↑</span>{formatMoney(cashForecast.totals.balance, locale)}</p>
+            <p className="field-hint">{t('{count} booking(s)', { count: cashForecast.totals.count })}</p>
+          </a>
+          <a className="report-summary-card report-summary-card-button" href={`/?page=reports&type=${encodeURIComponent(mode.id)}`} onClick={(e)=>{e.preventDefault(); window.history.pushState({},'',`/?page=reports&type=${encodeURIComponent(mode.id)}`); window.dispatchEvent(new PopStateEvent('popstate')); try{localStorage.setItem('reports.section','cash');}catch{}}} style={{textDecoration:'none', color:'inherit'}}>
+            <p className="report-summary-label">{t('Overdue balance')}</p>
+            <p className="report-summary-value"><span style={{color: cashForecast.overdueTotals.balance > 0 ? '#dc2626' : '#64748b', fontWeight:800, marginRight:'0.25rem'}}>{cashForecast.overdueTotals.balance > 0 ? '↓' : '•'}</span>{formatMoney(cashForecast.overdueTotals.balance, locale)}</p>
+            <p className="field-hint">{t('{count} overdue booking(s)', { count: cashForecast.overdueTotals.count })}</p>
+          </a>
         </div>
       </section>
 
